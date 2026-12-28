@@ -5,20 +5,20 @@
  */
 import { RIFT_MODIFIERS } from '@/data/rift';
 import { SEAL, SEAL_IDS, SEALS_FROM, SEALS_PER_GATE, type SealId } from '@/data/seals';
-import { ASCENSION_RULED } from '@/data/ascension';
 import * as asc from './ascension';
 import { isPractice, rankIdx } from './gates';
 import { licensedRank } from './licence';
 import { build, mapSeed } from './map';
+import { opens } from './opens';
 import { isRift, riftDay } from './rift';
 import * as spire from './spire';
 import { isTrial } from './trial';
 import type { Dungeon, OpenRaid, Save } from './types';
 import { dayKey, rng } from './util';
 
-/** Whether the board offers this hunter Seals on this Gate: a board Gate, from `SEALS_FROM`. */
+/** Whether the board offers this hunter Seals on this Gate: a board Gate, from `SEALS_FROM`, once Seals have opened to them (`core/opens.ts`). */
 export function sealable(s: Save, d: Dungeon): boolean {
-  return !isPractice(d) && !isTrial(d) && !spire.isSpire(d) && !isRift(d) && rankIdx(licensedRank(s)) >= rankIdx(SEALS_FROM);
+  return !isPractice(d) && !isTrial(d) && !spire.isSpire(d) && !isRift(d) && opens(s, 'seals') && rankIdx(licensedRank(s)) >= rankIdx(SEALS_FROM);
 }
 
 /**
@@ -37,7 +37,7 @@ export function offered(s: Save, d: Dungeon, day = dayKey()): SealId[] {
     wardens: !!d.elite,
     dry: true,
     alone: !asc.bossGuarded(level) && d.mobs.length > 0,
-    heavier: asc.proving(s) && s.ascension.unlocked > 0 && level < ASCENSION_RULED,
+    heavier: asc.proving(s) && s.ascension.unlocked > 0,
   };
   const r = rng(`arise|seals|${mapSeed(d, day)}`);
   const pool = SEAL_IDS.filter((id) => fits[id]);
@@ -97,5 +97,5 @@ export const eliteShare = (seals: readonly SealId[]) => (on(seals, 'wardens') ? 
 export const bossGuarded = (seals: readonly SealId[]) => on(seals, 'alone');
 /** Whether a Health Potion can be drunk: never in a Dry Gate. */
 export const potionsAllowed = (seals: readonly SealId[]) => !on(seals, 'dry');
-/** Ascension levels the creatures fight above the run's own: one under Heavier Air. */
-export const levelsUp = (seals: readonly SealId[]) => (on(seals, 'heavier') ? SEAL.heavier.levels : 0);
+/** Every creature's strength, as a share: more under Heavier Air, the same at every Ascension level. */
+export const foeShare = (seals: readonly SealId[]) => (on(seals, 'heavier') ? SEAL.heavier.foes : 1);

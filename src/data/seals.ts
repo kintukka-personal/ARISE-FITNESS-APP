@@ -11,6 +11,8 @@ export type SealId = 'swollen' | 'lightless' | 'shorthanded' | 'wardens' | 'dry'
 
 /** The grade a hunter's licence must reach for the board to offer Seals. */
 export const SEALS_FROM: Rank = 'D';
+/** The level from which it does (`opens(s, 'seals')`, core/opens.ts). */
+export const SEALS_LEVEL = 15;
 /** How many Seals a Gate offers, at most. */
 export const SEALS_PER_GATE = 3;
 
@@ -31,8 +33,8 @@ export const SEAL = {
   dry: { ember: 2 },
   /** The boss stands with one of its Gate's creatures. */
   alone: { ember: 3 },
-  /** The creatures fight as if one Ascension level higher. */
-  heavier: { levels: 1, ember: 3 },
+  /** Every creature is 15% stronger, at whatever Ascension the Gate is entered: a share of its own, never a level's. */
+  heavier: { foes: 1.15, ember: 3 },
 } as const;
 
 /** What a Seal's weight is worth in Ember, by the Gate's grade. */
@@ -51,7 +53,7 @@ export const SEALS: Record<SealId, { name: string; rule: string; note?: string }
   wardens: { name: 'Wardens Wake', rule: `The Gatekeeper: strength +${pct(SEAL.wardens.elite - 1)}%`, note: 'paid only if it falls' },
   dry: { name: 'Dry', rule: 'No Health or Revival Potion, and nothing healed after a fight' },
   alone: { name: 'Never Alone', rule: 'The boss stands with one more of its creatures' },
-  heavier: { name: 'Heavier Air', rule: `Creatures fight as if Ascension +${SEAL.heavier.levels}` },
+  heavier: { name: 'Heavier Air', rule: `Creatures: strength +${pct(SEAL.heavier.foes - 1)}%` },
 };
 
 export const SEAL_IDS = Object.keys(SEALS) as SealId[];

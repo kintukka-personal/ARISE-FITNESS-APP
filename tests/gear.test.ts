@@ -9,12 +9,13 @@ import * as spire from '@/core/spire';
 import type { Save } from '@/core/types';
 import { SETS, UPGRADE } from '@/data/sets';
 import { walk } from './walk';
-import { typicalHunter } from '../scripts/hunters';
+import { keptUpHunter } from '../scripts/hunters';
 
 const now = Date.parse('2026-02-04T12:00:00');
 
 function holding(...ids: string[]) {
   const s = defaults();
+  s.gates.clears = 1;
   ids.forEach((id, i) => gear.grant(s, id, `t|${i}`));
   return s;
 }
@@ -105,7 +106,7 @@ describe('a set’s home gate', () => {
     const was = BLUEPRINTS.first;
     (BLUEPRINTS as { first: number }).first = 1;
     try {
-    const s = typicalHunter(34, 'C', 'home');
+    const s = keptUpHunter(34, 'C', 'home');
     // Champion and the Oathkeeper jewellery are both at home there: a blueprint of either.
     const pieces = raid.homeSets(dungeonById('DNG-015')!).flatMap((x) => gear.setPieces(x.id)).map((d) => d.id);
     s.blueprints = [pieces[0]];
@@ -242,6 +243,7 @@ describe('the bag', () => {
 
   it('recycles the issued kit once it is taken off, into Iron Scrap', () => {
     const s = defaults();
+    s.gates.clears = 1;
     gear.issueKit(s);
     const kit = s.items.filter((x) => gear.defOf(x)?.issued);
     expect(kit.length).toBe(5);

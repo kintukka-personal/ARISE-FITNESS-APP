@@ -418,5 +418,12 @@ export function bind(s: Save, enemyId: string, day = dayKey()): Shadow {
 /** The odds a reach holds: `base`, and `perInt` more for each point of Intelligence, up to `max`. The Guide states them. */
 export const HOLD = { base: 0.45, perInt: 0.004, max: 0.9 } as const;
 export const holdChance = (s: Save) => clamp(HOLD.base + s.hunter.attrs.INT * HOLD.perInt, HOLD.base, HOLD.max);
+/**
+ * The first Shadow: until a hunter has extracted one, the boss of every Gate they clear lingers, and reaching for it
+ * always holds, for this much MP. What the game is named for is not left to a roll.
+ */
+export const FIRST_MP = 20;
+/** The hunter has yet to extract a Shadow. */
+export const firstToCome = (s: Save) => s.stats.extractionsWon === 0 && s.shadows.army.length === 0;
 /** Per-kill odds a felled creature lingers. The boss is far likelier to, and one already in the army ECHO times as likely. */
 export const lingerChance = (s: Save, boss: boolean, owned = false) => Math.min(0.9, (boss ? 0.12 + s.hunter.attrs.INT * 0.0012 : 0.02 + s.hunter.attrs.INT * 0.0002) * (owned ? ECHO : 1));

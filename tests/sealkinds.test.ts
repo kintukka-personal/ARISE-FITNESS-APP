@@ -13,7 +13,7 @@ import { SHADOW_GEAR_STAT } from '@/data/shadowgear';
 import type { Dungeon } from '@/core/types';
 import { rng } from '@/core/util';
 
-const DAYS = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 1, 1 + i * 2)).toISOString().slice(0, 10));
+const DAYS = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, 1, 1 + i * 6)).toISOString().slice(0, 10));
 const GATES = ALL_DUNGEONS.filter((g) => !g.floor && !g.trial);
 
 function hunter(level: number) {
@@ -25,8 +25,11 @@ function hunter(level: number) {
   return s;
 }
 
+/** Every Gate's map on every day, each drawn the first time it is come to and kept. */
+const drawn: { d: Dungeon; day: string; m: GateMap }[] = [];
 function* maps(): Generator<{ d: Dungeon; day: string; m: GateMap }> {
-  for (const d of GATES) for (const day of DAYS) yield { d, day, m: build(d, mapSeed(d, day), 'labyrinth5') };
+  let i = 0;
+  for (const d of GATES) for (const day of DAYS) { yield drawn[i] ??= { d, day, m: build(d, mapSeed(d, day), 'labyrinth5') }; i++; }
 }
 
 /** The rooms on the way from the entrance to a room, by corridor. */

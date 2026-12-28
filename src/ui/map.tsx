@@ -79,10 +79,14 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
   const rooms = m.nodes.filter(on);
   const ox = rooms.length ? Math.min(...rooms.map((x) => x.x!)) : 0;
   const oy = rooms.length ? Math.min(...rooms.map((x) => x.y!)) : 0;
-  const cols = rooms.length ? Math.max(...rooms.map((x) => x.x!)) - ox + 1 : m.floors[f]?.cols ?? m.cols;
-  const rows = rooms.length ? Math.max(...rooms.map((x) => x.y!)) - oy + 1 : m.floors[f]?.rows ?? m.rows;
-  const X = (x: MapNode) => x.x! - ox;
-  const Y = (x: MapNode) => x.y! - oy;
+  const wide = rooms.length ? Math.max(...rooms.map((x) => x.x!)) - ox + 1 : m.floors[f]?.cols ?? m.cols;
+  const tall = rooms.length ? Math.max(...rooms.map((x) => x.y!)) - oy + 1 : m.floors[f]?.rows ?? m.rows;
+  // `turned`: the hunter's own plan only. A plan in a sheet has width to spare and height to save.
+  const turned = !compact && wide > tall;
+  const cols = turned ? tall : wide;
+  const rows = turned ? wide : tall;
+  const X = (x: MapNode) => (turned ? x.y! - oy : x.x! - ox);
+  const Y = (x: MapNode) => (turned ? x.x! - ox : x.y! - oy);
   const way = [m.start!, ...road];
   const onRoad = (a: string, b: string) => {
     const i = way.indexOf(a);

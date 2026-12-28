@@ -52,7 +52,7 @@ describe('the Trial', () => {
     s.gates.cleared.push(PRACTICE_GATE.id);
     const trial = asc.nextTrial(s);
     expect(entryBlock(s, trial, now)).toBe('spent');
-    s.ascension.proof.gates = ['DNG-048', 'DNG-049', 'DNG-050'].slice(0, asc.proofNeeds(s));
+    s.ascension.proof.gates = ['DNG-048', 'DNG-049', 'DNG-050', 'DNG-054'].slice(0, asc.proofNeeds(s));
     expect(entryBlock(s, trial, now)).toBeNull();
     const run = raid.begin(s, trial, now);
     // The Trial is the System's: the Association sends no one, and the hunter's Shadows go in with them.

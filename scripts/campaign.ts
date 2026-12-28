@@ -5,10 +5,11 @@
  * and the point spend all run as they do in the app. Where `npm run balance` models the
  * climb with a formula, this plays it. Asserts nothing.
  *
- *   npm run campaign [days]
+ *   npm run campaign [days] [1 or 2, to play only that hunter]
  *
  * Two hunters: one who plays one evening a day, and one who plays three
- * sessions. A session raids until the hunter is tired or hurt, then spends.
+ * sessions. A session raids until the hunter is tired, drinking a Health Potion
+ * when hurt while there is one to be had, then spends.
  * Each reads the brief before a run, and climbs Ascension as far as the
  * assessment says it will hold.
  */
@@ -45,7 +46,8 @@ import * as vitals from '@/core/vitals';
 import { walk } from '../tests/walk';
 
 const DAYS = Number(process.argv[2] ?? 120);
-const START = Date.UTC(2026, 0, 5, 0);
+// The Monday the newest Gates may lend the Rift and the Spire their shape (`Dungeon.since`).
+const START = Date.UTC(2027, 0, 4, 0);
 // An item takes its id from the clock (`uid`), and some rolls are drawn from an item's id: the campaign keeps a clock of
 // its own, counted on from its start, so every run of it plays the same.
 let tick = START;
@@ -64,7 +66,7 @@ const PROFILES: Profile[] = [
 ];
 
 interface Tally {
-  runs: number; cleared: number; defeated: number; spire: number; chosen: number; masterworks: number;
+  runs: number; cleared: number; defeated: number; sips: number; spire: number; chosen: number; masterworks: number;
   contracts: number; bonusDays: number; shardsIn: number; shardsOut: number; upgrades: number; bought: number; assoc: number;
   forged: number; rerolls: number; recycled: number; blueprints: number; found: number;
   /** Runs walked into under Seals, Feats met for the first time, and creatures felled the way their condition asks. */
@@ -81,7 +83,7 @@ interface Tally {
   graded: number; bronze: number; silver: number; gold: number; parEmber: number;
 }
 const TALLY: Tally = {
-  runs: 0, cleared: 0, defeated: 0, spire: 0, chosen: 0, masterworks: 0, contracts: 0, bonusDays: 0, shardsIn: 0, shardsOut: 0,
+  runs: 0, cleared: 0, defeated: 0, sips: 0, spire: 0, chosen: 0, masterworks: 0, contracts: 0, bonusDays: 0, shardsIn: 0, shardsOut: 0,
   upgrades: 0, bought: 0, assoc: 0, forged: 0, rerolls: 0, recycled: 0, blueprints: 0, found: 0, sealed: 0, feats: 0, drops: 0, bossDrops: 0, sealEmber: 0,
   engravedFound: 0, engraved: 0, engraveEmber: 0, rifts: 0, riftCleared: 0, riftScore: 0, riftEmber: 0, tempered: 0, temperEmber: 0,
   graded: 0, bronze: 0, silver: 0, gold: 0, parEmber: 0,
@@ -337,6 +339,12 @@ function campaign(p: Profile) {
       spire.settle(s, now);
       tidy(s, now, t);
       for (let k = 0; k < p.perSession; k++) {
+        // Hurt, a sensible hunter drinks what they hold, or buys it, rather than call it an evening.
+        for (let sips = 0; sips < 3; sips++) {
+          const at = vitals.read(s, now);
+          if (at.fatigue > TIRED || at.hp >= at.hpMax * HURT || shop.drink(s, 'hp', now) === null) break;
+          t.sips++;
+        }
         const v = vitals.read(s, now);
         if (v.fatigue > TIRED || v.hp < v.hpMax * HURT) break;
         // A block of the Spire first thing each day, once it is open and its brief reads three in four or better; gates otherwise.
@@ -376,7 +384,7 @@ function campaign(p: Profile) {
   const days = DAYS;
   console.log(`\n${p.name}: ${days} days`);
   console.log(`  ranks      ${ranks.join('  ')}`);
-  console.log(`  runs       ${t.runs} (${(t.runs / days).toFixed(1)} a day, ${t.spire} on the Spire): ${Math.round((t.cleared / t.runs) * 100)}% cleared, ${t.defeated} carried out`);
+  console.log(`  runs       ${t.runs} (${(t.runs / days).toFixed(1)} a day, ${t.spire} on the Spire): ${Math.round((t.cleared / t.runs) * 100)}% cleared, ${t.defeated} carried out, ${t.sips} Health Potions drunk between them`);
   console.log(`  contracts  ${(t.contracts / days).toFixed(2)} of 3 a day, all three on ${Math.round((t.bonusDays / days) * 100)}% of days${contractsOpen(s) ? '' : ' (never opened)'}`);
   console.log(`  shards     ${t.shardsIn} earned, ${t.shardsOut} spent (${t.bought} blueprints bought, ${t.upgrades} upgrade steps), ${s.wallet.shards} left`);
   console.log(`  forge      ${s.blueprints.length} blueprints known (${t.blueprints} from Gates), ${t.forged} forged, ${t.rerolls} forged again, ${t.recycled} recycled, ${t.found} found whole`);
@@ -393,4 +401,5 @@ function campaign(p: Profile) {
   console.log(weekly.join('\n'));
 }
 
-for (const p of PROFILES) campaign(p);
+const only = Number(process.argv[3] ?? 0);
+for (const [i, p] of PROFILES.entries()) if (!only || only === i + 1) campaign(p);

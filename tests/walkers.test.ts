@@ -40,7 +40,7 @@ describe('the Chosen sent into the world', () => {
   it('none walks until a Trial is won, and the Trial sends its last Chosen', () => {
     const s = hunter();
     expect(walkers.walking(s, day)).toBeNull();
-    s.ascension.proof.gates = ['DNG-048', 'DNG-049', 'DNG-050'].slice(0, asc.proofNeeds(s));
+    s.ascension.proof.gates = ['DNG-048', 'DNG-049', 'DNG-050', 'DNG-054'].slice(0, asc.proofNeeds(s));
     const trial = asc.nextTrial(s);
     const res = raid.finish(s, trial, raid.begin(s, trial, now), 'cleared', now);
     expect(res.ascended).toBe(1);

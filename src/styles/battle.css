@@ -1,0 +1,209 @@
+/* The fight (ui/battle.tsx): the Gate's place behind it, the foes in it, the party along the foot, the actions under the thumb. */
+
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+.arena__foot.is-fight { max-width: none; padding: 8px 10px calc(var(--safe-b) + 10px); border: 0; background: #05070e; }
+.arena__head { min-height: 54px; }
+
+.bf { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; isolation: isolate; }
+.bf::after { content: ''; position: absolute; inset: auto 0 0; height: 32%; z-index: 0; pointer-events: none; background: linear-gradient(transparent, #05070e 88%); }
+.bf > :not(.scene) { position: relative; z-index: 1; }
+
+/* The last thing that happened, in one line; the whole log a tap away. */
+.bf__tick { flex: none; align-self: center; max-width: 100%; min-height: 32px; padding: 6px 16px; overflow: hidden; font-size: 0.82rem; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; text-align: center; text-shadow: 0 1px 4px #000; animation: tickIn 160ms var(--ease) both; }
+.bf__tick:nth-child(n) { opacity: 1; }
+@keyframes tickIn { from { opacity: 0; } }
+
+/* The foes, sized to the stage: the front the larger, the rear behind it and smaller. */
+.bf__foes { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; container-type: size; padding: 0 6px; }
+.bf__row { display: flex; justify-content: center; align-items: flex-end; gap: 2cqw; --fh: min(58cqh, 210px); }
+.bf__row.is-shared.is-front { --fh: min(39cqh, 170px); }
+.bf__row.is-shared.is-rear { --fh: min(27cqh, 118px); margin-bottom: 1cqh; }
+.foe { position: relative; display: flex; flex-direction: column; align-items: center; width: min(calc(94cqw / var(--n)), calc(var(--fh) * 1.12)); transition: opacity 420ms var(--ease), filter 300ms; }
+.foe.is-boss { width: min(70cqw, calc(var(--fh) * 1.4)); }
+.foe.is-boss .foe__body { width: min(var(--fh), 100%); }
+.foe__hit { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; touch-action: manipulation; }
+.foe__hit:disabled { cursor: default; }
+.foe__body { position: relative; display: block; width: min(calc(var(--fh) * 0.86), 88%); aspect-ratio: 1; transition: transform 200ms var(--ease); will-change: transform; }
+.foe__body .cface { width: 100%; height: 100%; animation: foeIdle 3.4s ease-in-out infinite; }
+.foe:nth-child(2) .cface { animation-delay: -1.1s; }
+.foe:nth-child(3) .cface { animation-delay: -2.2s; }
+@keyframes foeIdle { 50% { transform: translateY(-3.5%) scale(1.015); } }
+.bf .cface.is-red { color: #14060c; }
+.bf .foe .cface__body path { fill: #150a13; stroke: #ff8a9c; stroke-width: 0.34; stroke-linejoin: round; paint-order: stroke; }
+.bf .foe.is-boss .cface__body path { stroke: #ffc46b; }
+.bf .foe .cface__eyes path { fill: #ffe9b0; filter: drop-shadow(0 0 0.7px #ff3a4c) drop-shadow(0 0 1.6px #ff3a4c); }
+.foe__body::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 70, 90, 0.36), transparent); }
+.foe.is-boss .foe__body::before { inset: -12%; background: radial-gradient(closest-side, rgba(255, 120, 50, 0.46), transparent); }
+.foe__ground { position: absolute; left: 14%; right: 14%; bottom: 16px; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent); }
+.foe.is-aimed .foe__ground { background: radial-gradient(closest-side, transparent 58%, var(--blood) 62%, rgba(255, 77, 109, 0.28) 78%, transparent); height: 17%; left: 4%; right: 4%; }
+.foe.is-aimed .foe__body { transform: scale(1.05); }
+.foe.is-aimed .cface__body path { stroke: #fff; stroke-width: 0.45; }
+.foe.is-far .foe__body { filter: brightness(0.62); }
+.foe.is-down { opacity: 0; pointer-events: none; }
+.bf:not(.is-turn) .foe__intent { opacity: 0.55; }
+
+.foe__bar { position: relative; display: block; width: min(92%, 190px); padding-top: 3px; }
+.foe__bar > b { position: absolute; right: 3px; bottom: -1px; color: #fff; font-size: 0.72rem; font-weight: 700; line-height: 1; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 5px #000; }
+.foe.is-boss .foe__bar { width: 100%; }
+.foe.is-boss .hpb { height: 12px; }
+.hpb { position: relative; display: block; height: 8px; overflow: hidden; border-radius: 4px; background: rgba(2, 4, 10, 0.82); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16); }
+.hpb > i, .hpb > b { position: absolute; inset: 0; border-radius: inherit; transform-origin: left; }
+.hpb > i { background: rgba(255, 255, 255, 0.75); transition: transform 380ms ease-out 200ms; }
+.hpb > b { background: linear-gradient(#ff7d8f, #e5304c); transition: transform 110ms ease-out; }
+.hpb--you > b { background: linear-gradient(#8ff0c8, #23c983); }
+.hpb--ally > b { background: linear-gradient(#8ff0c8, #1fae74); }
+.hpb--shadow > b { background: linear-gradient(#c7a8ff, #7d4be0); }
+.hpb.is-low:not(.hpb--foe) > b { background: linear-gradient(#ffb36b, #ff5533); }
+/* A wind-up's break, over the health it guards: a section to each hit it can still take. */
+.foe__break { display: flex; gap: 3px; margin-bottom: 3px; }
+.foe__break i { flex: 1; height: 6px; transform: skewX(-20deg); background: rgba(127, 168, 255, 0.2); box-shadow: 0 0 0 1px rgba(160, 190, 255, 0.5); }
+.foe__break i.is-on { background: #a9c6ff; }
+.foe__marks { display: flex; justify-content: center; align-items: center; gap: 3px; min-height: 20px; margin-top: 3px; }
+.foe__marks .dropmark { margin: 0 2px; }
+.foe__marks .dropmark .ico { width: 15px; height: 15px; }
+.pip { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: rgba(60, 10, 22, 0.92); color: #ff97a8; }
+.pip::after { content: ''; position: absolute; inset: -8px -2px; }
+.pip.is-good { background: rgba(6, 50, 36, 0.92); color: var(--verdant); }
+.pip.is-foegood { background: rgba(64, 32, 6, 0.92); color: #ffc48a; }
+.pip .fxmark { width: 13px; height: 13px; }
+.pip__turns { position: absolute; right: -3px; bottom: -4px; min-width: 12px; border-radius: 6px; background: #05070e; color: #fff; font-size: 0.62rem; line-height: 12px; text-align: center; }
+
+/* What it does next, over its head: at the hunter in red, a help in amber, a wind-up in blue. */
+.foe__intent { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 26px; margin-bottom: 2px; padding: 0 8px; border-radius: 13px; background: rgba(5, 8, 18, 0.86); color: var(--ink-2); font-size: 0.75rem; font-weight: 700; line-height: 1; white-space: nowrap; transition: opacity 160ms; }
+.foe__intent::before { content: ''; position: absolute; inset: -9px 0 -4px; }
+.foe__intent::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 8px; height: 8px; margin-left: -4px; transform: rotate(45deg); background: inherit; }
+.foe__intent > * { position: relative; }
+.foe__intent .ico { width: 14px; height: 14px; }
+.foe__intent > span { overflow: hidden; text-overflow: ellipsis; }
+.foe__intent i { margin-left: 2px; color: #ffd2a3; font-style: normal; }
+.foe__intent.is-you { background: rgba(74, 10, 26, 0.94); color: #ffb9c5; }
+.foe__intent.is-help { background: rgba(58, 34, 6, 0.94); color: #ffd2a3; }
+.foe__intent.is-wind { background: rgba(18, 34, 84, 0.95); color: #c4d6ff; }
+.foe__intent.is-broken { color: var(--ink-3); text-decoration: line-through; }
+.foe__intent.is-lethal { background: #c81631; color: #fff; }
+.foe__intent.is-lethal.is-maybe { background: #7c1226; }
+.foe.is-later .foe__intent { opacity: 0.6; }
+
+/* From the foe aimed at to whom it means to hit. */
+.bf > .bf__aim { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.bf__aim path { fill: none; stroke: rgba(255, 77, 109, 0.28); stroke-width: 5; stroke-linecap: round; }
+.bf__aim .is-run { stroke: #ff8398; stroke-width: 1.8; stroke-dasharray: 4 9; animation: aimRun 700ms linear infinite; }
+@keyframes aimRun { to { stroke-dashoffset: -13; } }
+
+.bf__who { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 12px; height: 34px; overflow: hidden; padding: 0 12px; }
+.bf__name { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; font-size: 1rem; font-weight: 700; text-shadow: 0 1px 6px #000; }
+.bf__name .ico { width: 14px; height: 14px; color: var(--ink-3); }
+.bf__who .trick { min-height: 34px; font-size: 0.75rem; letter-spacing: 0.02em; text-transform: none; text-shadow: 0 1px 5px #000; }
+
+/* The party: a face, a name, a bar. The rear stands a step back. */
+.bf__party { flex: none; display: flex; justify-content: center; align-items: flex-start; gap: 6px; padding: 12px 8px 18px; }
+.ally { position: relative; flex: 0 1 78px; min-width: 0; transition: transform 220ms var(--ease), opacity 300ms; }
+.ally.is-rear { transform: translateY(12px); }
+.ally__hit { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; }
+.ally__hit:disabled { cursor: default; }
+.ally__face { position: relative; display: grid; place-items: end center; width: min(58px, 92%); aspect-ratio: 1; overflow: hidden; border: 1.5px solid rgba(160, 200, 240, 0.32); border-radius: 14px; background: linear-gradient(170deg, rgba(60, 96, 140, 0.55), rgba(8, 14, 30, 0.94) 75%); }
+.ally--hero .ally__face { border-color: var(--mana); background: linear-gradient(170deg, rgba(30, 140, 190, 0.62), rgba(6, 18, 36, 0.95) 75%); }
+.ally--shadow .ally__face { place-items: center; border-color: rgba(155, 107, 255, 0.7); background: linear-gradient(170deg, rgba(104, 60, 200, 0.55), rgba(14, 6, 34, 0.95) 75%); }
+.ally--shadow .cface { width: 84%; height: 84%; }
+.hface { display: block; }
+.hface__body path { fill: #0b1526; stroke: #a9cdf2; stroke-width: 0.5; stroke-linejoin: round; }
+.hface.is-you .hface__body path { stroke: #8be6ff; }
+.hface__lit path { fill: #dff6ff; filter: drop-shadow(0 0 1.2px var(--mana)); }
+.ally__name { width: 100%; margin-top: 3px; overflow: hidden; font-size: 0.75rem; font-weight: 700; line-height: 1.25; text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 4px #000; }
+.ally .hpb { width: 100%; height: 6px; }
+.ally__hp { margin-top: 2px; color: var(--ink-2); font-size: 0.72rem; font-weight: 700; line-height: 1.1; }
+.ally.is-acting .ally__face { box-shadow: 0 0 0 2px #05070e, 0 0 0 4px var(--mana), 0 0 22px var(--mana-glow); }
+.ally.is-ward .ally__face { border-color: var(--guard); box-shadow: 0 0 0 1.5px var(--guard); }
+.ally.is-lethal .ally__face { border-color: var(--sysred); box-shadow: 0 0 0 2px var(--sysred), 0 0 18px rgba(255, 47, 62, 0.6); }
+.ally.is-down { opacity: 0.35; filter: grayscale(1); }
+.ally__coming { position: absolute; top: -7px; right: 2px; display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 5px; border-radius: 10px; background: #8c1730; color: #fff; font-size: 0.72rem; }
+.ally__coming .ico { width: 11px; height: 11px; }
+.ally.is-lethal .ally__coming { background: var(--sysred); }
+.ally__marks { position: absolute; left: 0; top: -9px; display: flex; gap: 2px; }
+
+/* The timing ring, and the whole screen listening for the tap. */
+.tring { position: absolute !important; z-index: 3 !important; margin: 0; transform: translate(-50%, -50%); pointer-events: none; }
+.tring > i, .tring > div { position: absolute; inset: 0; border-radius: 50%; }
+.tring > i { border: 3px solid var(--gold); box-shadow: 0 0 16px var(--gold-glow), inset 0 0 16px var(--gold-glow); }
+.tring > div { border: 3px solid #fff; }
+.bf__catch { position: absolute; inset: 0; z-index: 8; touch-action: none; }
+
+/* What is played over the figures. */
+.bf > .bf__fx { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.pop { position: absolute; color: #fff; font: 800 1.5rem/1 var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; -webkit-text-stroke: 4px rgba(3, 5, 12, 0.88); paint-order: stroke fill; will-change: transform, opacity; }
+.pop.is-ally { color: #ff8296; }
+.pop.is-crit { color: var(--gold); font-size: 2.35rem; }
+.pop.is-ally.is-crit { color: #ff4d5f; }
+.pop.is-word { font-size: 1.15rem; letter-spacing: 0.04em; }
+.pop.is-crit.is-word { font-size: 1.4rem; }
+.pop.is-miss { color: var(--ink-2); font-size: 1.1rem; }
+.pop.is-tick { color: #ffae5c; font-size: 1.15rem; }
+.pop.is-heal { color: var(--verdant); }
+.pop.is-status { color: #ff9fb0; font-size: 0.92rem; }
+.pop.is-status.is-good { color: var(--verdant); }
+.pop.is-guard { color: #a9c6ff; }
+.pop.is-timed { color: #fff; font-size: 1.35rem; }
+.pop.is-t2 { color: var(--gold); font-size: 1.8rem; }
+.fxm { position: absolute; }
+.fxm--slash { height: 9px !important; border-radius: 50%; background: linear-gradient(90deg, transparent, #fff 45%, #fff 55%, transparent); box-shadow: 0 0 16px rgba(255, 255, 255, 0.8); }
+.fxm--burst { border-radius: 50%; background: radial-gradient(closest-side, #fff, rgba(150, 190, 255, 0.75) 35%, transparent 72%); }
+.fxs { position: absolute; width: 11px; height: 11px; clip-path: polygon(50% 0, 100% 60%, 40% 100%, 0 40%); background: linear-gradient(#ff97a6, #3a0c1b); }
+.fxs.is-ally { background: linear-gradient(#a9d8ff, #12274a); }
+
+/* How it ended, across the stage. */
+.bf > .bf__banner { position: absolute; z-index: 5; left: 0; right: 0; top: 34%; display: grid; justify-items: center; gap: 2px; padding: 16px; background: linear-gradient(90deg, transparent, rgba(4, 8, 16, 0.92) 22%, rgba(4, 8, 16, 0.92) 78%, transparent); animation: bannerIn 300ms var(--ease) both; }
+.bf__banner b { color: #fff; font-size: 2.1rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.05; text-transform: uppercase; }
+.bf__banner.is-won b { color: var(--verdant); }
+.arena.is-boss .bf__banner.is-won b { color: var(--gold); }
+.bf__banner.is-lost b { color: var(--sysred); }
+.bf__banner small { color: var(--ink-2); font-size: 0.85rem; }
+@keyframes bannerIn { from { opacity: 0; transform: scaleX(1.25); letter-spacing: 0.2em; } }
+
+/* The actions. */
+.actbar { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 560px; transition: opacity 140ms, filter 140ms; }
+.actbar.is-busy { opacity: 0.45; filter: saturate(0.4); }
+.actbar.is-busy:has(.is-armed) { opacity: 1; filter: none; }
+.actbar__main, .actbar__side { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 6px; }
+.act { --k: var(--ember); position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 92px; padding: 6px 4px; border-radius: 14px; background: linear-gradient(180deg, color-mix(in srgb, var(--k) 26%, #10131f), #0b0e18 90%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--k) 38%, transparent), inset 0 1px 0 color-mix(in srgb, var(--k) 60%, transparent); touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: transform 80ms ease-out, filter 80ms; }
+.act:active { transform: scale(0.94); filter: brightness(1.35); }
+.act--guard, .act--move { --k: var(--guard); }
+.act--potion { --k: var(--verdant); }
+.act__glyph { position: relative; display: grid; place-items: center; color: color-mix(in srgb, var(--k) 75%, #fff); }
+.act__glyph .ico { width: 28px; height: 28px; }
+.act__name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 0.78rem; font-weight: 700; line-height: 1.08; text-align: center; }
+.act__num { color: var(--ink-2); font-family: var(--font); font-size: 0.85rem; font-weight: 700; line-height: 1.1; }
+.act__num small { margin-left: 4px; color: var(--ink-3); font-size: 0.72rem; }
+.act__ko { position: absolute; top: -7px; padding: 0 7px; border-radius: 9px; background: var(--verdant); color: #04150d; font-size: 0.7rem; font-weight: 800; line-height: 17px; white-space: nowrap; }
+.act.is-maybe .act__ko { background: #0c3626; color: var(--verdant); }
+.act.is-sure { box-shadow: inset 0 0 0 1.5px var(--verdant); }
+.act.is-armed { box-shadow: inset 0 0 0 2px var(--gold), 0 0 20px var(--gold-glow); }
+.act.is-off { background: #0b0e17; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
+.act.is-off .act__glyph .ico { opacity: 0.3; }
+.act.is-off .act__name, .act.is-off .act__num { opacity: 0.5; }
+.act__cd { position: absolute; font-size: 1.5rem; font-weight: 800; color: #fff; }
+.act__count { position: absolute; top: -7px; left: calc(100% - 5px); min-width: 17px; padding: 0 4px; border-radius: 9px; background: var(--ink); color: #0a0d16; font-size: 0.72rem; font-weight: 800; line-height: 17px; text-align: center; }
+.act.is-small { height: 58px; gap: 1px; border-radius: 12px; }
+.act.is-small .act__glyph .ico { width: 19px; height: 19px; }
+.act.is-small .act__name { font-size: 0.75rem; -webkit-line-clamp: 1; }
+.act.is-small .act__num { font-size: 0.7rem; font-weight: 600; color: var(--ink-3); }
+
+.pace { display: flex; gap: 6px; }
+.pacebtn { justify-content: center; min-width: 58px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.pacebtn .ico { width: 14px; height: 14px; color: var(--ink-3); }
+.pacebtn--auto.is-on { background: var(--mana); color: #03131c; }
+.arena__head .pacebtn b { letter-spacing: 0; }
+
+.fightlog { display: flex; flex-direction: column; gap: 7px; }
+.fightlog .feed { opacity: 1; animation: none; }
+
+@media (max-height: 700px) {
+  .act { height: 78px; } .act.is-small { height: 50px; }
+  .bf__party { padding: 8px 8px 16px; } .ally__face { width: min(46px, 86%); }
+}
+@media (prefers-reduced-motion: reduce) { .bf__aim .is-run { animation: none; } }
+/* A lesson, said once on the field where it matters, and the action it is about lit. */
+.bf__lesson { position: relative; z-index: 3; flex: none; align-self: center; max-width: 34ch; margin: 4px 14px 0; padding: 10px 16px; border-radius: 14px; background: #fff; color: #10172a; font-size: 0.94rem; font-weight: 600; line-height: 1.3; text-align: center; animation: tickIn 220ms var(--ease) both; }
+.act.is-point { box-shadow: 0 0 0 2.5px #fff, 0 0 24px rgba(255, 255, 255, 0.35); animation: actPoint 1.3s ease-in-out infinite; }
+@keyframes actPoint { 50% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .act.is-point { animation: none; } }

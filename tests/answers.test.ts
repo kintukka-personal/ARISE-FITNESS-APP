@@ -161,6 +161,9 @@ describe('throwables', () => {
   it('the bag holds a stated number of each, and the Exchange sells them while there is room', () => {
     const s: Save = defaults();
     s.wallet.shards = 10_000;
+    // Shut until a first Gate is cleared.
+    expect(shop.buyThrow(s, 'cord')).toBe(false);
+    s.gates.clears = 1;
     for (let i = 0; i < shop.THROW_MAX; i++) expect(shop.buyThrow(s, 'cord')).toBe(true);
     expect(shop.buyThrow(s, 'cord')).toBe(false);
     expect(shop.held(s, 'cord')).toBe(shop.THROW_MAX);

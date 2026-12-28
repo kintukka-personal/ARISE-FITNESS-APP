@@ -7,6 +7,7 @@
  * that rises, and Keep Current or Use New, as NIKKE's and Honkai: Star Rail's keep-one windows word it. The price
  * is Ember alone, carried on the button, as Warframe's `CYCLE FOR 7,000` carries it.
  */
+import { opens } from '@/core/opens';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
 import * as gear from '@/core/gear';
@@ -78,7 +79,7 @@ export function EmberCost({ n, short = false }: { n: number; short?: boolean }) 
 export function TemperBlock({ it }: { it: Item }) {
   const s = useSave();
   const d = gear.defOf(it);
-  if (!d || d.issued || RANKS.indexOf(d.rank as Rank) < RANKS.indexOf(TEMPER_FROM)) return null;
+  if (!d || d.issued || RANKS.indexOf(d.rank as Rank) < RANKS.indexOf(TEMPER_FROM) || !opens(s, 'temper')) return null;
   if (!temper.temperable(it)) {
     return (
       <ModCard class="temperslot is-locked" state="locked" mark={<TemperMark on={false} size={46} />} kicker="Temper" title="Locked">

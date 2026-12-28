@@ -107,7 +107,7 @@ describe('turn by turn', () => {
     const s = hunter(20);
     enter(s, 'DNG-015');
     const aimed: string[] = [];
-    const ch = fightOut(s, (t) => { const at = t.foes[t.foes.length - 1]; aimed.push(at); return { use: 'Strike', at }; });
+    const ch = fightOut(s, (t) => { const near = t.reach.Strike; const at = near[near.length - 1]; aimed.push(at); return { use: 'Strike', at }; });
     const swings = ch.log.filter((e): e is Extract<typeof e, { t: 'hit' | 'miss' }> => (e.t === 'hit' || e.t === 'miss') && e.a === 'hero');
     expect(swings.length).toBe(aimed.length);
     swings.forEach((e, i) => expect(e.v).toBe(aimed[i]));
@@ -154,6 +154,7 @@ describe('turn by turn', () => {
 
   it('a Health Potion is bought into the satchel, paid for when ordered, and heals', () => {
     const s = hunter(20);
+    s.gates.clears = 1;
     s.wallet.shards = 1000;
     const price = shop.POTIONS.find((p) => p.id === 'hp')!.price;
     for (let i = 0; i < shop.SATCHEL + 1; i++) shop.buyCarried(s, 'hp');
@@ -172,6 +173,7 @@ describe('turn by turn', () => {
 
   it('a Mana Potion is bought to carry, with no satchel to fill', () => {
     const s = hunter(20);
+    s.gates.clears = 1;
     s.wallet.shards = 1000;
     for (let i = 0; i < shop.SATCHEL + 2; i++) expect(shop.buyCarried(s, 'mp')).toBe(true);
     expect(shop.held(s, 'mp')).toBe(shop.SATCHEL + 2);
@@ -311,8 +313,10 @@ describe('foe intents', () => {
     const foes = [0, 1, 2].map((j) => new Unit({ uid: `e${j}`, name: `F${j}`, side: 'e', base, hpMult: 20 }));
     const log: { t: string; u?: string; at?: string; a?: string; v?: string }[] = [];
     const g = battle([hero, ally], foes, rng('protect'), 1, () => {}, log as never[], { hero: 'hero', tactic: 'protect' });
+    // The hunter's turn comes first, then the ally's.
     g.next();
     const coming = log.filter((e) => e.t === 'intent' && e.at === 'hero').map((e) => e.u);
+    g.next(null);
     const swing = log.find((e) => (e.t === 'hit' || e.t === 'miss') && e.a === 'a0');
     if (coming.length) expect(coming).toContain(swing?.v);
   });
@@ -361,7 +365,9 @@ describe('the reckoning', () => {
         const guard = turn % 2 === 0;
         const from = log.length;
         step = g.next(guard ? { use: 'Guard' } : { use: 'Strike', at: 'e0' });
-        const hit = log.slice(from).find((e) => e.t === 'hit' && e.a === 'e0' && e.v === 'hero');
+        // The threat is its next action: acting first in the first round, a hunter slower than it can meet two before their next turn.
+        const next = log.slice(from).find((e) => (e.t === 'hit' || e.t === 'miss') && e.a === 'e0');
+        const hit = next?.t === 'hit' && next.v === 'hero' ? next : null;
         const r = guard ? threat?.guarded : threat?.hit;
         if (hit && r) {
           expect(hit.dmg).toBeGreaterThanOrEqual(r.lo);

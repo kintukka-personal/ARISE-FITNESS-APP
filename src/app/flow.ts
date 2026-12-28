@@ -1,9 +1,10 @@
 /**
  * The narration layer: what the System and Valcorde say after something
- * happens. Engines change the save; these functions only show it, in order,
- * one window at a time.
+ * happens. Engines change the save; these functions only show it, one window
+ * at a time, and after a Gate one window at most (`news`).
  */
-import { sfx } from '@/audio/audio';
+import { music, sfx } from '@/audio/audio';
+import { rankBeat, type Beat } from '@/data/narrative';
 import { issue } from '@/core/contracts';
 import { gearDef } from '@/core/gear';
 import * as association from '@/core/association';
@@ -31,6 +32,7 @@ import { bundleText } from '@/ui/forge';
 import { openStatus } from '@/screens/Inventory';
 import { arena, go, type Route } from './router';
 import * as ascension from '@/core/ascension';
+import { isTrial } from '@/core/trial';
 import { isPractice } from '@/core/gates';
 import * as raid from '@/core/raid';
 import type { Dungeon, Save } from '@/core/types';
@@ -39,63 +41,150 @@ import type { BagItem } from '@/ui/items';
 import { buzz, flash } from '@/ui/feedback';
 import { drinkFlow } from '@/screens/Inventory';
 
-/** Level-ups. Rank changes are announced by their story beat, once. */
-export async function celebrate(xp: XpResult | null): Promise<Route | null> {
-  if (!xp || xp.levels <= 0) return null;
-  sfx.levelUp();
-  flash('gold');
-  const v = await sys(system.levelUp(xp.levels, xp.to, xp.points, xp.levels * SKILL_POINTS.level));
-  return (v as Route | null) ?? null;
-}
+/** Secret Quests past the lowest tier, whose window is theirs where nothing else has one. */
+const major = (m: Mission) => m.tier !== 'minor';
 
-/** A Secret Quest just completed: the quest, its goal, what it paid. */
-const questDone = (m: Mission) => system.notify([
+/** Secret Quests completed, in one window: each quest, its goal, what it paid. */
+const questsDone = (ms: Mission[]) => system.notify(ms.flatMap((m) => [
   ...system.event('completed', system.tag(m.name, 'Secret Quest')),
-  `Goal: ${m.did}`,
+  ...(ms.length === 1 ? [`Goal: ${m.did}`] : []),
   `Reward: ${system.gain(grantText(m))}`,
-], m.tier === 'minor' ? 'system' : 'gold');
+]), 'gold');
+const questToast = (m: Mission) => `Secret Quest completed: ${m.name}. ${grantText(m)}`;
 
-/** Secret Quests and reclassification. */
-export async function checkAwards() {
-  const fresh = store.update(sweep);
-  for (const m of fresh) {
-    sfx.rankUp();
-    if (m.tier !== 'minor') flash('gold');
-    await sys(questDone(m));
-  }
-  const change = store.update(syncClass);
-  if (change) {
-    const sp = skillPoints(store.get());
-    await sys(system.notify([
-      change.was ? 'Class changed.' : 'Class assigned.',
-      change.was ? system.change(change.was.name, system.tag(change.cls.name, 'Class')) : system.tag(change.cls.name, 'Class'),
-      change.cls.desc,
-      `${change.cls.lead} ${system.gain(system.signed(change.cls.bonus))}`,
-      ...(sp ? [`Skill Points: ${sp}`] : []),
-    ], 'gold'));
-    // A class can complete a mission of its own.
-    const more = store.update(sweep);
-    for (const m of more) await sys(questDone(m));
+type ClassChange = NonNullable<ReturnType<typeof syncClass>>;
+const classWindow = (change: ClassChange) => {
+  const sp = skillPoints(store.get());
+  return system.notify([
+    change.was ? 'Class changed.' : 'Class assigned.',
+    change.was ? system.change(change.was.name, system.tag(change.cls.name, 'Class')) : system.tag(change.cls.name, 'Class'),
+    change.cls.desc,
+    `${change.cls.lead} ${system.gain(system.signed(change.cls.bonus))}`,
+    ...(sp ? [`Skill Points: ${sp}`] : []),
+  ], 'gold');
+};
+
+/** Small news, told in passing: one after another, so none pushes another off before it is read. */
+function passing(news: string[]) {
+  news.forEach((n, i) => setTimeout(() => toast(n, 'xp'), i * 900));
+}
+
+/** Everything a payout may have earned that is not a level: the Secret Quests, the class, and any quest the class completes in turn. */
+function sweepAll() {
+  const quests = store.update(sweep);
+  const cls = store.update(syncClass);
+  if (cls) quests.push(...store.update(sweep));
+  return { quests, cls };
+}
+
+/** Secret Quests and the class, after something done outside a Gate: the lesser quests in passing, the rest in one window. `quiet` tells every quest in passing: a rank claimed has the windows. */
+export async function checkAwards(quiet = false) {
+  const { quests, cls } = sweepAll();
+  const big = quiet ? [] : quests.filter(major);
+  passing(quests.filter((m) => !big.includes(m)).map(questToast));
+  if (quests.length) sfx.rankUp();
+  if (big.length) { flash('gold'); await sys(questsDone(big)); }
+  if (cls) await sys(classWindow(cls));
+}
+
+// ------------------------------------------------------------------ the story
+
+/** One beat in its speaker's window, marked heard as it opens. `more` stands under its lines: what else the same moment brought. */
+async function tellBeat(b: Beat, more: string[] = []) {
+  store.update((s) => story.markSeen(s, b.id));
+  if (b.kind === 'gold') flash('gold');
+  // A speaker not yet named goes by `???` until the beat that names them has played.
+  const title = b.named && store.get().story.includes(b.named.id) ? b.named.name : b.title;
+  // Nothing plays under another voice.
+  const quiet = b.kind === 'danger' && !arena.get();
+  if (quiet) music.hush(true);
+  await sys({ title, kind: b.kind, lines: [...b.lines, ...more], center: b.center, actions: [{ label: 'Close', value: null }] });
+  if (quiet) music.hush(false);
+}
+
+/** A beat, then whatever answers it, in the same sitting. */
+async function tellStory(b: Beat) {
+  for (let at: Beat | undefined = b; at;) {
+    const id: string = at.id;
+    await tellBeat(at);
+    at = story.pending(store.get()).find((x) => x.follows === id);
   }
 }
 
+/** News too small for a window, told in passing. The Quests screen calls it on a visit: that is when the Daily Quests are announced. */
 export async function playBeats() {
-  for (const b of story.pending(store.get())) {
-    store.update((s) => story.markSeen(s, b.id));
-    if (b.kind === 'gold') flash('gold');
-    // A speaker not yet named goes by `???` until the beat that names them has played.
-    const title = b.named && store.get().story.includes(b.named.id) ? b.named.name : b.title;
-    await sys({ title, kind: b.kind, lines: b.lines, center: b.center, actions: [{ label: 'Close', value: null }] });
+  const small = story.pending(store.get()).filter((b) => b.brief);
+  if (!small.length) return;
+  store.update((s) => small.forEach((b) => story.markSeen(s, b.id)));
+  passing(small.map((b) => b.brief!));
+}
+
+/**
+ * All the news there is, in one window at most: the rest is told in passing, or keeps for the next time.
+ *
+ * What takes the window, first to last: a moment that will not keep (`now`: the first time carried out, the
+ * Throne); what the hunter now has, with the levels gained and a rank the level has reached; the story; a
+ * level alone; a Secret Quest. A beat that waits is told after a later Gate, or when the app is next opened.
+ * Resolves with where the window's button leads.
+ */
+async function news(xp: XpResult | null): Promise<Route | null> {
+  // The Spire's week had the window: only what will not keep takes another.
+  const busy = await weekClosed();
+  const { quests, cls } = sweepAll();
+  const s = store.get();
+  const held = story.pending(s);
+  const voices = held.filter((b) => !b.notice && !b.brief);
+  const opened = held.filter((b) => b.notice && !b.brief).slice(0, 3);
+  const levels = xp?.levels ?? 0;
+  const ready = rankReady(s);
+  const soon: string[] = [];
+  let went: Route | null = null;
+  const urgent = voices.find((b) => b.now);
+  const voice = urgent ?? (busy || opened.length || ready ? undefined : voices[0]);
+  if (levels) { sfx.levelUp(); flash('gold'); } else if (quests.length) sfx.rankUp();
+
+  if (voice || busy) {
+    if (levels) soon.push(`Level ${xp!.to}. Ability Points +${xp!.points}`);
+    if (voice) await tellStory(voice);
+  } else if (levels || opened.length || ready) {
+    store.update((x) => { opened.forEach((b) => story.markSeen(x, b.id)); if (ready) story.markOnce(x, ready.key); });
+    if (ready && !levels) { sfx.rankUp(); flash('gold'); }
+    const up = levels ? system.levelUp(levels, xp!.to, xp!.points, levels * SKILL_POINTS.level) : null;
+    const alone = !up && !ready && opened.length === 1 ? opened[0] : null;
+    const kind = up || ready ? 'gold' : (opened[0].kind as system.SysKind);
+    went = (await sys({
+      ...(up ?? system.notify([], kind)),
+      lines: [...(up?.lines ?? []), ...(alone ? alone.lines : opened.map((b) => b.notice!)), ...(ready ? ready.lines : [])],
+    })) as Route | null;
+  } else if (quests.some(major)) {
+    flash('gold');
+    await sys(questsDone(quests.filter(major)));
+    quests.splice(0, quests.length, ...quests.filter((m) => !major(m)));
   }
+  if (cls) soon.push(cls.was ? `Class changed: ${cls.cls.name}` : `Class assigned: ${cls.cls.name}`);
+  soon.push(...quests.map(questToast));
+  // Where a button led somewhere, it opens at once, and the rest is told over it.
+  passing(soon);
+  await playBeats();
+  return went ?? null;
+}
+
+/** The rank the level has reached and has not been told of: what the System says of it, and the mark that it has. */
+function rankReady(s: Save) {
+  const q = reclassification(s);
+  const key = q && `reclass-ready-${q.to.key}`;
+  if (!q?.ready || !key || s.seen.includes(key)) return null;
+  return { key, lines: ['You have met the requirements for', `${system.tag(`Reclassification: ${q.to.name}`)}.`] };
 }
 
 /** A rank the level has reached: told once, in gold, and left on the Quests screen for the hunter to claim. */
 export async function reclassReady() {
-  const q = reclassification(store.get());
-  if (!q?.ready || !store.update((x) => story.markOnce(x, `reclass-ready-${q.to.key}`))) return;
+  const r = rankReady(store.get());
+  if (!r) return;
+  store.update((x) => story.markOnce(x, r.key));
   sfx.rankUp();
   flash('gold');
-  await sys(system.notify(['You have met the requirements for', `${system.tag(`Reclassification: ${q.to.name}`)}.`], 'gold'));
+  await sys(system.notify(r.lines, 'gold'));
 }
 
 /**
@@ -125,12 +214,25 @@ export async function claimRank(plate: Element | null) {
   try {
     await cut.ready;
     claim();
-    // The rank's blueprints, reported once the rank has landed.
-    if (paid.length) {
-      await sys({ ...system.notify([...system.event('acquired', paid.map((id) => system.tag(`Blueprint: ${gearDef(id)?.name ?? id}`, 'Item')).join('<br />'))], 'gear'), typed: false });
-    }
-    await playBeats();
-    await checkAwards();
+    // The rank's window carries everything the claim brought: the rank, what it opened, its blueprints. Then the
+    // class it assigns, and last whoever has something to say about it.
+    const own = rankBeat(q.to.key);
+    const told = own && !store.get().story.includes(own.id) ? own : null;
+    const opened = q.to.key === 'N' ? [] : story.pending(store.get()).filter((b) => b.notice && !b.brief);
+    store.update((x) => opened.forEach((b) => story.markSeen(x, b.id)));
+    const more = [
+      ...opened.map((b) => b.notice!),
+      ...(paid.length ? system.event('acquired', paid.map((id) => system.tag(`Blueprint: ${gearDef(id)?.name ?? id}`, 'Item')).join('<br />')) : []),
+    ];
+    if (told && q.to.key === 'N') {
+      // The last rank has its window to itself; what it leaves is told in passing.
+      passing(paid.map((id) => `Blueprint acquired: ${gearDef(id)?.name ?? id}`));
+      await tellBeat(told);
+    } else if (told) await tellBeat(told, more);
+    else if (more.length) await sys(system.notify(more, 'gold'));
+    await checkAwards(true);
+    const answer = told && story.pending(store.get()).find((b) => b.follows === told.id);
+    if (answer) await tellStory(answer);
     await reclassReady();
     await cut.leave();
   } finally {
@@ -242,10 +344,10 @@ export async function claimAll(badge: Element | null) {
   }
 }
 
-/** The Spire's week closing, told once, whichever engine call closed it. */
-export async function weekClosed() {
+/** The Spire's week closing, told once, whichever engine call closed it. True if there was one to tell. */
+export async function weekClosed(): Promise<boolean> {
   const last = store.get().spire.last;
-  if (!last || !store.update((x) => story.markOnce(x, `spire-week-${last.season}`))) return;
+  if (!last || !store.update((x) => story.markOnce(x, `spire-week-${last.season}`))) return false;
   sfx.rankUp();
   flash('gold');
   const item = last.item ? gearDef(last.item)?.name : null;
@@ -259,15 +361,12 @@ export async function weekClosed() {
     ...(blueprint ? system.event('acquired', system.tag(`Blueprint: ${blueprint}`, 'Item')) : []),
     ...(last.mats && Object.keys(last.mats).length ? [system.gain(bundleText(last.mats))] : []),
   ], 'gates'));
+  return true;
 }
 
-/** After any payout: level-ups, missions, class, story. Honours an "Allocate" choice, and returns where it went. */
+/** After any payout: what it earned, in one window at most (`news`). An Allocate opens the Status sheet at once. Returns where it went. */
 export async function rewardChain(xp: XpResult | null, then?: Route): Promise<Route | null> {
-  await weekClosed();
-  const want = await celebrate(xp);
-  await checkAwards();
-  await playBeats();
-  await reclassReady();
+  const want = await news(xp);
   if (want) go(want);
   else if (then) go(then);
   // Allocate means spend them: the Status sheet is where Ability Points go.
@@ -280,16 +379,27 @@ export async function rewardChain(xp: XpResult | null, then?: Route): Promise<Ro
  * arena opens on it. False if the hunter turned back, or drank a potion instead.
  */
 /** Walk into a Gate from its brief, with the Seals taken there. */
-export async function enterGate(d: Dungeon, seals: readonly SealId[] = []): Promise<boolean> {
+/** Into a Gate. A hunter who is tired, or whom the System reads as unlikely to clear it (`rate`, the odds on the screen they came from), is told so once first. */
+export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate = 1): Promise<boolean> {
   const s = store.get();
   const f = vitals.read(s).fatigue;
-  if (f > 20 && !isPractice(d)) {
+  const tired = f > 20 && !isPractice(d);
+  if (!tired && rate < raid.RISKY && !isPractice(d) && !isTrial(d)) {
+    const go = await sys({
+      ...system.notify([`Clear rate: ${system.red(`${Math.round(rate * 100)}%`)}`, `Assessment: ${system.red(raid.verdict(rate).text)}`], 'gates',
+        [{ label: 'Not Yet', value: false }, { label: 'Enter Anyway', value: true, primary: true }]),
+      glyph: 'warn', typed: false,
+    });
+    if (!go) return false;
+  }
+  if (tired) {
     const level = ascension.entryLevel(s, d, isPractice(d));
     const cost = Math.round((vitals.RAID_FATIGUE[d.rank] ?? 10) * raid.fatigueShare(s, level));
     const want = await sys({
       ...system.notify([
         system.counter('Fatigue', f),
         `You will fight at ${system.red(`${Math.round(vitals.drag(f) * 100)}%`)} strength.`,
+        ...(rate < raid.RISKY ? [`Clear rate: ${system.red(`${Math.round(rate * 100)}%`)}`] : []),
         `Fatigue on entry: +${cost}`,
       ], 'gates', [{ label: 'Rest First', value: false }, { label: 'Drink Fatigue Potion', value: 'drink' }, { label: 'Enter Anyway', value: true, primary: true }]),
       glyph: 'warn', typed: false,
@@ -314,10 +424,11 @@ export async function catchUp() {
   catching = true;
   try {
     store.update((x) => { vitals.settle(x); issue(x); spire.settle(x); });
-    await weekClosed();
-    await checkAwards();
-    await playBeats();
-    await reclassReady();
+    // A save from before the longer story: what it has already passed is put in Records, never told all at once.
+    const old = store.update((x) => story.catchUp(x));
+    if (old) toast(`Records: ${old} new`);
+    const want = await news(null);
+    if (want) go(want);
   } finally {
     catching = false;
   }

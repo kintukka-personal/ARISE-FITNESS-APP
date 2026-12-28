@@ -8,6 +8,9 @@
  */
 import type { Rank } from '@/core/types';
 
+/** The level from which a clear is graded against par (`opens(s, 'par')`, core/opens.ts). */
+export const PAR_LEVEL = 25;
+
 export type FightKind = 'fight' | 'elite' | 'boss';
 export type MedalId = 'bronze' | 'silver' | 'gold';
 
@@ -16,12 +19,12 @@ export type MedalId = 'bronze' | 'silver' | 'gold';
  * own level (`npm run parstats`), a Gatekeeper's halfway between a fight's and the boss's.
  */
 export const PAR: Record<Rank, Record<FightKind, number>> = {
-  E: { fight: 5.3, elite: 8.3, boss: 11.3 },
-  D: { fight: 3.6, elite: 7.2, boss: 10.8 },
-  C: { fight: 2.2, elite: 5.3, boss: 8.4 },
-  B: { fight: 3.1, elite: 5.4, boss: 7.6 },
-  A: { fight: 2.4, elite: 4.8, boss: 7.1 },
-  S: { fight: 3.4, elite: 5.1, boss: 6.7 },
+  E: { fight: 3.7, elite: 5.2, boss: 6.6 },
+  D: { fight: 3.9, elite: 6.8, boss: 9.7 },
+  C: { fight: 2.7, elite: 5.2, boss: 7.6 },
+  B: { fight: 3.7, elite: 5.4, boss: 7.0 },
+  A: { fight: 3.3, elite: 4.9, boss: 6.5 },
+  S: { fight: 3.3, elite: 4.8, boss: 6.2 },
 };
 
 /**

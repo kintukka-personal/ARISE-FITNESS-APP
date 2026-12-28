@@ -32,7 +32,7 @@ import { BOON_LIST } from '@/data/blessings';
 import { HOLLOW_THRONE, PRACTICE_GATE } from '@/data/special';
 import { SPIRE_THEME } from '@/data/spire';
 import { ISSUED } from '@/data/equipment';
-import { ASSESSMENT, ASSOC_BRIEF, ASSOC_FIRST, ASSOC_PAID, BEATS, GATES_LINE, GATES_TOUR, HANDOVER, NAME_PROMPT } from '@/data/narrative';
+import { ASSESSMENT, ASSOC_BRIEF, ASSOC_FIRST, ASSOC_PAID, BEATS, GATES_LINE, HANDOVER, NAME_PROMPT } from '@/data/narrative';
 import * as system from '@/ui/system';
 import { lines, toBeats } from '@/ui/log';
 import { GRADES, verdict } from '@/core/raid';
@@ -59,7 +59,7 @@ const systemBeats = BEATS.filter((b) => system.SYSTEM_KINDS.includes(b.kind));
 /** One of each Daily Quest, to read its goal and hint. */
 const quests = CONTRACT_KINDS.map(({ kind }) => ({ kind, need: 3, got: 0, family: 'Undead', at: 30, where: [] }) as unknown as Parameters<typeof contractText>[0]);
 const coachLines = [
-  ...ASSESSMENT, NAME_PROMPT, ...HANDOVER, ...Object.values(GATES_LINE), ...GATES_TOUR.map((t) => t.say),
+  ...ASSESSMENT, NAME_PROMPT, ...HANDOVER, ...Object.values(GATES_LINE),
   ASSOC_FIRST, ...Object.values(ASSOC_BRIEF).flat(), ...ASSOC_PAID.paid, ...ASSOC_PAID.bare, ASSOC_PAID.satchel, ASSOC_PAID.survey,
   ...BEATS.filter((b) => b.kind === 'coach').flatMap((b) => b.lines),
 ];
@@ -196,11 +196,15 @@ describe('the words', () => {
     // A word in a player's text has a space or a capital beside it, or stands in markup; a lone lowercase
     // literal is a key ('fell', the Daily Quest's kind), which stays as the save wrote it.
     const found: string[] = [];
+    const said = /\b(fell|fells|felled|felling)\b|\bcondition drops?\b/i;
     for (const f of srcFiles) {
-      const src = ts.createSourceFile(f, readFileSync(f, 'utf8'), ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
+      // Only a file that holds one of them anywhere is worth reading as code.
+      const raw = readFileSync(f, 'utf8');
+      if (!said.test(raw)) continue;
+      const src = ts.createSourceFile(f, raw, ts.ScriptTarget.Latest, true, f.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
       const visit = (n: ts.Node) => {
         const text = ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n) || ts.isJsxText(n) ? n.text : null;
-        if (text && /\b(fell|fells|felled|felling)\b|\bcondition drops?\b/i.test(text) && (ts.isJsxText(n) || /\s|[A-Z]/.test(text.trim()))) {
+        if (text && said.test(text) && (ts.isJsxText(n) || /\s|[A-Z]/.test(text.trim()))) {
           found.push(`${f}:${src.getLineAndCharacterOfPosition(n.getStart()).line + 1} ${text.trim()}`);
         }
         ts.forEachChild(n, visit);

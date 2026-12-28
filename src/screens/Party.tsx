@@ -18,6 +18,9 @@
  */
 import { powerText } from '@/ui/power';
 import type { ComponentChildren } from 'preact';
+import { HunterFace } from '@/ui/hunters';
+import { Portrait } from '@/ui/portraits';
+import { leadStat } from '@/core/progression';
 import { createPortal } from 'preact/compat';
 import { sfx } from '@/audio/audio';
 import { powerOf } from '@/core/combat';
@@ -40,14 +43,13 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, RankPlate, Section } from '@/ui/components';
 import { useDrag } from '@/ui/drag';
-import { ShadowEmblem } from '@/ui/emblems';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Sigil } from '@/ui/icons';
+import { Glyph } from '@/ui/icons';
 import { InfoTag } from '@/ui/infotag';
 import { Keyed } from '@/ui/keyed';
 import { familyTip, KIN_TIER, KinHex, ROLE_TIER, roleTip, Steps } from '@/ui/kin';
 import { openSheet, toast } from '@/ui/overlays';
-import { VersusCard, type VGroup, type VMark } from '@/ui/versus';
+import { VersusCard, type VGroup } from '@/ui/versus';
 import { STYLE_GLYPH, styleOf, styleOfLead } from '@/ui/stand';
 import { openHunter } from './Hunter';
 import { openStatus } from './Inventory';
@@ -77,11 +79,11 @@ export function partyPower(s: Save, d: Dungeon, level: number, taken: readonly S
 function membersOf(s: Save, d: Dungeon, level: number, taken: readonly SealId[], size = 30): Member[] {
   const { hero, party, squad } = partyOf(s, d, level, taken);
   return [
-    { key: 'you', kind: 'you' as const, name: s.hunter.name, row: ranks.heroRow(s), power: powerOf(hero.base), face: <Sigil rank={licensedRank(s)} size={size} /> },
-    ...party.map((a) => ({ key: a.id, kind: 'ally' as const, name: a.name, row: ranks.byLead(classFor(a.base, a.rank)?.lead).row, power: powerOf(a.base), ally: a, face: <RankPlate rank={a.rank} size={Math.round(size * 0.86)} /> })),
+    { key: 'you', kind: 'you' as const, name: s.hunter.name, row: ranks.heroRow(s), power: powerOf(hero.base), face: <HunterFace lead={ranks.leadOf(s) ?? leadStat(s.hunter.attrs)} size={Math.round(size * 1.2)} tone="you" /> },
+    ...party.map((a) => ({ key: a.id, kind: 'ally' as const, name: a.name, row: ranks.byLead(classFor(a.base, a.rank)?.lead).row, power: powerOf(a.base), ally: a, face: <HunterFace lead={leadStat(a.base)} size={Math.round(size * 1.2)} tone="ally" who={a.name} /> })),
     ...squad.map((x) => {
       const e = enemyById(x.enemyId)!;
-      return { key: x.id, kind: 'shadow' as const, name: shadows.nameOf(x).replace(/^Shadow /, ''), row: shadows.standOf(x), power: shadows.power(x), shadow: x, face: <ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(x)} size={Math.round(size * 1.12)} /> };
+      return { key: x.id, kind: 'shadow' as const, name: shadows.nameOf(x).replace(/^Shadow /, ''), row: shadows.standOf(x), power: shadows.power(x), shadow: x, face: <Portrait id={e.id} size={Math.round(size * 1.1)} tone="shadow" /> };
     }),
   ];
 }
@@ -103,7 +105,7 @@ export function PartyRow({ d, level, taken }: { d: Dungeon; level: number; taken
   const s = useSave();
   const all = membersOf(s, d, level, taken, 30);
   const free = isPractice(d) ? 0 : shadows.freeSlots(s);
-  const { roles, kins } = bonusesOf(isPractice(d) ? [] : shadows.squad(s));
+  const { roles } = bonusesOf(isPractice(d) ? [] : shadows.squad(s));
   const power = partyPower(s, d, level, taken);
   const title = isTrial(d) ? 'Entering' : 'Your party';
   const said = [
@@ -116,15 +118,8 @@ export function PartyRow({ d, level, taken }: { d: Dungeon; level: number; taken
     faces: all.filter((x) => x.row === r).map((x) => ({ key: x.key, kind: x.kind, face: x.face })),
     extra: r === 'front' && free > 0 ? <i class="vcard__face is-free num">+{free}</i> : undefined,
   });
-  const marks: VMark[] = [
-    ...roles.map((l) => ({ key: l.role, mark: <KinHex role={l.role} on />, name: `${l.role} ${ROLE_TIER[l.tier - 1]}` })),
-    ...kins.map((k) => ({ key: k.family, mark: <KinHex family={k.family} on />, name: `${k.family} ${KIN_TIER[k.tier - 1]}` })),
-  ];
   return (
-    <VersusCard side="party" title={title} power={power} groups={[group('front'), group('rear')]} marks={marks} said={`${said}. Open the party.`}
-      open={() => openParty(d, level, taken)} tour="party">
-      {isPractice(d) && <p class="hint"><strong>[Ryn Valcorde]</strong> has joined your party.</p>}
-    </VersusCard>
+    <VersusCard side="party" title={title} power={power} groups={[group('front'), group('rear')]} said={`${said}. Open the party.`} open={() => openParty(d, level, taken)} tour="party" />
   );
 }
 
@@ -225,7 +220,7 @@ function Formation({ d, level, taken }: { d: Dungeon; level: number; taken: Seal
       <li key="you" class={`bformation__one is-you is-drag ${drag.lifted === 'you' ? 'is-lifted' : ''}`} {...drag.handle('you')}>
         <button type="button" class="bformation__me" aria-label={`${s.hunter.name}, in the ${ROW_NAME[here]}. Tap to stand in the ${ROW_NAME[other]}, or drag to a row.`}
           onClick={() => stand(other)}>
-          <span class="bformation__face"><Sigil rank={licensedRank(s)} size={30} /><Glyph name="grip" class="bformation__grip" /></span><b>{s.hunter.name}</b><small class="num">{powerText(powerOf(hero.base))}</small>
+          <span class="bformation__face"><HunterFace lead={ranks.leadOf(s) ?? leadStat(s.hunter.attrs)} size={42} tone="you" /><Glyph name="grip" class="bformation__grip" /></span><b>{s.hunter.name}</b><small class="num">{powerText(powerOf(hero.base))}</small>
         </button>
       </li>
     ) },
@@ -234,7 +229,7 @@ function Formation({ d, level, taken }: { d: Dungeon; level: number; taken: Seal
       <li key={a.id} class="bformation__one is-ally">
         <button type="button" class="bformation__me bformation__ally" data-hunter={a.id} aria-label={`${a.name}, ${a.rank}-Rank${hunters.isFavourite(s, a.id) ? ', a favourite' : ''}. Open their card.`} onClick={() => { sfx.tap(); openHunter(a); }}>
           {/* A hunter starred on their card wears the star on their face here. */}
-          <span class="bformation__face"><RankPlate rank={a.rank} size={26} />{hunters.isFavourite(s, a.id) && <i class="bformation__fav" aria-hidden="true"><Glyph name="star" /></i>}</span><b>{a.name.split(' ')[0]}</b><small class="num">{powerText(powerOf(a.base))}<Versus a={a} d={d} /></small>
+          <span class="bformation__face"><HunterFace lead={leadStat(a.base)} size={42} tone="ally" who={a.name} /><RankPlate rank={a.rank} size={16} />{hunters.isFavourite(s, a.id) && <i class="bformation__fav" aria-hidden="true"><Glyph name="star" /></i>}</span><b>{a.name.split(' ')[0]}</b><small class="num">{powerText(powerOf(a.base))}<Versus a={a} d={d} /></small>
         </button>
       </li>
     ) })),
@@ -246,7 +241,7 @@ function Formation({ d, level, taken }: { d: Dungeon; level: number; taken: Seal
         <li key={x.id} class={`bformation__one is-shadow is-drag ${drag.lifted === x.id ? 'is-lifted' : ''}`} {...drag.handle(x.id)}>
           <button type="button" class="bformation__me" aria-label={`${name}, in the ${ROW_NAME[row]}. Tap to place it in the ${ROW_NAME[cross(row)]}, or drag to a row.`}
             onClick={() => place(x.id, cross(row))}>
-            <span class="bformation__face"><ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(x)} size={34} /><Glyph name="grip" class="bformation__grip" /></span><b>{name}</b><small class="num">{powerText(shadows.power(x))}</small>
+            <span class="bformation__face"><Portrait id={e.id} tone="shadow" size={42} /><Glyph name="grip" class="bformation__grip" /></span><b>{name}</b><small class="num">{powerText(shadows.power(x))}</small>
           </button>
         </li>
       ) };
@@ -275,13 +270,13 @@ function Formation({ d, level, taken }: { d: Dungeon; level: number; taken: Seal
           );
         })}
       </div>
-      <p class="bformation__hint"><Glyph name="grip" />{squad.length ? 'Drag yourself or a Shadow to the Front or the Rear. A tap crosses over.' : 'Drag yourself to the Front or the Rear. A tap crosses over.'}</p>
+      <p class="bformation__hint"><Glyph name="grip" />{'Tap or drag to change rows.'}</p>
       {/* The ghost lives on the page, not in the sheet, so a transform on the sheet cannot move it off the pointer. */}
       {createPortal(
         <div class={`dragghost dragghost--you ${liftedShadow ? 'is-shadow' : ''}`} ref={drag.ghost} hidden={!liftedRow} aria-hidden="true">
           {liftedShadow
-            ? (() => { const e = enemyById(liftedShadow.enemyId)!; return <><ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(liftedShadow)} size={34} /><b>{shadows.nameOf(liftedShadow).replace(/^Shadow /, '')}</b></>; })()
-            : <><Sigil rank={licensedRank(s)} size={30} /><b>{s.hunter.name}</b></>}
+            ? (() => { const e = enemyById(liftedShadow.enemyId)!; return <><Portrait id={e.id} tone="shadow" size={42} /><b>{shadows.nameOf(liftedShadow).replace(/^Shadow /, '')}</b></>; })()
+            : <><HunterFace lead={ranks.leadOf(s) ?? leadStat(s.hunter.attrs)} size={42} tone="you" /><b>{s.hunter.name}</b></>}
         </div>,
         document.body,
       )}

@@ -307,10 +307,12 @@ describe('extraction', () => {
         const at = now + k * 86_400_000;
         const run = raid.begin(s, d, at);
         const { won } = walk(s, d, at);
-        if (!won) continue;
+        if (!won) run.lost = false;
         for (const l of raid.finish(s, d, run, 'cleared', at).lingering) {
           const full = shadows.EXTRACT_MP[enemyById(l.enemyId)!.rank];
           expect(!!l.essence).toBe(own);
+          // The first ever is cheap and sure.
+          if (l.sure) { expect(l.cost).toBe(shadows.FIRST_MP); continue; }
           expect(l.cost).toBe(own ? Math.round(full * shadows.ECHO_COST) : full);
           if (own) owned++;
         }

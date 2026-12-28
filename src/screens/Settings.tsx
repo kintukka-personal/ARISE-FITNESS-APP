@@ -9,6 +9,7 @@ import { Btn } from '@/ui/components';
 import { askName } from '@/ui/ask';
 import { confirm, openSheet, sys, toast } from '@/ui/overlays';
 import { Glyph } from '@/ui/icons';
+import { openRecords, unread } from './Records';
 import { openGuide } from './Guide';
 
 export function openSettings() {
@@ -42,6 +43,14 @@ function Settings() {
         <Glyph name="chevron" class="setguide__go" />
       </button>
 
+      {s.story.length > 0 && (
+        <button type="button" class="setguide" onClick={() => { sfx.tap(); openRecords(); }}>
+          <span class="setguide__mark"><Glyph name="crown" /></span>
+          <span class="setguide__text"><b>Records</b><small>{unread(s) ? `New: ${unread(s)}` : 'Everything said to you so far.'}</small></span>
+          <Glyph name="chevron" class="setguide__go" />
+        </button>
+      )}
+
       <section class="setsec">
         <Head label="Sound and display" />
         <div class="toggles">
@@ -49,6 +58,12 @@ function Settings() {
           <Toggle label="Music" note="Plays quietly and changes with the screen." on={s.settings.music} onChange={(v) => { set((x) => { x.settings.music = v; }); music.refresh(); }} />
           <Toggle label="Haptics" on={s.settings.haptics} onChange={(v) => set((x) => { x.settings.haptics = v; })} />
           <Toggle label="Fast story text" note="System windows appear at once instead of typing out." on={s.settings.fastText} onChange={(v) => set((x) => { x.settings.fastText = v; })} />
+          <div class="toggle setseg">
+            <span class="toggle__text"><b>Timing ring</b><small class="muted">Off, every blow counts as Good.</small></span>
+            <span class="seg" role="group" aria-label="Timing ring">
+              {(['normal', 'wide', 'off'] as const).map((k) => <button type="button" key={k} class={s.settings.timing === k ? 'is-on' : ''} aria-pressed={s.settings.timing === k} onClick={() => { sfx.tap(); set((x) => { x.settings.timing = k; }); }}>{k === 'normal' ? 'Normal' : k === 'wide' ? 'Wide' : 'Off'}</button>)}
+            </span>
+          </div>
         </div>
       </section>
 

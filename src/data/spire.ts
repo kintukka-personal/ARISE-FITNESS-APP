@@ -17,8 +17,8 @@ export const SPIRE_FLOORS: Record<Rank, number> = { E: 1, D: 11, C: 21, B: 36, A
 export const SPIRE_TOP = 100;
 export const SPIRE_GROWTH = 1.03;
 
-/** The Spire opens to a hunter with this many gates cleared. */
-export const SPIRE_OPENS = 5;
+/** The Spire opens to a hunter at this level (`opens(s, 'spire')`, core/opens.ts). */
+export const SPIRE_LEVEL = 12;
 
 /**
  * What a week pays when it closes, by the grade of its highest floor: this many clears' worth of

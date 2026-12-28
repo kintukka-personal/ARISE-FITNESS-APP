@@ -3,7 +3,8 @@
  * with the Gate board, most at the hunter's grade and some well above it at a
  * premium. Potions are always in stock. Health and Mana Potions are carried, Health
  * Potions in the satchel, to drink anywhere: in a fight, in a Gate, or out of one.
- * The others are drunk on purchase.
+ * The others are drunk on purchase. Nothing on its counters is sold before it opens (`opens(s, 'exchange')`); a potion
+ * drunk where the hunter stands (`drink`) always can be, since a hunter hurt in a first Gate has no other way back.
  */
 import { EQUIPMENT } from '@/data/equipment';
 import { BLUEPRINTS } from '@/data/forge';
@@ -16,6 +17,7 @@ import { dayIndex, dayKey, rng } from './util';
 import * as vitals from './vitals';
 import { POTION_HEAL, type ThrowId } from './combat';
 import { licensedRank } from './licence';
+import { opens } from './opens';
 
 export const STOCK = BLUEPRINTS.shelf;
 export const BLUEPRINT_SHELF = STOCK;
@@ -96,6 +98,7 @@ export function shelf(s: Save, day = dayKey()): Offer[] {
 
 /** Buy a blueprint off the shelf: it is learned. False if it is sold, known or the shards are short. Mutates. */
 export function buy(s: Save, index: number, day = dayKey()): boolean {
+  if (!opens(s, 'exchange')) return false;
   const offer = shelf(s, day).find((o) => o.index === index);
   if (!offer || offer.sold || offer.known || !pay(s, offer.price)) return false;
   if (s.shop.day !== day) s.shop = { day, taken: [] };
@@ -130,7 +133,7 @@ export const satchelRoom = (s: Save) => Math.max(0, satchelMax(s) - held(s, 'hp'
 /** Buy a Health or Mana Potion to carry. False if the satchel has no room for a Health Potion, or the shards are short. Mutates. */
 export function buyCarried(s: Save, id: PotionId): boolean {
   const p = POTIONS.find((x) => x.id === id);
-  if (!p || !CARRIED.includes(id) || (id === 'hp' && satchelRoom(s) <= 0) || !pay(s, p.price)) return false;
+  if (!opens(s, 'exchange') || !p || !CARRIED.includes(id) || (id === 'hp' && satchelRoom(s) <= 0) || !pay(s, p.price)) return false;
   stockUp(s, id);
   return true;
 }
@@ -179,7 +182,7 @@ export function ready(s: Save, id: ThrowId): boolean {
 /** Buy a throwable to carry. False if the bag holds as many as it can, or the shards are short. Mutates. */
 export function buyThrow(s: Save, id: ThrowId): boolean {
   const t = THROW_KIT.find((x) => x.id === id);
-  if (!t || throwRoom(s, id) <= 0 || !pay(s, t.price)) return false;
+  if (!opens(s, 'exchange') || !t || throwRoom(s, id) <= 0 || !pay(s, t.price)) return false;
   stockUp(s, id);
   return true;
 }
@@ -206,7 +209,7 @@ export function matOffers(s: Save): MatOffer[] {
 /** Buy a bundle of a material. False if it is not on the counter or the shards are short. Mutates. */
 export function buyMat(s: Save, id: string): boolean {
   const o = matOffers(s).find((x) => x.id === id);
-  if (!o || !pay(s, o.price)) return false;
+  if (!opens(s, 'exchange') || !o || !pay(s, o.price)) return false;
   forge.give(s, { [id]: o.n });
   return true;
 }
@@ -223,14 +226,14 @@ export const reviveRoom = (s: Save) => Math.max(0, REVIVE.max - held(s, 'revive'
 
 /** Buy a Revival Potion to carry. False if the bag holds as many as it can, or the shards are short. Mutates. */
 export function buyRevive(s: Save): boolean {
-  if (reviveRoom(s) <= 0 || !pay(s, REVIVE.price)) return false;
+  if (!opens(s, 'exchange') || reviveRoom(s) <= 0 || !pay(s, REVIVE.price)) return false;
   stockUp(s, 'revive');
   return true;
 }
 
 /** Buy a Gate Survey into stock. False if the shards are short. Mutates. */
 export function buySurvey(s: Save): boolean {
-  if (!pay(s, SURVEY.price)) return false;
+  if (!opens(s, 'exchange') || !pay(s, SURVEY.price)) return false;
   stockUp(s, 'survey');
   return true;
 }

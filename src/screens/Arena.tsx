@@ -6,33 +6,23 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { music, sfx } from '@/audio/audio';
-import type { Ev, Intent as CombatIntent, Reckoning, Threat, Turn } from '@/core/combat';
-import { TRICKS, type TrickId } from '@/data/tricks';
+import type { Ev, Turn } from '@/core/combat';
 import { Tip, tipAt, type TipAt, type TipText } from '@/ui/tip';
-import { CONDITION, type ConditionId } from '@/data/drops';
-import { SEALS } from '@/data/seals';
-import { EMBER } from '@/data/forge';
+import { CONDITION } from '@/data/drops';
 import * as sealing from '@/core/seals';
-import { conditionLine, dropGlyph, dropPay } from '@/ui/conditions';
-import { HabitMark, STATUS_MARK, StatusMark } from '@/ui/effects';
-import { ability, counts, COVER, finishers, POTION_HEAL, GUARD, REACH_TEXT, STATUS, STATUS_TEXT, THROWABLES, throwOrder, throwReachText, type ThrowId } from '@/core/combat';
-import { MOVE, REAR_MELEE, ROW_NAME, ROWS, type Row } from '@/data/ranks';
+import { dropPay } from '@/ui/conditions';
+import { THROWABLES, throwOrder, type ThrowId } from '@/core/combat';
 import * as skilltree from '@/core/skilltree';
 import { NODES } from '@/data/tree';
-import { TRICK } from '@/data/tricks';
 import * as story from '@/core/story';
 import type { Dungeon, Order, Rank, ShadowItem } from '@/core/types';
 import * as shadowgear from '@/core/shadowgear';
 import { ShadowGearArt, statsText } from '@/ui/shadowgear';
 import { RARITY } from '@/core/gear';
 import { group } from '@/core/util';
-import { dungeonById, enemyById, entryBlock, isPractice } from '@/core/gates';
-import { licensedRank } from '@/core/licence';
+import { dungeonById, isPractice } from '@/core/gates';
 import * as spire from '@/core/spire';
-import { isRift } from '@/core/rift';
-import { RiftResults } from '@/ui/rift';
 import { Medal } from '@/ui/par';
-import { Challenges, featFinds, featMats } from '@/ui/challenges';
 import * as par from '@/core/par';
 import { chamberOf, isFight, type MapNode } from '@/core/map';
 import { HONE_LEVELS, NODE, trapById } from '@/data/nodes';
@@ -42,331 +32,70 @@ import { BoonCard, BoonChip } from '@/ui/boons';
 import { boonById, TIERS } from '@/data/blessings';
 import * as ascension from '@/core/ascension';
 import { isTrial } from '@/core/trial';
-import { OVERCHARGE } from '@/data/ascension';
 import * as gear from '@/core/gear';
 import * as raid from '@/core/raid';
 import { CLOCK, type ClockState } from '@/core/clock';
-import * as shadows from '@/core/shadows';
 import * as shop from '@/core/shop';
-import * as vitals from '@/core/vitals';
 import { bagFor, enterGate, rewardChain } from '@/app/flow';
 import { arena } from '@/app/router';
 import * as store from '@/store';
 import * as system from '@/ui/system';
 import { useSave } from '@/store';
-import { Bar, Btn, Facts, GearArt, HpBar, RankPlate, Shards } from '@/ui/components';
-import { QuestLines } from '@/ui/contracts';
-import { AssocStrip } from '@/ui/assoc';
-import * as association from '@/core/association';
-import { SysAlert } from '@/ui/frame';
-import { ShadowEmblem } from '@/ui/emblems';
-import { Portrait } from '@/ui/portraits';
+import { Btn, Facts, RankPlate } from '@/ui/components';
 import { openCreature } from './Brief';
 import { MapView } from '@/ui/map';
 import { ItemsMark } from '@/ui/items';
 import { buzz, flash } from '@/ui/feedback';
-import { Glyph, Shard, Sigil, SKILL_GLYPH, STAT_ICON, THROW_GLYPH } from '@/ui/icons';
-import { ringIndex, ringMid, ringSlot } from '@/ui/items';
-import { drinkFlow } from './Inventory';
-import { openItem } from './Gear';
-import { openBlueprint } from './Forge';
+import { Glyph, Shard, SKILL_GLYPH, STAT_ICON } from '@/ui/icons';
 import * as forge from '@/core/forge';
 import { bundleText, MatArt, ordered } from '@/ui/forge';
-import { LootCell, useReveal, type Loot } from '@/ui/loot';
+import { LootCell, useReveal } from '@/ui/loot';
 import { CacheEmblem, openCache, type CacheStage } from '@/ui/cache';
 import { lines, toBeats, type Beat } from '@/ui/log';
-import { HoldButton, openSheet, pushBack, sys } from '@/ui/overlays';
-import { EssenceMark, NameField, ShadowAlerts } from './Shadows';
-import { Reach } from '@/ui/keyed';
+import { openSheet, pushBack, sys } from '@/ui/overlays';
+import { FIGHT_COACH, type FightMoment } from '@/data/narrative';
+import { ActionBar, actsOf, Battlefield, gradeOf, IMPACT, playBeat, RING, Scene, tipHead, type Act, type Aiming, type Tell, type UnitView } from '@/ui/battle';
+import { leadOf } from '@/core/ranks';
+import { leadStat } from '@/core/progression';
+import type { Unit } from '@/core/combat';
+import { Results } from './Results';
 
-interface UnitView {
-  uid: string; name: string; side: 'p' | 'e'; tag?: string; mx: number; hp: number; status: string[]; intent?: IntentView; tricks?: TrickId[];
-  /** The turns left on each status that counts them, as the fight last said (`combat.counts`). */
-  turns: Record<string, number>;
-  /** Where it stands (`data/ranks.ts`): its side's front or rear. */
-  row?: Row;
-  /** A foe's grade, which sets its behaviours' numbers. */
-  grade?: string;
-  /** A foe's creature, its condition drop, and whether it is the chamber's boss. */
-  ref?: string; cond?: ConditionId; boss?: boolean;
+/** The action a lesson points at. A break and a skill are both met with the first skill ready. */
+const POINT: Record<FightMoment, string> = { strike: 'Strike', guard: 'Guard', cover: 'Cover', break: 'Strike', skill: 'skill' };
+/** A hit worth meeting: this much of the health of whoever it lands on. */
+const HEAVY = 0.18;
+/** What this turn has to teach that the hunter has not been told, the plainest first. */
+function lessonOf(t: Turn, units: UnitView[]): FightMoment | null {
+  const heard = store.get().story;
+  const heavy = (x: Turn['threats'][number]) => { const u = units.find((v) => v.uid === x.at); return !!u && x.soon && (x.hit?.hi ?? 0) >= u.hp * HEAVY; };
+  const holds: [FightMoment, boolean][] = [
+    ['strike', true],
+    ['break', units.some((u) => u.side === 'e' && u.hp > 0 && (u.intent?.pips ?? 0) > 0 && !u.intent?.broken)],
+    ['guard', t.threats.some((x) => x.at === t.uid && heavy(x))],
+    ['cover', t.threats.some((x) => x.at !== t.uid && t.allies.includes(x.at ?? '') && heavy(x))],
+    ['skill', t.skills.some((k) => !k.cd)],
+  ];
+  return holds.find(([m, on]) => on && !heard.includes(`fight-${m}`))?.[0] ?? null;
 }
-
-/** A foe's next action as its card shows it: the engine's intent, and whether a break has cancelled it. */
-type IntentView = CombatIntent & { broken?: boolean };
-
-const PACE = { 1: 650, 2: 300, skip: 0 } as const;
+const PACE = { 1: 560, 2: 260, skip: 0 } as const;
 type Pace = keyof typeof PACE;
 /** The pace kept in the settings, as the arena reads it; anything else is 1×. */
 const paceOf = (p: string | undefined): Pace => (p === 'skip' ? 'skip' : p === '2' ? 2 : 1);
 
 
-/** A skill's level and readiness, for the hub: `Lv.2` or `Lv.MAX`, and `Ready` or `Ready in 2`. */
-function skillState(s: ReturnType<typeof store.get>, use: string, turn: Turn): { level: string | null; ready: string | null } {
-  const k = turn.skills.find((x) => x.ability.name === use);
-  if (!k) return { level: null, ready: null };
-  const node = NODES.find((n) => n.kind === 'skill' && n.skill === use && skilltree.levelOf(s, n.id) > 0);
-  const lv = node ? skilltree.levelOf(s, node.id) : 0;
-  return { level: node ? (lv >= node.max ? 'Lv.MAX' : `Lv.${lv}`) : null, ready: k.cd > 0 ? `Ready in ${k.cd}` : 'Ready' };
-}
-
-/** One slot of the action wheel: what it is, what it does on the foe aimed at, and whether it can be used. */
-interface WheelAct {
-  use: string;
-  name: string;
-  glyph: string;
-  /** Why it cannot be used now. Unset, it can. */
-  off?: string;
-  hit?: Reckoning;
-  /** It fells the foe aimed at more surely than a Strike would: a finisher. */
-  fell?: 'sure' | 'maybe';
-  /** How many are held, for an item: a badge on its slot. */
-  count?: number;
-  /** The hub's lines, as shown and as read aloud. */
-  shown: string[];
-  said: string;
-}
-
-/** A range as a screen reader hears it: the page writes `3-4`, the voice says "3 to 4". */
-const spoken = (lo: number, hi: number) => [lo, hi].join(' to ');
-
-/** The glyph a skill wears on the wheel: its own, or its Path's for one drawn without one. */
-const skillGlyph = (name: string) => SKILL_GLYPH[name] ?? STAT_ICON[NODES.find((n) => n.kind === 'skill' && n.skill === name)?.path ?? ''] ?? 'bolt';
-
-/** What a throwable does, as a verb: `Burn up to 3 targets`. */
-const THROW_VERB: Record<ThrowId, string> = { flash: 'Stun', cord: 'Root', ember: 'Burn' };
-/**
- * A status's line in the hub, where the room is a circle's: "each round" is written `each rd`, the one
- * place it is (VOICE.md). Read aloud in full.
- */
-const hubStatus = (st: string) => `${st}: ${(STATUS_TEXT[st] ?? '').replace(/ each round/g, ' each rd')}`;
-
-/** How far a finger travels before a press on the wheel becomes a drag. */
-const DRAG = 10;
-
-/**
- * The hunter's actions on their turn, as a wheel behind one button: a slot to each skill slot their rank
- * holds, then the throwable readied, Health Potion, Guard, Cover and Strike, in the same places every
- * turn. An item's slot wears the count held. Two ways to use one, and nothing is used on a first tap:
- * - press the button (or anywhere on the open wheel), drag onto a slot and the hub shows it, and let go
- *   on it to use it; let go anywhere else and nothing is used;
- * - tap a slot and the hub shows it, and tap it again to use it.
- */
-function ActWheel({ turn, aim, canDrink, slots, give, picked, setPicked, open, setOpen, ward, names, toss, sight, dry = false }: {
-  turn: Turn; aim: string | null; canDrink: boolean; slots: number; give: (use: string) => void;
-  picked: string; setPicked: (use: string) => void; open: boolean; setOpen: (v: boolean) => void;
-  /** The ally Cover would cover, and every unit's name, for the hub. */
-  ward: string | null; names: Record<string, string>;
-  /** The throwable the run readied: the one Throw throws. */
-  toss: ThrowId | null;
-  /** Foresight: what comes at the hunter or the ally, in numbers, on Guard and Cover. */
-  sight: boolean;
-  /** A Dry Gate: no Health Potion. */
-  dry?: boolean;
-}) {
-  const s = useSave();
-  const ring = useRef<HTMLDivElement>(null);
-  /** A press underway: where it began, whether it has become a drag, and the slot it began on. */
-  const press = useRef<{ x: number; y: number; id: number; moved: boolean; from: string | null } | null>(null);
-  /** A tap's click that follows a drag let go on a slot is not a second tap. */
-  const quiet = useRef(0);
-  /** The slot under the finger while it drags, or null between slots; unset when nothing drags. */
-  const [over, setOver] = useState<string | null | undefined>(undefined);
-  const overRef = useRef<string | null | undefined>(undefined);
-  const fin = aim ? finishers(turn, aim) : {};
-  const on = (use: string): Reckoning | undefined => (aim ? turn.aims[use]?.[aim] : undefined);
-  const dmg = (use: string, fell?: 'sure' | 'maybe'): Pick<WheelAct, 'shown' | 'said' | 'hit' | 'fell'> => {
-    const r = on(use);
-    if (!r) return { shown: ['No damage'], said: 'No damage' };
-    return { hit: r, fell, shown: [`Damage ${r.lo}-${r.hi}`, `Hit ${r.chance}%`], said: `Damage ${spoken(r.lo, r.hi)}, hit chance ${r.chance}%` };
-  };
-  // What comes at the hunter before their next turn, and what a Guard makes of it.
-  const coming = turn.threats.filter((x) => x.soon && x.at === turn.uid && x.hit && x.guarded);
-  const sum = (k: 'hit' | 'guarded', end: 'lo' | 'hi') => coming.reduce((n, x) => n + (x[k]?.[end] ?? 0), 0);
-  const inc = [sum('hit', 'lo'), sum('hit', 'hi'), sum('guarded', 'lo'), sum('guarded', 'hi')];
-  const skills: (WheelAct | null)[] = Array.from({ length: Math.max(slots, turn.skills.length) }, (_, i) => {
-    const k = turn.skills[i];
-    if (!k) return null;
-    const name = k.ability.name;
-    const d = dmg(name, k.cd > 0 ? undefined : fin[name]);
-    // What it inflicts, named: the status's own line is the Guide's and the Skills screen's.
-    const inflicts = k.ability.inflicts.filter((st) => STATUS_TEXT[st]);
-    // How many it hits, first, as a skill's line sets it (`2 targets`): the damage under it is each one's.
-    const reach = REACH_TEXT[k.ability.profile] ?? REACH_TEXT.single;
-    return {
-      use: name, name, glyph: skillGlyph(name), off: k.cd > 0 ? `Ready in ${k.cd}` : undefined, ...d,
-      shown: [reach, ...d.shown, ...(inflicts.length ? [`Inflicts ${inflicts.join(', ')}`] : [])],
-      said: `${reach}. ${d.said}${inflicts.length ? `. Inflicts ${inflicts.join(', ')}` : ''}`,
-    };
-  });
-  // Cover: what is aimed at the ally before the hunter's next turn, and what of it the hunter would take, guarding.
-  const onWard = turn.threats.filter((x) => x.soon && ward && x.at === ward && x.hit && x.guarded);
-  const wsum = (k: 'hit' | 'guarded', end: 'lo' | 'hi') => onWard.reduce((n, x) => n + (x[k]?.[end] ?? 0), 0);
-  const who = ward ? names[ward] ?? 'Ally' : null;
-  const cover: WheelAct = !who
-    ? { use: COVER, name: COVER, glyph: 'cover', off: 'No ally', shown: ['No ally standing'], said: 'No ally standing' }
-    : !onWard.length
-      ? { use: COVER, name: COVER, glyph: 'cover', shown: [`${who}`, 'Nothing aimed at them'], said: `${who}, nothing aimed at them` }
-      : sight
-        ? { use: COVER, name: COVER, glyph: 'cover', shown: [`On ${who} ${wsum('hit', 'lo')}-${wsum('hit', 'hi')}`, `On you ${wsum('guarded', 'lo')}-${wsum('guarded', 'hi')}`],
-          said: `${who}: incoming ${spoken(wsum('hit', 'lo'), wsum('hit', 'hi'))}. On you, guarded, ${spoken(wsum('guarded', 'lo'), wsum('guarded', 'hi'))}` }
-        // Without Foresight, how many are aimed at them, and not how hard.
-        : { use: COVER, name: COVER, glyph: 'cover', shown: [`${who}`, `Aimed at them: ${onWard.length}`], said: `${who}, ${onWard.length} aimed at them` };
-  // Throw: the kind the run readied, and how many of it are left.
-  const tk = THROWABLES.find((k) => k.id === toss);
-  const left = tk ? turn.throws[tk.id] ?? 0 : 0;
-  const reach = tk ? throwReachText(tk.reach) : '';
-  const thrown: WheelAct = tk
-    ? { use: 'Throw', name: tk.name, glyph: THROW_GLYPH[tk.id], count: left, off: left > 0 ? undefined : 'None left',
-      shown: [`${THROW_VERB[tk.id]} ${reach}`, hubStatus(tk.status)],
-      said: `${tk.status} on ${reach}. ${tk.status}: ${STATUS_TEXT[tk.status]}. ${left} held` }
-    : { use: 'Throw', name: 'Throw', glyph: 'flash', off: 'None readied', shown: ['Nothing to throw'], said: 'Nothing to throw' };
-  const fixed: WheelAct[] = [
-    thrown,
-    { use: 'Potion', name: 'Health Potion', glyph: 'potion', count: turn.potions, off: dry ? 'Sealed: Dry' : !turn.potions ? 'None held' : !canDrink ? 'HP full' : undefined,
-      shown: [`HP +${POTION_HEAL * 100}%`], said: `HP +${POTION_HEAL * 100}%, ${turn.potions} held` },
-    { use: 'Guard', name: 'Guard', glyph: 'shield',
-      // With Foresight, what is coming in numbers; without, how many are aimed at the hunter.
-      shown: !coming.length ? [`Damage taken -${(1 - GUARD) * 100}%`] : sight ? [`Incoming ${inc[0]}-${inc[1]}`, `Guarded ${inc[2]}-${inc[3]}`] : [`Damage taken -${(1 - GUARD) * 100}%`, `Aimed at you: ${coming.length}`],
-      said: !coming.length ? `Damage taken -${(1 - GUARD) * 100}%` : sight ? `Incoming ${spoken(inc[0], inc[1])}, guarded ${spoken(inc[2], inc[3])}` : `Damage taken -${(1 - GUARD) * 100}%, ${coming.length} aimed at you` },
-    cover,
-    // Move: to the other rank, for the turn. From the front, the melee that reaches the rear; from the rear, back in.
-    turn.row === 'front'
-      ? { use: MOVE, name: 'Step Back', glyph: 'down', shown: ['To the rear', `Your melee ${Math.round(REAR_MELEE * 100)}% from there`], said: `To the rear. Your melee lands at ${Math.round(REAR_MELEE * 100)}% from there` }
-      : { use: MOVE, name: 'Step Forward', glyph: 'up', shown: ['To the front', 'Your melee in full'], said: 'To the front. Your melee lands in full' },
-    { use: 'Strike', name: 'Strike', glyph: 'Weapon', ...dmg('Strike') },
-  ];
-  const acts = [...skills, ...fixed];
-  const n = acts.length;
-  const chosen = acts.find((a) => a?.use === picked) ?? fixed[fixed.length - 1];
-  // While a finger drags, the hub shows the slot under it; between slots, the one picked.
-  const dragged = over ? acts.find((a) => a?.use === over) ?? null : null;
-  const shown = dragged ?? chosen;
-  const st = skillState(s, shown.use, turn);
-  const use = (a: WheelAct) => { if (!a.off) { setPicked(a.use); give(a.use); } };
-  /** Guard and Cover are the defence's blue, Potion healing's green; the rest are the Gate's ember. */
-  const kind = (a: WheelAct) => (a.use === 'Guard' || a.use === COVER || a.use === MOVE ? 'guard' : a.use === 'Potion' ? 'potion' : 'act');
-  const tap = (a: WheelAct) => {
-    if (performance.now() < quiet.current) return;
-    if (a.use === chosen.use) use(a); else { sfx.blip(); setPicked(a.use); }
-  };
-
-  /** The slot under a point on the screen, by where it falls on the ring. */
-  const slotAt = (x: number, y: number): WheelAct | null => {
-    const el = ring.current;
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    const i = ringIndex(((x - r.left) / r.width) * 300, ((y - r.top) / r.height) * 300, n);
-    return i >= 0 ? acts[i] ?? null : null;
-  };
-  const hover = (v: string | null | undefined) => { overRef.current = v; setOver(v); };
-  // The press, followed to its end on the window: the button it began on is gone once the wheel opens.
-  const track = (e: PointerEvent, from: string | null) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    press.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false, from };
-    const move = (m: PointerEvent) => {
-      const p = press.current;
-      if (!p || m.pointerId !== p.id) return;
-      if (!p.moved && Math.hypot(m.clientX - p.x, m.clientY - p.y) < DRAG) return;
-      p.moved = true;
-      const a = slotAt(m.clientX, m.clientY);
-      const v = a?.use ?? null;
-      if (v !== overRef.current) { if (a) sfx.blip(); hover(v); }
-    };
-    const done = (u: PointerEvent) => {
-      const p = press.current;
-      if (!p || u.pointerId !== p.id) return;
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', done);
-      window.removeEventListener('pointercancel', done);
-      press.current = null;
-      hover(undefined);
-      // A tap is the click's to settle; a drag is settled here, on the slot it is let go on.
-      if (!p.moved || u.type === 'pointercancel') return;
-      quiet.current = performance.now() + 400;
-      const a = slotAt(u.clientX, u.clientY);
-      if (a && a.use === p.from) tap(a);
-      else if (a && !a.off) use(a);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', done);
-    window.addEventListener('pointercancel', done);
-  };
-
-  if (!open) {
-    return (
-      <button type="button" class={`actbtn actbtn--${kind(chosen)}`} aria-expanded="false" aria-label={`Actions, ${n} slots. ${chosen.name} picked`}
-        onPointerDown={(e) => { sfx.tap(); setOpen(true); track(e as unknown as PointerEvent, null); }}
-        onClick={() => setOpen(true)} style={`--n:${n}`}>
-        <span class="actbtn__ring" aria-hidden="true" />
-        <span class="actbtn__glyph"><Glyph name={chosen.glyph} /></span>
-        <b>Actions</b>
-      </button>
-    );
-  }
-  const foot = over !== undefined ? (dragged ? dragged.off ?? 'Let go to use' : '') : chosen.off ?? 'Tap again to use';
-  return (
-    <div class="actwheel" role="group" aria-label="Actions">
-      <div class={`actwheel__ring ${over !== undefined ? 'is-dragging' : ''}`} ref={ring}
-        onPointerDown={(e) => track(e as unknown as PointerEvent, slotAt(e.clientX, e.clientY)?.use ?? null)}>
-        <svg viewBox="0 0 300 300" class="actwheel__svg">
-          {acts.map((a, i) => a
-            ? <path key={a.use} d={ringSlot(i, n)} role="button" tabIndex={0} data-act={a.use} aria-pressed={a.use === chosen.use}
-              aria-label={`${a.name}. ${a.off ?? a.said}${a.fell ? `, ${a.fell === 'sure' ? 'defeats it' : 'may defeat it'}` : ''}`}
-              class={`actwheel__slot actwheel__slot--${kind(a)} ${a.use === shown.use ? 'is-picked' : ''} ${a.off ? 'is-off' : ''}`}
-              onClick={() => tap(a)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(a); } }} />
-            : <path key={`empty${i}`} d={ringSlot(i, n)} class="actwheel__slot is-empty" aria-hidden="true" />)}
-        </svg>
-        {acts.map((a, i) => a && (
-          <span key={a.use} class={`actwheel__item actwheel__item--${kind(a)} ${a.use === shown.use ? 'is-picked' : ''} ${a.off ? 'is-off' : ''}`} style={`left:${ringMid(i, n).left};top:${ringMid(i, n).top}`} aria-hidden="true">
-            <span class="actwheel__glyph"><Glyph name={a.glyph} />{a.count !== undefined && <b class="actwheel__count num">{a.count}</b>}</span>
-            <small>{a.use === 'Potion' ? 'Potion' : a.name}</small>
-            <i class={`actwheel__mark ${a.fell ? `is-${a.fell}` : ''}`} />
-          </span>
-        ))}
-        <div class={`actwheel__hub actwheel__hub--${kind(shown)}`} aria-live="polite">
-          <b class="actwheel__name">{shown.name}</b>
-          {/* A skill not ready says so at the hub's foot, in red: its level alone here. */}
-          {(st.level || st.ready) && <small class="actwheel__ready"><Facts items={[st.level, shown.off ? null : st.ready]} /></small>}
-          {shown.shown.map((l) => <span key={l} class="actwheel__num"><Reach text={l} /></span>)}
-          {shown.fell && <span class={`actwheel__fell is-${shown.fell}`}>{shown.fell === 'maybe' ? 'May defeat it' : 'Defeats it'}</span>}
-          <small class={`actwheel__foot ${(over !== undefined ? dragged?.off : chosen.off) ? 'is-off' : ''}`}>{foot}</small>
-        </div>
-        <button type="button" class="actwheel__close iconbtn" aria-label="Close the actions" onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => { sfx.tap(); setOpen(false); }}><Glyph name="close" /></button>
-      </div>
-    </div>
-  );
-}
-
-/** The arena's pace and Auto, behind one button in its head: the button shows the pace, and Auto when it is on. */
+/** The pace and Auto, each a tap in the arena's head: the pace steps 1×, 2×, Skip and round again. */
 function PaceMenu({ pace, setPace, auto, toggleAuto }: { pace: Pace; setPace: (p: Pace) => void; auto: boolean; toggleAuto: () => void }) {
-  const [open, setOpen] = useState(false);
   const label = pace === 'skip' ? 'Skip' : `${pace}×`;
-  const paces: { p: Pace; name: string; desc: string }[] = [
-    { p: 1, name: '1×', desc: 'Every blow at its own pace' },
-    { p: 2, name: '2×', desc: 'Twice as fast' },
-    { p: 'skip', name: 'Skip', desc: 'Straight to your next turn. The log keeps every line' },
-  ];
+  const next: Pace = pace === 1 ? 2 : pace === 2 ? 'skip' : 1;
   return (
     <div class="pace">
-      <button type="button" class={`pacebtn ${auto ? 'is-auto' : ''}`} aria-haspopup="menu" aria-expanded={open} aria-label={`Pace: ${label}${auto ? ', Auto on' : ''}`}
-        onClick={() => { sfx.tap(); setOpen((x) => !x); }}>
-        <Glyph name="ffwd" /><b class="num">{label}</b>{auto && <i class="pacebtn__auto">Auto</i>}
-      </button>
-      {open && <>
-        <div class="pace__shade" onClick={() => setOpen(false)} />
-        <div class="pacemenu" role="menu" aria-label="Pace">
-          {paces.map((x) => (
-            <button type="button" key={String(x.p)} role="menuitemradio" aria-checked={pace === x.p} data-pace={String(x.p)} class={`pacemenu__opt ${pace === x.p ? 'is-on' : ''}`}
-              onClick={() => { sfx.tap(); setPace(x.p); setOpen(false); }}><b class="num">{x.name}</b><small>{x.desc}</small></button>
-          ))}
-          <button type="button" role="menuitemcheckbox" aria-checked={auto} data-pace="auto" class={`pacemenu__opt pacemenu__opt--auto ${auto ? 'is-on' : ''}`}
-            onClick={() => { toggleAuto(); setOpen(false); }}><b>Auto</b><small>The System fights your turns and picks your way</small></button>
-        </div>
-      </>}
+      <button type="button" class="pacebtn" data-pace={String(pace)} aria-label={`Pace: ${label}. Change it`} onClick={() => { sfx.tap(); setPace(next); }}><Glyph name="ffwd" /><b class="num">{label}</b></button>
+      <button type="button" class={`pacebtn pacebtn--auto ${auto ? 'is-on' : ''}`} aria-pressed={auto} aria-label={`Auto: ${auto ? 'on' : 'off'}`} onClick={toggleAuto}><b>Auto</b></button>
     </div>
   );
 }
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** A unit as the arena draws it, apart from the picture the fight goes on moving. */
 const copyOf = (x: UnitView): UnitView => ({ ...x, status: [...x.status], turns: { ...x.turns } });
@@ -446,10 +175,14 @@ export function Arena() {
   const setPace = (p: Pace) => { setPaceNow(p); store.update((x) => { x.settings.pace = String(p) as typeof x.settings.pace; }); };
   const [auto, setAuto] = useState(false);
   const [turn, setTurn] = useState<Turn | null>(null);
+  const [lesson, setLesson] = useState<FightMoment | null>(null);
   const [aim, setAim] = useState<string | null>(null);
-  /** The action wheel: open or shut, as the hunter left it, and the action last picked on it. */
-  const [wheel, setWheel] = useState(false);
-  const [picked, setPicked] = useState('Strike');
+  /** A blow on its way in, its ring closing on the foe it goes at, and when that began. */
+  const [timing, setTiming] = useState<(Aiming & { act: Act; from: number }) | null>(null);
+  const timed = useRef<1 | 2 | undefined>(undefined);
+  const stage = useRef<HTMLDivElement>(null);
+  /** Every line of the chamber underway, newest first, for the log's sheet. */
+  const logRef = useRef<{ text: string; tone: string; k: number }[]>([]);
   /** The ally the hunter would cover. */
   const [ward, setWard] = useState<string | null>(null);
   /** A word on a card tapped to tell what it is. */
@@ -487,8 +220,9 @@ export function Arena() {
   const m = run ? raid.mapOf(d, run) : null;
 
   const say = (ls: { text: string; tone: string }[]) => {
-    if (ls.length) setFeed((f) => [...ls.map((l) => ({ ...l, k: ++seq.current })).reverse(), ...f].slice(0, 7));
+    if (ls.length) setFeed((f) => [...ls.map((l) => ({ ...l, k: ++seq.current })).reverse(), ...f].slice(0, 200));
   };
+  logRef.current = feed;
 
   async function guarded(fn: () => Promise<void> | void) {
     if (busy.current) return;
@@ -709,20 +443,32 @@ export function Arena() {
       const u = local.find((x) => x.uid === uid);
       return u?.ref && u.cond ? `${CONDITION[u.cond].said}. ${dropPay(u.ref, !!u.boss)}.` : null;
     };
-    for (const b of toBeats(log.slice(from))) {
-      apply(local, b);
-      if (b.ev[0]?.t === 'round') setRound(b.ev[0].n);
+    const beats = toBeats(log.slice(from));
+    // The party strikes as a party: an ally's blow starts while the last ally's is still landing.
+    const byAlly = (b?: (typeof beats)[number]) => { const e = b?.ev[0]; return !!e && e.t === 'hit' && e.a !== 'hero' && !e.a.startsWith('e'); };
+    for (const [n, b] of beats.entries()) {
       const p = paceRef.current;
       const ls = lines(b, name, drop);
+      // The blow travels first, and what it did shows as it lands.
+      if (p !== 'skip' && ls.length && b.kind !== 'round') {
+        const mine = b.ev[0].t === 'hit' && b.ev[0].a === 'hero' ? timed.current : undefined;
+        if (mine) timed.current = undefined;
+        playBeat(stage.current, b, PACE[p], mine);
+        await sleep(PACE[p] * IMPACT);
+      }
+      apply(local, b);
+      if (b.ev[0]?.t === 'round') setRound(b.ev[0].n);
       // Skip still writes the log, so what happened between turns can be read; it only takes no time.
       if (p === 'skip') { say(ls); continue; }
       setUnits(local.map(copyOf));
       // A beat with nothing to say (a foe settling its next move) costs no time.
       if (!ls.length) continue;
       say(ls);
-      if (b.ev.some((e) => e.t === 'down')) sfx.hit(-40);
-      else if (b.ev.some((e) => e.t === 'hit' && e.crit)) sfx.hit(80);
-      await new Promise((r) => setTimeout(r, b.kind === 'round' ? PACE[p] * 0.6 : PACE[p]));
+      if (b.ev.some((e) => e.t === 'down')) sfx.fall();
+      else if (b.ev.some((e) => e.t === 'hit')) sfx.blow(b.ev.some((e) => e.t === 'hit' && e.crit), b.ev.some((e) => e.t === 'hit' && e.a.startsWith('e')));
+      else if (b.ev.some((e) => e.t === 'miss')) sfx.whiff();
+      else if (b.ev.some((e) => e.t === 'heal')) sfx.success();
+      await sleep(PACE[p] * (b.kind === 'round' ? 0.2 : byAlly(b) && byAlly(beats[n + 1]) ? 0.12 : 1 - IMPACT));
     }
     setUnits(local.map(copyOf));
     return log.length;
@@ -741,17 +487,9 @@ export function Arena() {
     });
     setTurn(t);
     setPhase('turn');
-    if (store.update((x) => story.markOnce(x, 'turn-told'))) {
-      await sys({
-        title: 'Your Turn', kind: 'app', actions: [{ label: 'Close', value: null }],
-        lines: [
-          'Tap a foe to aim at it, then act.',
-          'Each foe shows its next move and its target.',
-          `A skill or a Strike goes at the foe you aimed at first. A <em>Guard</em> takes ${GUARD * 100}% of every hit until your next turn. A <em>Health Potion</em> restores ${POTION_HEAL * 100}% of your health.`,
-          '<em>Auto</em> lets the System fight your turns and pick your way, as it does when it assesses a Gate.',
-        ],
-      });
-    }
+    // One thing taught at a time, on the field itself and as it first matters: never a window over the fight.
+    const m = lessonOf(t, local);
+    setLesson(m && store.update((x) => story.markOnce(x, `fight-${m}`)) ? m : null);
     return new Promise((res) => { pick.current = res; });
   }
 
@@ -759,11 +497,38 @@ export function Arena() {
     const f = pick.current;
     if (!f) return;
     pick.current = null;
+    setTiming(null);
+    timed.current = o?.timed;
     setTurn(null);
+    setLesson(null);
     setPhase('fight');
-    sfx.tap();
     f(o);
   }
+
+  /** An action tapped. A blow closes a ring on its foe first, and a tap as it closes times it; anything else plays at once. */
+  function use(a: Act) {
+    if (timing) return;
+    sfx.tap();
+    const order: Order = { use: a.use === 'Throw' && toss ? throwOrder(toss) : a.use, ...(a.at ? { at: a.at } : {}) };
+    const how = store.get().settings.timing;
+    if (!a.dmg || !a.at || paceRef.current === 'skip') return give(order);
+    if (how === 'off') return give({ ...order, timed: 1 });
+    if (a.at !== aim) setAim(a.at);
+    setTiming({ uid: a.at, ms: paceRef.current === 2 ? RING.ms * 0.8 : RING.ms, act: a, from: performance.now() });
+  }
+  /** The blow let go: by a tap, graded by how near the ring was to closing, or by the ring itself, plain. */
+  function strike(tapped: boolean) {
+    const t = timing;
+    if (!t) return;
+    const g = tapped ? gradeOf(performance.now() - t.from, t.ms, store.get().settings.timing === 'wide') : undefined;
+    if (g) sfx.timed(g === 2);
+    give({ use: t.act.use, at: t.uid, ...(g ? { timed: g } : {}) });
+  }
+  useEffect(() => {
+    if (!timing) return;
+    const id = setTimeout(() => strike(false), timing.ms + RING.late);
+    return () => clearTimeout(id);
+  }, [timing]);
 
   /** Fight the chamber underway. Only ever called inside `guarded`. */
   async function chamber() {
@@ -779,10 +544,10 @@ export function Arena() {
     handRef.current = c.boss && ascension.bossByHand(ascension.levelOf(r));
     setWon(null);
     setPhase('fight');
-    const local: UnitView[] = ch.roster.map((u) => ({ ...u, status: [...u.status], turns: { ...u.turns } }));
+    const local: UnitView[] = ch.roster.map((u) => ({ ...u, status: [...u.status], turns: { ...u.turns }, ...(u.side === 'p' ? { face: faceOf(st, party.find((x) => x.uid === u.uid)) } : {}) }));
     setUnits(local.map(copyOf));
     setRound(ch.log.reduce((n, e) => (e.t === 'round' ? n + 1 : n), 0));
-    setFeed([{ text: c.boss ? `[${c.label}] has appeared.` : `${c.label}.`, tone: 'room', k: ++seq.current }]);
+    setFeed([{ text: `[${c.label}] ${c.foes.length > 1 ? 'have' : 'has'} appeared.`, tone: 'room', k: ++seq.current }]);
     if (handRef.current) say([{ text: '▸ Auto is not available in this chamber.', tone: 'muted' }]);
     // Coming back mid-chamber: everything the saved orders already played is shown at once.
     let at = 0;
@@ -812,11 +577,11 @@ export function Arena() {
     // A Gatekeeper down breaks the seal on its vault: the door behind it, or, on an older plan, somewhere else.
     const sealed = res.won && node.kind === 'elite' ? raid.mapOf(d, r).nodes.find((x) => x.kind === 'vault') : undefined;
     if (sealed) say([{ text: node.next.includes(sealed.id) ? '▸ The seal on the door behind it breaks.' : '▸ Somewhere in the Gate, a seal breaks.', tone: 'outcome' }]);
-    else { sfx.alarm(); flash('danger'); buzz([40, 60, 120]); }
+    if (!res.won) { sfx.alarm(); flash('danger'); buzz([40, 60, 120]); }
     setWon(res.won);
     // A lost chamber, or the boss down: that is the run's to end. Anything else, back to the map.
     if (!res.won || res.boss) return setPhase('decide');
-    await new Promise((r2) => setTimeout(r2, paceRef.current === 'skip' ? 0 : 900));
+    await new Promise((r2) => setTimeout(r2, paceRef.current === 'skip' ? 0 : 620));
     toMap();
   }
 
@@ -837,21 +602,11 @@ export function Arena() {
 
   if (phase === 'results' && result) return <Results d={d} r={result} onDone={leave} />;
 
-  const party = units.filter((u) => u.side === 'p');
-  const foes = units.filter((u) => u.side === 'e');
-  const hero = party.find((u) => u.uid === 'hero');
-  // The foes the picked action reaches: a melee hit, the front while anyone stands in it; a throw, any.
-  const aiming = phase === 'turn' && turn ? (turn.reach[picked] ?? turn.foes) : [];
-  // A foe the picked action cannot reach is no aim: the nearest to falling it can reach is.
-  useEffect(() => {
-    if (phase !== 'turn' || !turn || !aiming.length || (aim && aiming.includes(aim))) return;
-    const live = foes.filter((f) => aiming.includes(f.uid));
-    setAim(live.reduce((a, b) => (b.hp < a.hp ? b : a), live[0])?.uid ?? null);
-  }, [phase, turn, picked]);
   // Foresight: every foe's damage and chance to hit shown, on its card and on Guard and Cover.
   const sight = skilltree.foresees(s);
   // The throwable the run readied as it walked in; a run opened before that throws the first kind it holds.
   const toss: ThrowId | null = run?.throw ?? THROWABLES.find((k) => (turn?.throws[k.id] ?? 0) > 0)?.id ?? null;
+  const acts = phase === 'turn' && turn ? actsOf({ turn, units, aim, ward, toss, sight, dry: !sealing.potionsAllowed(sealing.of(run)), level: (k) => skillLevel(s, k) }) : null;
   const depth = m?.layers.length ?? 0;
   const rooms = m && !m.tower ? raid.stepsOf(m) : 0;
   const toggleAuto = () => {
@@ -879,16 +634,17 @@ export function Arena() {
   const kind = isTrial(d) ? '' : spire.isSpire(d) ? 'The Pale Spire' : `${d.rank}-Rank Gate`;
   const where = d.floor ? `Floor ${d.floor + here - 1} of ${d.floor + depth - 1}` : floors > 1 ? `Floor ${(stand?.floor ?? 0) + 1} of ${floors}` : rooms ? '' : `Step ${here} of ${depth}`;
   // A Red Gate says so in place of what kind of Gate it is.
-  const kicker = [clock?.red ? '' : onMap && phase === 'map' ? kind : d.name, run && ascension.levelOf(run) ? `Ascension ${ascension.levelOf(run)}` : '', where].filter(Boolean);
+  const kicker = [clock?.red ? '' : onMap && phase === 'map' ? kind : d.name, onMap && run && ascension.levelOf(run) ? `Ascension ${ascension.levelOf(run)}` : '', onMap ? where : round ? `Round ${round}` : ''].filter(Boolean);
   return (
     <div class={`arena ${room?.boss && !onMap ? 'is-boss' : ''} ${clock?.red ? 'is-redgate' : ''}`} role="dialog" aria-label={`${d.name}${clock?.red ? ', a Red Gate' : ''}, in progress`}>
       <header class={`arena__head ${onMap && phase === 'map' ? 'is-card' : ''}`}>
-        <RankPlate rank={d.rank} size={34} />
+        <RankPlate rank={d.rank} size={30} />
         <div><span class="label"><Facts items={[clock?.red ? <span class="arena__red">Red Gate</span> : null, ...kicker]} /></span><b>{head}</b></div>
         {phase !== 'decide' && <PaceMenu pace={pace} setPace={setPace} auto={auto} toggleAuto={toggleAuto} />}
       </header>
       {onMap && run && m ? (
         <div class="arena__map">
+          <Scene d={d} horizon={0.3} red={!!clock?.red} class="arena__place" />
           <RunHud s={s} d={d} tell={tell} />
           {phase === 'node' && panel
             ? <NodePanel key={panel.node.id} auto={auto} d={d} p={panel} onChoose={(i) => void choice(i)} onGo={() => void guarded(dispatch)} onWithdraw={() => end('withdrawn')} onRest={(pick) => void restNow(pick, true)} />
@@ -905,52 +661,14 @@ export function Arena() {
             </>}
         </div>
       ) : (
-        <>
-          {/* The field in ranks, after AFK Journey's upright field and Wizardry Variants Daphne's plates: the foes above,
-              their rear at the top and their front at the line; the party below, its front at the line and its rear at
-              the foot. A rank no one stands in is not drawn. */}
-          <div class="arena__field is-ranked">
-            <div class="arena__band arena__band--foes" aria-label="Foes">
-              {ROWS.slice().reverse().map((r) => {
-                const here = foes.filter((u) => (u.row ?? 'front') === r);
-                return here.length ? (
-                  <RankRow key={r} row={r} side="e">
-                    {here.map((u) => (
-                      <UnitChip key={u.uid} u={u} aimed={phase === 'turn' && aim === u.uid} onPick={aiming.includes(u.uid) ? () => { sfx.tap(); setAim(u.uid); } : undefined}
-                        far={phase === 'turn' && u.hp > 0 && !!turn && turn.foes.includes(u.uid) && !aiming.includes(u.uid)}
-                        intent={u.hp > 0 ? u.intent : undefined} self={foes} threat={phase === 'turn' ? turn?.threats.find((x) => x.uid === u.uid) : undefined} sight={sight} tell={tell} round={round} />
-                    ))}
-                  </RankRow>
-                ) : null;
-              })}
-            </div>
-            <div class="arena__line" aria-hidden="true"><i /></div>
-            <div class="arena__band arena__band--party" aria-label="Your party">
-              {ROWS.map((r) => {
-                const here = party.filter((u) => (u.row ?? 'front') === r);
-                return here.length ? (
-                  <RankRow key={r} row={r} side="p">
-                    {here.map((u) => {
-                      // With Cover picked, an ally standing is tapped to choose it.
-                      const can = phase === 'turn' && picked === COVER && !!turn?.allies.includes(u.uid);
-                      // Who is coming for it: on the hunter's turn, each foe by its place in the order, the number on its card.
-                      const at = foes.filter((f) => f.hp > 0 && f.intent?.at === u.uid);
-                      const orders = phase === 'turn' && turn ? at.map((f) => turn.threats.find((x) => x.uid === f.uid)?.order).filter((n): n is number => !!n).sort((x, y) => x - y) : null;
-                      return <UnitChip key={u.uid} u={u} acting={phase === 'turn' && u.uid === 'hero'} incoming={orders && orders.length === at.length ? orders : at.length}
-                        aimed={can && ward === u.uid} onPick={can ? () => { sfx.tap(); setWard(u.uid); } : undefined} pick="cover" tell={tell} />;
-                    })}
-                  </RankRow>
-                ) : null;
-              })}
-            </div>
-          </div>
-          <ol class="arena__feed" aria-live="polite">
-            {feed.map((l) => <li key={l.k} class={`feed feed--${l.tone}`}>{l.text}</li>)}
-          </ol>
-        </>
+        <Battlefield d={d} units={units} turn={phase === 'turn' ? turn : null} aim={aim} onAim={(u) => { if (!timing) setAim(u); }} ward={ward} onWard={setWard}
+          red={!!clock?.red} boss={!!room?.boss} sight={sight} tell={tell} round={round} stage={stage} timing={timing} lesson={lesson ? FIGHT_COACH[lesson] : null} ticker={feed[0]} onLog={() => openLog(logRef)}
+          onFoe={(id) => { const g = dungeonById(d.id); if (g) openCreature(id, g); }}
+          banner={won === null ? null : <div class={`bf__banner ${won ? 'is-won' : 'is-lost'}`} role="status"><b>{won ? (room?.boss ? 'Boss Defeated' : 'Cleared') : 'Defeated'}</b><small>Rounds: {round}</small></div>} />
       )}
+      {timing && <div class="bf__catch" aria-label="Time the blow" onPointerDown={(e) => { e.preventDefault(); strike(true); }} />}
       {tip && <Tip tip={tip.tip} at={tip.at} close={() => setTip(null)} />}
-      <footer class="arena__foot">
+      <footer class={`arena__foot ${onMap ? '' : 'is-fight'}`}>
         {phase === 'map' && run && m && (
           // The dock, in the thumb's reach as a phone game keeps its bag: the way out or what to do, and the bag.
           <div class="mapdock">
@@ -961,24 +679,12 @@ export function Arena() {
                   ? <small class="mapdock__hint">Tap a step that glows.</small>
                   : raid.sealed(d, run) && raid.standing(d, run)?.id === m.start
                     ? <small class="mapdock__hint warn">The way out is sealed until the boss falls.</small>
-                    : <small class="mapdock__hint">{clock ? 'Tap a room that glows, or a cleared room to walk back to it. Each corridor is a move.' : 'Tap a room that glows, or a cleared room to walk back to it.'}</small>}
+                    : <small class="mapdock__hint">Tap a room that glows.</small>}
             </div>
             <ItemsMark items={bagFor(s, d, drinkNow)} />
           </div>
         )}
-        {phase === 'turn' && turn && (
-          <div class="turnbar" data-tour="turn">
-            <small class="turnbar__hint">{picked === COVER
-              ? <>Your turn. Covering <b class="is-cover">{party.find((f) => f.uid === ward)?.name ?? 'nobody'}</b>; tap an ally to change.</>
-              : <>Your turn. Aiming at <b>{foes.find((f) => f.uid === aim)?.name ?? 'nothing'}</b>; tap a foe to change.</>}</small>
-            <ActWheel turn={turn} aim={aim} canDrink={!!turn.potions && !!hero && hero.hp < hero.mx} slots={skilltree.slots(s)} picked={picked} setPicked={setPicked} open={wheel} setOpen={setWheel}
-              ward={ward} names={Object.fromEntries(units.map((u) => [u.uid, u.name]))} toss={toss} sight={sight} dry={!sealing.potionsAllowed(sealing.of(run))}
-              give={(use) => give(
-                use === COVER ? { use, at: ward ?? undefined }
-                  : use === 'Throw' && toss ? { use: throwOrder(toss), at: aim ?? undefined }
-                    : { use, at: use === 'Guard' || use === 'Potion' || use === MOVE ? undefined : aim ?? undefined })} />
-          </div>
-        )}
+        {(phase === 'fight' || phase === 'turn') && <ActionBar point={lesson ? POINT[lesson] : null} acts={acts} busy={phase !== 'turn' || !!timing} onUse={use} tell={tell} armed={timing?.act.use ?? null} />}
         {phase === 'decide' && room && (
           won
             ? <Btn kind="primary" size="lg" block sound="success" onClick={() => end('cleared')}>Claim The Gate</Btn>
@@ -1012,20 +718,14 @@ function RunHud({ s, d, tell }: { s: ReturnType<typeof useSave>; d: NonNullable<
     <div class="runhud">
       <div class="runhud__row">
         <span class="runhud__hp" aria-label={`Your HP: ${hp} of ${hero.maxHp}`}>
-          <Glyph name="heart" /><HpBar cur={hp} max={hero.maxHp} tone="hp" />
+          <Glyph name="heart" /><b class="num">{hp}</b><i aria-hidden="true"><i style={`transform: scaleX(${Math.min(1, hp / Math.max(1, hero.maxHp))})`} /></i>
         </span>
-        <span class="runhud__stat" aria-label={`Allies standing: ${up} of ${party.length - 1}`}>
-          <b class="num"><Glyph name="roster" />{up}/{party.length - 1}</b><small>Allies</small>
-        </span>
-        <span class="runhud__stat is-shard" aria-label={`Banked: ${run.purse ?? 0} Mana Shards`}>
-          <b class="num"><Shard size={13} />{run.purse ?? 0}</b><small>Banked</small>
-        </span>
-        <span class="runhud__stat" aria-label={`Found: ${found}`}>
-          <b class="num"><Glyph name="roomCache" />{found}</b><small>Found</small>
-        </span>
-        {graded && (
+        <span class="runhud__stat" aria-label={`Allies standing: ${up} of ${party.length - 1}`}><Glyph name="roster" /><b class="num">{up}/{party.length - 1}</b></span>
+        <span class="runhud__stat is-shard" aria-label={`Banked: ${run.purse ?? 0} Mana Shards`}><Shard size={14} /><b class="num">{run.purse ?? 0}</b></span>
+        {found > 0 && <span class="runhud__stat" aria-label={`Found: ${found}`}><Glyph name="roomCache" /><b class="num">{found}</b></span>}
+        {graded && rounds > 0 && (
           <span class={`runhud__stat runhud__par ${pace ? `is-${pace}` : ''}`} aria-label={`Rounds: ${rounds}, par so far ${parNow}${pace ? `, on ${pace} pace` : ''}`}>
-            <b class="num">{pace ? <Medal id={pace} size={13} /> : <Glyph name="timer" />}{parNow ? `${rounds}/${parNow}` : rounds}</b><small>{parNow ? 'Par' : 'Rounds'}</small>
+            {pace ? <Medal id={pace} size={16} /> : <Glyph name="timer" />}<b class="num">{parNow ? `${rounds}/${parNow}` : rounds}</b>
           </span>
         )}
       </div>
@@ -1121,7 +821,7 @@ function CacheFind({ defId }: { defId: string }) {
 }
 
 /** A Shadows' cache's find: its piece of Shadow equipment in the Shadows' violet, its name, grade and what it adds. */
-function ShadeFind({ it }: { it: ShadowItem }) {
+export function ShadeFind({ it }: { it: ShadowItem }) {
   return (
     <div class="shadefind">
       <ShadowGearArt it={it} size={64} />
@@ -1324,505 +1024,24 @@ function RestDone({ pick, potions, run }: { pick: raid.RestPick; potions: number
 /** A skill's top level, from the tree. */
 const skillMax = (name: string) => NODES.find((n) => n.kind === 'skill' && n.name === name)?.max ?? 1;
 
-const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-
-/** A tap on a word on a card tells what it is: the game's one tooltip (`ui/tip.tsx`) by the word, gone on the next tap anywhere. */
-type Tell = (el: Element, title: string, lines: string[], more?: Partial<TipText>) => void;
-
-/**
- * A tip's head for a word on a card: a habit's or a status's mark beside its name, as the word tapped wears
- * it, and what kind of thing it is at the head's right, as the trait tooltip of the references names a
- * trait's kind (`Habit`, `Status`).
- */
-function tipHead(title: string): Partial<TipText> {
-  const habit = (Object.keys(TRICKS) as TrickId[]).find((k) => TRICKS[k].name === title);
-  if (habit) return { mark: <HabitMark id={habit} size={17} />, kind: 'Habit' };
-  if (STATUS_MARK[title]) return { mark: <span class={`tag__mark tip__status ${STATUS[title]?.good || title === 'Covered' ? 'is-good' : ''}`}><StatusMark name={title} /></span>, kind: 'Status' };
-  return {};
+/** A skill's level, from the tree: `Lv.2`, or `Lv.MAX`. */
+function skillLevel(s: ReturnType<typeof useSave>, use: string): string | null {
+  const node = NODES.find((n) => n.kind === 'skill' && n.skill === use && skilltree.levelOf(s, n.id) > 0);
+  if (!node) return null;
+  const lv = skilltree.levelOf(s, node.id);
+  return lv >= node.max ? 'Lv.MAX' : `Lv.${lv}`;
 }
 
-/** A word on a card that tells what it is when tapped, and never aims or covers. */
-function Told({ tell, title, lines, class: cls, children }: { tell?: Tell; title: string; lines: string[]; class: string; children: preact.ComponentChildren }) {
-  if (!tell || !lines.length) return <span class={cls}>{children}</span>;
-  return (
-    <button type="button" class={`${cls} is-told`} aria-label={`${title}. ${lines.join(' ')}`}
-      onClick={(e) => { e.stopPropagation(); sfx.blip(); tell(e.currentTarget as Element, title, lines); }}
-      onKeyDown={(e) => e.stopPropagation()}>{children}</button>
-  );
+/** Whose face one of the party wears: the hunter's and the Association's by what leads them, a Shadow's the creature it was. */
+function faceOf(s: ReturnType<typeof useSave>, u?: Unit): UnitView['face'] {
+  if (!u) return undefined;
+  if (u.tag === 'shadow') return { creature: s.shadows.army.find((x) => x.id === u.ref)?.enemyId };
+  if (u.tag === 'hero') return { lead: leadOf(s) ?? leadStat(s.hunter.attrs) };
+  return { lead: leadStat(u.base) };
 }
 
-/**
- * A foe's next move, as its card shows it, in a panel: its place in the foes' order on the hunter's turn,
- * and the move by name, never whom it goes at (the party's side shows that: `◀` and the same number on
- * each one it goes at). With Foresight, one hit of it on its target as things stand. A hit that fells
- * its target marks the panel's corner `Lethal`, Foresight or not. What it inflicts, and how often the
- * foes act, are a tap on the move away.
- */
-function Intent({ intent, threat, self, sight, tell }: { intent: IntentView; threat?: Threat; self?: UnitView[]; sight: boolean; tell?: Tell }) {
-  const a = ability(intent.ab);
-  const ally = intent.at ? self?.find((p) => p.uid === intent.at) : undefined;
-  const pips = !!(intent.wind && !intent.broken && intent.max);
-  const channel = pips && intent.mult === TRICK.channel.mult;
-  // A behaviour reads as what it does; a move by its name, and a wind-up as one.
-  const what = intent.broken ? `${intent.ab}, broken`
-    : intent.kind === 'shield' ? `Shields ${ally?.name ?? 'an ally'}`
-      : intent.kind === 'rally' ? 'Rallies the pack'
-        : intent.kind === 'mark' ? 'Marks a target'
-          : intent.kind === 'drink' ? `${intent.ab}: HP +${Math.round(TRICK.secondwind.heal * 100)}%`
-            : pips ? `${channel ? 'Channelling' : 'Charging'} ${intent.ab}`
-              : `${intent.ab}${a?.profile === 'support' ? ' on its side' : a?.profile === 'all' ? ' at everyone' : ''}`;
-  const hit = intent.broken ? null : threat?.hit;
-  const when = threat ? (threat.soon ? `Acts ${ordinal(threat.order)}` : `Acts ${ordinal(threat.order)}, after your next turn`) : '';
-  const inflicts = !intent.kind ? (a?.inflicts ?? []).filter((st) => STATUS_TEXT[st]) : [];
-  // What a tap on the move tells: the break, what it inflicts, and how often the foes act.
-  const told = [
-    ...(pips ? ['Each hit landed on it takes a section of its bar. The last breaks it, and the move is lost.'] : []),
-    ...inflicts.map((st) => `Inflicts ${st}: ${STATUS_TEXT[st]}.`),
-    ...(threat && threat.times > 1 ? [`Every foe here acts ${threat.times} times each round.`] : []),
-  ];
-  return (
-    <div class={`unit__intent ${intent.at && intent.at === 'hero' && !intent.kind ? 'is-you' : ''} ${hit?.kill ? `is-lethal is-${hit.kill}` : ''} ${pips ? 'is-wind' : ''} ${intent.broken ? 'is-broken' : ''} ${intent.kind ? `is-${intent.kind}` : ''}`}>
-      {hit?.kill && <span class="intent__kill">{hit.kill === 'sure' ? 'Lethal' : 'May be lethal'}</span>}
-      <div class="intent__move">
-        {threat && <span class={`intent__order num ${threat.soon ? '' : 'is-later'}`} role="img" aria-label={when}>{threat.order}</span>}
-        <Told tell={tell} title={intent.ab} lines={told} class="intent__what">{intent.kind ? '✦ ' : ''}{what}</Told>
-      </div>
-      {sight && hit && (
-        <div class="intent__hit" role="img" aria-label={`Damage ${hit.lo} to ${hit.hi}, hit chance ${hit.chance}%${intent.mult ? `, times ${intent.mult}` : ''}`}>
-          <span>Damage {hit.lo}-{hit.hi}</span><span>Hit {hit.chance}%</span>{intent.mult ? <span class="intent__mult">×{intent.mult}</span> : null}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** One rank of one side: its name at its edge, the side's colour, then its cards, as many to a line as fit. */
-function RankRow({ row, side, children }: { row: Row; side: 'p' | 'e'; children: preact.ComponentChildren }) {
-  return (
-    <div class={`rankrow is-${row} is-${side === 'e' ? 'foes' : 'party'}`}>
-      <span class="rankrow__label" aria-hidden="true"><b>{ROW_NAME[row]}</b><i /></span>
-      <div class="rankrow__units" role="group" aria-label={`${side === 'e' ? 'Foes' : 'Your party'}: ${ROW_NAME[row]}`}>{children}</div>
-    </div>
-  );
-}
-
-function UnitChip({ u, acting, aimed, onPick, intent, incoming, threat, pick = 'aim', self, sight = false, tell, round = 0, far = false }: {
-  u: UnitView; acting?: boolean; aimed?: boolean; onPick?: () => void;
-  /** A foe the action picked cannot reach: a melee hit while the front stands. */
-  far?: boolean;
-  intent?: IntentView; threat?: Threat;
-  /** The foes coming for it next: their places in the order on the hunter's turn, or how many otherwise. */
-  incoming?: number[] | number;
-  /** What a tap on it chooses: the foe to aim at, or the ally to cover. */
-  pick?: 'aim' | 'cover';
-  /** The foe's own side, for an intent that names one of them. */
-  self?: UnitView[];
-  /** Foresight: a foe's damage and chance to hit on its card. */
-  sight?: boolean;
-  tell?: Tell;
-  /** The round the fight stands in, for a condition within three rounds. */
-  round?: number;
-}) {
-  const pct = (u.hp / Math.max(1, u.mx)) * 100;
-  // A foe's condition drop: gold while its condition holds (the status on it, or the rounds not yet past).
-  const cond = u.side === 'e' ? u.cond : undefined;
-  const want = cond ? CONDITION[cond] : null;
-  const ready = !!want && (want.status ? u.status.includes(want.status) : want.rounds ? round > 0 && round <= want.rounds : false);
-  const cls = `unit unit--${u.tag ?? u.side} is-${u.row ?? 'front'} ${u.hp <= 0 ? 'is-down' : pct < 45 ? 'is-hurt' : ''} ${acting ? 'is-acting' : ''} ${aimed ? 'is-aimed' : ''} ${onPick ? 'is-pickable' : ''} ${onPick && pick === 'cover' ? 'is-coverpick' : ''} ${far ? 'is-far' : ''}`;
-  // A wind-up or a channel turns its HP bar into the break: blue, a section to each hit it can still take.
-  const brk = intent && intent.wind && !intent.broken && intent.max ? { left: intent.pips ?? 0, max: intent.max } : null;
-  const who = u.tag === 'hero' ? 'you' : u.name;
-  const coming = Array.isArray(incoming) ? incoming : [];
-  const count = Array.isArray(incoming) ? incoming.length : incoming ?? 0;
-  // Its mark at the card's left: a creature's portrait (a boss's crowned), the hunter's grade, a Shadow's or a hunter's sign.
-  const foe = u.side === 'e' && u.ref ? enemyById(u.ref) : undefined;
-  const mark = u.side === 'e'
-    ? (foe ? <>{u.boss && <Glyph name="crown" class="unit__crown" />}<Portrait id={foe.id} size={24} tone="red" /></> : <Glyph name="skull" />)
-    : u.tag === 'hero' ? <Sigil rank={licensedRank(store.get())} size={20} />
-      : u.tag === 'shadow' ? <Glyph name="shadows" /> : <Glyph name="profile" />;
-  const inner = (
-    <>
-      <span class={`unit__mark ${u.boss ? 'is-boss' : ''}`} aria-hidden="true">{mark}</span>
-      <div class="row between">
-        {/* A foe's name opens its creature card, as its line on a brief's Threat tab does (the owner's call). */}
-        {foe
-          ? <button type="button" class="unit__name is-told" aria-label={`${u.name}: open its card`}
-              onClick={(ev) => { ev.stopPropagation(); sfx.tap(); const r = store.get().gates.raid; const g = r ? dungeonById(r.dungeonId) : undefined; if (g) openCreature(foe.id, g); }}
-              onKeyDown={(ev) => ev.stopPropagation()}>{u.name}</button>
-          : <b class="unit__name">{u.name}</b>}
-        {far && <small class="unit__far">Out of reach</small>}
-        <span class="num unit__hp">
-          {count > 0 && u.hp > 0 && (
-            <span class="unit__incoming" role="img" aria-label={coming.length ? `Coming for ${who} next: the foes ${coming.join(' and ')} in the order` : `${count} ${count === 1 ? 'foe is' : 'foes are'} coming for ${who} next`}>
-              ◀{coming.length ? coming.map((n) => <b key={n} class="num">{n}</b>) : <b class="num">{count}</b>}
-            </span>
-          )}
-          {/* Its special drop, beside its HP and apart from its habits: the part's glyph, gold while the condition holds. */}
-          {cond && u.ref && u.hp > 0 && (
-            <Told tell={tell} title="Special drop" lines={[conditionLine(u.ref, !!u.boss, cond)!]} class={`dropmark ${ready ? 'is-ready' : ''}`}>
-              <Glyph name={dropGlyph(u.ref, !!u.boss)} />
-            </Told>
-          )}
-          {Math.max(0, u.hp)}
-        </span>
-      </div>
-      {brk
-        ? <div class="unit__break" role="img" aria-label={`Break: ${brk.left} ${brk.left === 1 ? 'hit' : 'hits'} left of ${brk.max}`}>
-          {Array.from({ length: brk.max }, (_, i) => <i key={i} class={i < brk.left ? 'is-on' : ''} />)}
-        </div>
-        : <Bar pct={pct} tone={u.side === 'e' ? 'blood' : u.tag === 'shadow' ? 'arcane' : 'hp'} thin />}
-      {/* Its habits, each its mark and its name. */}
-      {u.tricks && u.tricks.length > 0 && (
-        <div class="unit__tricks">
-          {u.tricks.map((k) => (
-            <Told key={k} tell={tell} title={TRICKS[k].name} lines={[TRICKS[k].about(u.grade ?? 'E')]} class={`trick trick--${k}`}>
-              <HabitMark id={k} size={13} /><span class="trick__name">{TRICKS[k].name}</span>
-            </Told>
-          ))}
-        </div>
-      )}
-      {/* What holds it, each its mark, its name and its turns left in its tag: red what harms, green what serves the party, orange what serves a foe. */}
-      {u.status.length > 0 && (
-        <div class="unit__status">
-          {u.status.map((st) => {
-            // The turns it has left, after its name, as Summoners War and Star Rail count them; none on what is held.
-            const n = counts(st) ? u.turns[st] : undefined;
-            return (
-              <Told key={st} tell={tell} title={st} lines={[STATUS_TEXT[st] ?? (st === 'Covered' ? 'What is aimed at it comes at you, guarded, until your next turn.' : ''), n ? `Turns left: ${n}` : ''].filter(Boolean)}
-                class={`tag tag--${st.toLowerCase()} ${STATUS[st]?.good ? (u.side === 'e' ? 'is-foegood' : 'is-good') : ''} ${st === 'Covered' ? 'is-cover' : ''}`}>
-                <span class="tag__mark"><StatusMark name={st} /></span>{st}{n ? <b class="tag__turns">{n}</b> : null}
-              </Told>
-            );
-          })}
-        </div>
-      )}
-      {intent && <Intent intent={intent} threat={threat} self={self} sight={sight} tell={tell} />}
-    </>
-  );
-  // A card that can be picked is a button of its own: the words on it that tell are buttons inside it.
-  return onPick
-    ? <div class={cls} role="button" tabIndex={0} aria-pressed={!!aimed} aria-label={`${pick === 'cover' ? 'Cover' : 'Aim at'} ${u.name}, ${Math.max(0, u.hp)} HP`}
-      onClick={onPick} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick(); } }}>{inner}</div>
-    : <div class={cls}>{inner}</div>;
-}
-
-// ------------------------------------------------------------------ results
-
-const MANA = shop.POTIONS.find((p) => p.id === 'mp')!;
-
-/**
- * The extraction of one lingering Shadow, on the System's sheet: what it was, the cost and the odds,
- * and the hold. The roll is made the moment the hold completes, so the button finishes on it: ARISE,
- * or Failed. A reach that fails leaves it lingering while reaches are left, each at twice the MP of
- * the last; the last to fail disperses it. Bound, the System offers a name.
- */
-function Extraction({ l, close, onResult }: { l: raid.Lingering; close: () => void; onResult: (res: Reach, id?: string) => void }) {
-  const s = useSave();
-  const v = vitals.read(s);
-  const e = enemyById(l.enemyId)!;
-  const rolled = useRef<{ res: Reach | 'no-mana'; id?: string } | null>(null);
-  const [out, setOut] = useState<{ res: Reach; id?: string } | null>(l.bound ? { res: l.essence ? 'essence' : 'bound' } : raid.reachesLeft(l) <= 0 ? { res: 'lost' } : l.tries ? { res: 'failed' } : null);
-  const cost = raid.reachCost(l);
-  const left = raid.reachesLeft(l);
-  const again = !out || out.res === 'failed';
-  return (
-    <div class={`stack extract ${out ? `is-${out.res}` : ''}`}>
-      <div class="extract__who"><RankPlate rank={e.rank} size={30} /><b>{e.shadow}</b></div>
-      {again && <>
-        <p>The mana of <strong>[{e.name}]</strong> {l.tries ? 'still lingers' : 'lingers'}.</p>
-        {/* One like it already serves: this reach is for its Essence. */}
-        {l.essence && <>
-          <p>But <strong>[{e.shadow}]</strong> already serves in your army.<br />Would you like to extract its Shadow Essence instead?</p>
-          <p class="extract__gain"><EssenceMark size={18} /> Shadow Essence <span class="grant num">+{l.essence}</span></p>
-        </>}
-        {/* After a failure the reach's terms are the warning, in red: what failed, what is left, what the next one costs. */}
-        <p class={`extract__terms ${l.tries ? 'warn' : ''}`} key={`t${l.tries}`}>
-          {l.tries ? <>[Skill: Shadow Extraction] has failed.<br /></> : null}
-          Attempts left: {left}<br />
-          Extraction cost: {cost} MP
-        </p>
-        {v.mp >= cost || rolled.current?.res === 'bound' || rolled.current?.res === 'essence'
-          // A fresh hold for every reach; it stays up while it settles, though the reach has spent the MP it showed.
-          ? <HoldButton key={l.tries} hold={{ label: l.tries ? 'Hold To Extract Again' : 'Hold To Extract', ms: 3000, ticks: 8, holding: 'Extracting…', done: 'ARISE', failed: 'Failed', after: 900 }}
-            decide={() => {
-              const res = store.update((x) => raid.extract(x, l, Math.random()));
-              const id = res === 'bound' ? store.get().shadows.army[store.get().shadows.army.length - 1]?.id : undefined;
-              rolled.current = { res, id };
-              return res === 'bound' || res === 'essence';
-            }}
-            onFire={() => {
-              const got = rolled.current;
-              if (!got || got.res === 'no-mana') return;
-              rolled.current = null;
-              setOut({ res: got.res, id: got.id });
-              onResult(got.res, got.id);
-              if (got.res === 'bound') { sfx.rankUp(); flash('shadow'); buzz([60, 90, 30, 60, 140]); }
-              else if (got.res === 'essence') { sfx.success(); flash('shadow'); buzz([30, 50, 60]); }
-              else buzz(40);
-            }} />
-          : <>
-            <p class="warn">Not enough MP. ({v.mp}/{cost})</p>
-            {/* Short of mana with the Shadow still lingering: a Mana Potion, held or bought, drunk here, without leaving. */}
-            <Btn size="sm" block onClick={() => void drinkFlow('mp')}>
-              <Glyph name="potion" /> {shop.held(s, 'mp') ? <>Drink {MANA.name} <span class="btn__aside num">{shop.held(s, 'mp')} held</span></> : <>Buy {MANA.name} <span class="btn__aside"><Shard size={12} /> <span class="num">{MANA.price}</span></span></>}
-            </Btn>
-          </>}
-        {out?.res === 'failed' && <Btn block onClick={close}>Close</Btn>}
-      </>}
-      {out?.res === 'bound' && out.id && <>
-        <p class="grant">Extraction successful.</p>
-        <p><strong>[{e.shadow}]</strong> has joined your army.</p>
-        <p>You may bestow a name.</p>
-        <NameField id={out.id} close={() => close()} />
-      </>}
-      {out?.res === 'essence' && <>
-        <p class="grant">Extraction successful.</p>
-        <p><strong>[{e.shadow}]</strong> has become Shadow Essence.</p>
-        <p class="extract__essence"><EssenceMark size={18} /> <Facts items={[<>Shadow Essence <span class="grant">+{l.essence}</span></>, <>Held: <span class="num">{s.shadows.essence}</span></>]} /></p>
-        <Btn block onClick={close}>Close</Btn>
-      </>}
-      {out?.res === 'lost' && <>
-        <p class="warn">[Skill: Shadow Extraction] has failed.<br />The mana has dispersed.</p>
-        <Btn block onClick={close}>Close</Btn>
-      </>}
-    </div>
-  );
-}
-
-/** How a reach for a lingering Shadow ended: it held and joined, it held and became Essence, it failed with reaches left, or the last failed. */
-type Reach = 'bound' | 'essence' | 'failed' | 'lost';
-
-function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & object; r: raid.RaidResult; onDone: (next?: Dungeon) => void }) {
-  const s = useSave();
-  // Everything the run found, to turn over by its grade (ui/loot.tsx): the blueprints first, then any piece found whole.
-  // A blueprint a Feat paid turns over in its Challenge's row, not among them (`featFinds`).
-  const [found] = useState<Loot[]>(() => {
-    const paid = featFinds(r).map((l) => ('defId' in l ? l.defId : ''));
-    const bps = r.blueprints.filter((id) => { const k = paid.indexOf(id); if (k < 0) return true; paid.splice(k, 1); return false; });
-    return [...bps.map((defId) => ({ defId, blueprint: true })), ...r.loot.map((item) => ({ item }))];
-  });
-  const turn = useReveal(found);
-  const [rowFinds] = useState<Loot[]>(() => featFinds(r));
-  const rowTurn = useReveal(rowFinds);
-  const [reach, setReach] = useState<Record<number, Reach>>({});
-  // The Shadow each extraction bound, by the lingering it came from.
-  const [joined, setJoined] = useState<Record<number, string>>({});
-  /** The extraction of a lingering Shadow, opened from its alert: the System's sheet, with the hold. */
-  const openExtraction = (i: number) => openSheet({
-    title: 'Notification', system: { kind: 'shadow' },
-    render: (close) => <Extraction l={r.lingering[i]} close={close} onResult={(res, id) => {
-      setReach((x) => ({ ...x, [i]: res }));
-      if (id) setJoined((x) => ({ ...x, [i]: id }));
-    }} />,
-  });
-  // Auto Equip's place is kept from the start when an upgrade is waiting, so nothing jumps when it appears.
-  const [upgradeWaits] = useState(() => gear.upgradeCount(store.get()) > 0);
-  const [equipped, setEquipped] = useState(false);
-  // Leaving with a find face down is caught wherever it waits: among the Spoils or in a Challenge's row.
-  const faceDown = turn.faceDown + rowTurn.faceDown;
-  const revealAll = () => { rowTurn.revealAll(); turn.revealAll(); };
-  // A promotion waiting lands as its alert slides in: a chime, and a touch in the hand.
-  useEffect(() => {
-    if (!r.ready.length) return;
-    const t = setTimeout(() => { sfx.ping(); buzz([12, 40, 18]); }, 520);
-    return () => clearTimeout(t);
-  }, []);
-  // The loot is already in the Inventory; leaving with some face down only gets a reminder to look.
-  const leave = async (next?: Dungeon) => {
-    if (faceDown > 0) {
-      const v = await sys({
-        title: 'Unrevealed Loot', kind: 'app', typed: false,
-        lines: [`${faceDown === 1 ? '1 find is' : `${faceDown} finds are`} still face down. ${faceDown === 1 ? 'It is' : 'They are'} already yours.`],
-        actions: [{ label: 'Leave Anyway', value: 'leave' }, { label: 'Reveal All', value: 'reveal', primary: true }],
-      });
-      if (v !== 'leave') { revealAll(); return; }
-    }
-    // A Shadow still lingering, with reaches left, disperses when the hunter walks out: a reminder, once.
-    const waiting = r.lingering.findIndex((l) => raid.reachesLeft(l) > 0);
-    if (waiting >= 0) {
-      const v = await sys({
-        title: 'A Shadow Lingers', kind: 'app', typed: false,
-        lines: ['Its mana disperses when you leave the Gate.'],
-        actions: [{ label: 'Leave Anyway', value: 'leave' }, { label: 'Extract', value: 'extract', primary: true }],
-      });
-      if (v !== 'leave') { openExtraction(waiting); return; }
-    }
-    onDone(next);
-  };
-  // A floor of the Spire taken opens the next ones: the hunter may climb straight on, while fit to enter.
-  const block = r.outcome === 'cleared' && r.spire && spire.isSpire(d) ? spire.nextBlock(s) : null;
-  const next = block !== null ? spire.nextSpire(s) : null;
-  const climb = next && !entryBlock(s, next) ? next : null;
-  const trial = isTrial(d);
-  const rifted = isRift(d);
-  const title = r.outcome === 'cleared' ? r.spire ? `Floor ${r.spire.floor} Cleared` : trial ? 'Trial Won' : rifted ? 'Rift Cleared' : 'Gate Cleared' : r.outcome === 'withdrawn' ? 'Withdrawn' : 'Carried Out';
-  const deal = r.contracts;
-  // Ascendant Ember is paid with the XP and the shards; the rest of what the run left are its spoils.
-  const ember = r.mats[EMBER.id] ?? 0;
-  // What the Feats paid is shown in their rows; the Spoils are what the run left besides.
-  const byFeats = featMats(r);
-  const mats = ordered(r.mats).map(([id, n]) => [id, n - (byFeats[id] ?? 0)] as [string, number]).filter(([id, n]) => id !== EMBER.id && n > 0);
-  // The line under the title says what the title does not: it never repeats the outcome (the owner's call).
-  const line: string | null = r.outcome === 'cleared'
-    ? isPractice(d) ? 'The Practice Gate is closed.'
-      : r.spire ? (r.spire.best ? null : 'The week closed while you were inside, so it does not count this week.')
-        : trial ? `The last of the Chosen is down: ${r.depth} in a row.`
-          : rifted ? 'Another Rift opens at midnight.'
-            : `${d.name} is closed. A new ${d.rank}-Rank Gate has opened on the board.`
-    : r.outcome === 'withdrawn'
-      ? rifted ? 'Another Rift opens at midnight.' : d.floor ? `From the rest on Floor ${d.floor + r.steps - 1}. These floors stay as they are until Monday.`
-        : r.rooms ? `${r.steps} of ${r.rooms} rooms cleared. The Gate is still open.` : `Step ${r.steps} of ${r.depth}. The Gate is still open.`
-      : trial ? 'The Trial opens again tomorrow. Proven Gates stay proven.'
-        : `You are on ${vitals.WIPE_HP} HP, with Fatigue at ${vitals.FATIGUE_MAX}.`;
-  return (
-    <div class={`arena arena--results is-${r.outcome}`} role="dialog" aria-label={title}>
-      {turn.flash}{rowTurn.flash}
-      <div class={`arena__results stack ${turn.quake || rowTurn.quake ? 'is-quake' : ''}`}>
-        {/* The outcome as a title card, after the victory screens of Hades and Slay the Spire: the Gate's grade and
-            name small, the outcome large in its colour with a rule drawn under it, then what it means. */}
-        {/* A Rift's results are its own: the rating and the score worked out, then what it paid. */}
-        {r.rift ? (
-          <RiftResults d={d} r={r.rift} title={title} line={line} xp={r.xp?.gained ?? 0} shards={<Shards n={r.shards + r.bounty + deal.shards} />}
-            ember={r.mats[EMBER.id] ?? 0} mods={sealing.riftSeals(d)} />
-        ) : (
-          <>
-          <header class="report__head rhead">
-            <span class="rhead__gate"><RankPlate rank={d.rank} size={22} /><span class="label">{d.name}</span></span>
-            <h2>{title}</h2>
-            <i class="rhead__rule" aria-hidden="true" />
-            {line && <p class="muted">{line}</p>}
-          </header>
-          {/* What the run paid, large and unframed, then the hunter's condition as bars. */}
-          <div class={`rpay ${ember > 0 ? 'has-3' : ''}`}>
-            {/* The figures alone: what qualified them said nothing the hunter needs (the owner's call). */}
-            <div class="rpay__one"><small>XP</small><b class="num grant">+{group(r.xp?.gained ?? 0)}</b></div>
-            <div class="rpay__one"><small>Shards</small><b><Shards n={r.shards + r.bounty + deal.shards} /></b></div>
-            {ember > 0 && <div class="rpay__one is-ember"><small>Ember</small><b class="num"><MatArt id={EMBER.id} size={22} />+{group(ember)}</b></div>}
-          </div>
-          </>
-        )}
-        {/* The hunter's HP and Fatigue are the Gates screen's, under Valcorde, not the results' (the owner's call). */}
-        {/* What the clear asked of the hand (`ui/challenges.tsx`): the medal against par, then the Gate's Feats, what was
-            met struck one row after another and what it paid the first time at its right. */}
-        {r.outcome === 'cleared' && (r.par || r.feats.asked.length > 0) && (
-          <Challenges r={r} turn={rowTurn} onOpen={openBlueprint} />
-        )}
-        {/* What the run left, materials and finds together: Ember is paid above, with the XP and the shards, and what a
-            Feat paid is in its row. */}
-        {(mats.length > 0 || found.length > 0 || (r.shadowLoot ?? []).length > 0) && (
-          <section class="rsec rband spoils" aria-label="Spoils">
-            <header class="exsec__head"><span class="label">Spoils</span><i aria-hidden="true" />{found.length > 0 && <small>{faceDown ? 'Tap to reveal' : 'Tap a find for its card'}</small>}</header>
-            {mats.length > 0 && <span class="rmats">{mats.map(([id, n]) => (
-              <span key={id} class="rmat" data-rarity={forge.materialById(id)?.rank}>
-                <span class="rmat__art"><MatArt id={id} size={34} /></span>
-                <b class="num grant">+{group(n)}</b>
-                <small>{forge.materialById(id)?.name ?? id}</small>
-              </span>
-            ))}</span>}
-            {found.length > 0 && (
-              <div class="loot">
-                <div class="haul">
-                  {found.map((l, i) => (
-                    <LootCell key={'item' in l ? l.item.id : `bp-${l.defId}`} loot={l} i={i} state={turn.stateOf(i)} onTap={() => turn.reveal(i)}
-                      onOpen={() => { sfx.tap(); if ('item' in l) openItem(l.item.id); else openBlueprint(l.defId); }} />
-                  ))}
-                </div>
-                {upgradeWaits && (
-                  // Dimmed until everything is turned over: one more reason to turn it.
-                  <div class={`loot__act ${faceDown ? '' : 'is-ready'}`}>
-                    {equipped
-                      ? <span class="grant">Upgrades equipped</span>
-                      : <Btn kind="gold" size="sm" disabled={faceDown > 0} onClick={() => { store.update(gear.autoEquip); setEquipped(true); sfx.success(); }}>Auto Equip Upgrades</Btn>}
-                  </div>
-                )}
-              </div>
-            )}
-            {/* Shadow equipment from a Shadows' cache, in the Shadows' violet: it waits in the hold on the Shadows screen. */}
-            {(r.shadowLoot ?? []).length > 0 && (
-              <div class="rshade">
-                {(r.shadowLoot ?? []).map((it) => <ShadeFind key={it.id} it={it} />)}
-              </div>
-            )}
-          </section>
-        )}
-        {(r.seals.length > 0 || r.drops > 0) && (
-          <div class="alerts">
-            {r.seals.length > 0 && <SysAlert fyi delay={150} icon={<Glyph name="lock" />}><strong>[Seals]</strong> {r.seals.map((id) => SEALS[id].name).join(', ')}{r.outcome === 'defeated' ? '. Carried out: nothing is paid.' : '. Their pay is in what the run left.'}</SysAlert>}
-            {r.drops > 0 && <SysAlert fyi delay={200} icon={<Glyph name="bone" />}><strong>[Special drops]</strong> <span class="grant num">{r.drops}</span> {r.drops === 1 ? 'creature' : 'creatures'} defeated the way their condition asks.</SysAlert>}
-          </div>
-        )}
-        {/* The weapon carried in, growing familiar: the System reports it, and a rank reached says so. */}
-        {r.familiarity && (() => {
-          const f = r.familiarity;
-          const up = f.rankTo > f.rankFrom;
-          return (
-            <div class="alerts">
-              <SysAlert fyi delay={250} class={`famalert ${up ? 'is-up' : ''}`} icon={<Glyph name="Weapon" />}
-                aside={<span class="fampips" aria-label={`Familiarity ${f.rankTo} of ${forge.FAMILIARITY_MAX}`}>{Array.from({ length: forge.FAMILIARITY_MAX }, (_, i) => <i key={i} class={i < f.rankTo ? 'is-on' : ''} />)}</span>}
-                sub={up ? undefined : <>Familiarity points <span class="grant num">+{f.to - f.from}</span></>}>
-                <strong>[{gear.gearDef(f.defId)?.name}]</strong> {up ? <>Familiarity: {f.rankFrom} → <span class="grant">{f.rankTo}</span></> : <>Familiarity {f.rankTo}</>}
-              </SysAlert>
-            </div>
-          );
-        })()}
-        {/* A lingering Shadow is an alert; tapped, it opens the extraction, where the hold is. */}
-        {r.lingering.length > 0 && (
-          <div class="alerts">
-            {r.lingering.map((l, i) => {
-              const e = enemyById(l.enemyId)!;
-              const out = reach[i];
-              const done = out === 'bound' || out === 'essence' || out === 'lost';
-              const sh = joined[i] ? s.shadows.army.find((x) => x.id === joined[i]) : undefined;
-              return (
-                <SysAlert key={`${l.enemyId}-${i}`} kind="shadow" fyi={done} delay={400 + i * 200} class={out ? `is-${out}` : ''}
-                  label={done ? undefined : `The mana of ${e.name} ${out ? 'still lingers' : 'lingers'}. Open the extraction.`}
-                  icon={sh ? <ShadowEmblem family={e.family} id={e.id} rank={0} size={36} /> : <Portrait id={e.id} size={32} tone="shadow" />}
-                  onTap={done ? undefined : () => openExtraction(i)}
-                  aside={out === 'bound' ? <span class="grant">ARISE</span> : out === 'lost' ? <span class="warn">Failed</span>
-                    : l.essence ? <span class="sp-essence"><EssenceMark /><span class="grant num">+{l.essence}</span></span> : null}>
-                  {out === 'bound' ? <><strong>[{sh ? shadows.nameOf(sh) : e.shadow}]</strong> has joined your army.</>
-                    : out === 'essence' ? <><strong>[{e.shadow}]</strong> has become Shadow Essence.</>
-                    : out === 'lost' ? <>The mana of <strong>[{e.name}]</strong> has dispersed.</>
-                    : out === 'failed' ? <>The mana of <strong>[{e.name}]</strong> still lingers. Attempts left: {raid.reachesLeft(l)}</>
-                    : <>The mana of <strong>[{e.name}]</strong> lingers.</>}
-                </SysAlert>
-              );
-            })}
-          </div>
-        )}
-        {/* A Chosen felled and a level proved: alerts, as everything the System reports here is. */}
-        {(r.chosen || r.ascended !== null) && (
-          <div class="alerts">
-            {r.chosen && (
-              <SysAlert kind="gates" fyi delay={450} class="is-chosen"
-                icon={r.chosen.item ? <GearArt item={r.chosen.item} size={38} /> : <Glyph name="crown" />}
-                onTap={r.chosen.item ? () => openItem(r.chosen!.item!.id) : undefined}
-                label={r.chosen.item ? `You have acquired ${gear.defOf(r.chosen.item)?.name}. Open its card.` : undefined}
-                aside={r.chosen.item ? null : <span class="num">Mana Shards <span class="grant">+{r.chosen.shards}</span></span>}
-                sub={r.chosen.item
-                  ? <>You have acquired <strong>[Item: {gear.defOf(r.chosen.item)?.name}]</strong>. Quality: Perfect +{r.chosen.level}<br />[{r.chosen.name}] will return to the Gates.</>
-                  : <>[{r.chosen.name}] will return to the Gates.</>}>
-                You have defeated <span class="warn">[{r.chosen.name}]</span>.
-              </SysAlert>
-            )}
-            {r.ascended !== null && (
-              <SysAlert kind="gold" fyi delay={600} class="is-ascended" icon={<Glyph name="up" />}
-                sub={<Facts items={[`[Ascension ${r.ascended}: ${ascension.levelInfo(r.ascended).name}]`, <>Upgrade limit: Perfect <span class="grant">+{r.ascended * OVERCHARGE.per}</span></>, <>Marks <span class="grant">+1</span></>]} />}>
-                <span class="grant">ACCESS GRANTED: ASCENSION {r.ascended}</span>
-              </SysAlert>
-            )}
-          </div>
-        )}
-        <ShadowAlerts grew={r.grew} ready={r.ready} />
-        {!isPractice(d) && deal.moved.length > 0 && <QuestLines c={s.contracts} report={deal} />}
-        {r.assoc && association.current(s) && <AssocStrip q={association.current(s)!} move={r.assoc} />}
-        {climb && block !== null && (
-          <Btn kind="primary" size="lg" block class="climb" onClick={() => void leave(climb)} sound="tap">
-            <Glyph name="up" /> Climb On <span class="btn__aside">Floors {spire.firstFloor(block)}-{spire.lastFloor(block)}</span>
-          </Btn>
-        )}
-        <Btn kind={climb ? undefined : 'primary'} size="lg" block onClick={() => void leave()} sound="tap"><Glyph name="exit" /> Leave The Gate</Btn>
-      </div>
-    </div>
-  );
+/** Every line of the chamber underway, on a sheet. */
+function openLog(log: { current: { text: string; tone: string; k: number }[] }) {
+  sfx.tap();
+  openSheet({ title: 'Fight Log', render: () => <ol class="fightlog">{log.current.map((l) => <li key={l.k} class={`feed feed--${l.tone}`}>{l.text}</li>)}</ol> });
 }

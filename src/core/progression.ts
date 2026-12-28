@@ -8,6 +8,7 @@
 import { CLASS_PASSIVES, CLASS_SKILLS } from '@/data/abilities';
 import { classById, classFor } from '@/data/classes';
 import { SLOTS } from '@/data/shadows';
+import { maxima } from './vitals';
 import type { Attrs, Rank, Save, Stat } from './types';
 import { STATS } from './types';
 
@@ -129,7 +130,7 @@ export interface XpResult {
   qualifies: RankInfo | null;
 }
 
-/** Award experience. A rank it qualifies the hunter for is claimed separately, with `reclassify`. Mutates. */
+/** Award experience. A level up refills the hunter's HP. A rank it qualifies the hunter for is claimed separately, with `reclassify`. Mutates. */
 export function grantXP(s: Save, amount: number): XpResult {
   const gained = Math.max(0, Math.round(amount));
   const from = s.hunter.level;
@@ -145,6 +146,7 @@ export function grantXP(s: Save, amount: number): XpResult {
     s.hunter.points += POINTS_PER_LEVEL;
   }
   const to = s.hunter.level;
+  if (to > from) s.vitals.hp = maxima(s).hp;
   const qualifies = rankFor(to).key !== fromRank ? rankFor(to) : null;
   return { gained, levels: to - from, from, to, points: s.hunter.points - pointsBefore, qualifies };
 }

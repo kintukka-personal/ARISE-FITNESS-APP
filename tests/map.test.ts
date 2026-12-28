@@ -55,10 +55,18 @@ function wayTo(m: GateMap, id: string): string[] {
 
 const DAYS = Array.from({ length: 40 }, (_, i) => new Date(Date.UTC(2026, 1, 1 + i * 3)).toISOString().slice(0, 10));
 
+/** A Gate's map on a day, drawn once: most of these tests read the same ones. */
+const plans = new Map<string, GateMap>();
+function plan(d: Dungeon, day: string): GateMap {
+  const key = `${d.id}|${day}`;
+  if (!plans.has(key)) plans.set(key, build(d, mapSeed(d, day)));
+  return plans.get(key)!;
+}
+
 describe('the map', () => {
   it('is the same all day: floors of rooms on a grid, every one reachable from the entrance, each floor’s head alone at its end', () => {
     for (const d of [...ALL_DUNGEONS, PRACTICE_GATE].filter((g) => !g.floor && !g.trial)) for (const day of ['2026-02-02', '2026-07-19']) {
-      const m = build(d, mapSeed(d, day));
+      const m = plan(d, day);
       expect(build(d, mapSeed(d, day))).toEqual(m);
       expect(m.tower).toBe(false);
       expect(m.floors).toHaveLength(floorsOf(d));
@@ -100,10 +108,11 @@ describe('the map', () => {
     }
   });
 
-  it('goes down a floor at C and B, two at A and three at S, and a run opened on one floor keeps it', () => {
+  it('goes down a floor at C, B and A and two at S, one more at A and S before labyrinth6, and a run opened on one floor keeps it', () => {
     for (const d of ALL_DUNGEONS.filter((g) => !g.floor && !g.trial)) {
       const m = build(d, mapSeed(d, '2026-02-02'));
       expect(m.floors).toHaveLength(FLOORS[d.rank]);
+      expect(build(d, mapSeed(d, '2026-02-02'), 'labyrinth5').floors).toHaveLength(FLOORS[d.rank] + (d.rank === 'A' || d.rank === 'S' ? 1 : 0));
       // The one floor of rooms runs opened before the floors were drawn on: the entrance at its foot's middle.
       const old = build(d, mapSeed(d, '2026-02-02'), 'rooms');
       expect(old.floors).toHaveLength(1);
@@ -114,13 +123,13 @@ describe('the map', () => {
       expect(road.filter((x) => x.kind === 'down')).toHaveLength(FLOORS[d.rank] - 1);
       expect(road.filter((x) => x.kind === 'up')).toHaveLength(FLOORS[d.rank] - 1);
     }
-    expect(FLOORS).toMatchObject({ E: 1, D: 1, C: 2, B: 2, A: 3, S: 4 });
+    expect(FLOORS).toMatchObject({ E: 1, D: 1, C: 2, B: 2, A: 2, S: 3 });
   });
 
   it('a Gate with a Gatekeeper holds it off the road, and its wing and vault behind it, reached through it and nowhere else', () => {
     let wings = 0;
     for (const d of ALL_DUNGEONS.filter((g) => !g.floor && !g.trial)) for (const day of DAYS.slice(0, 4)) {
-      const m = build(d, mapSeed(d, day));
+      const m = plan(d, day);
       const keepers = m.nodes.filter((x) => x.kind === 'elite');
       const vaults = m.nodes.filter((x) => x.kind === 'vault');
       expect(keepers.length).toBe(d.elite ? Math.min(floorsOf(d), WINGS[d.rank]) : 0);
@@ -165,18 +174,18 @@ describe('the map', () => {
 
   it('is a labyrinth: every floor holds at least its grade’s rooms, on a plan no bigger than reads cleanly', () => {
     for (const d of ALL_DUNGEONS.filter((g) => !g.floor && !g.trial)) for (const day of DAYS.slice(0, 8)) {
-      const m = build(d, mapSeed(d, day));
+      const m = plan(d, day);
       const size = LABYRINTH[d.rank];
       m.floors.forEach((f, k) => {
         expect(m.nodes.filter((x) => (x.floor ?? 0) === k).length).toBeGreaterThanOrEqual(size.rooms);
         expect(Math.max(f.cols, f.rows)).toBeLessThanOrEqual(PLAN_MAX.rows);
         expect(Math.min(f.cols, f.rows)).toBeLessThanOrEqual(PLAN_MAX.cols);
       });
-      // A run opened before the labyrinths keeps its smaller floors: an A- or S-Rank Gate's are less than half the size.
+      // A run opened before the labyrinths keeps its smaller floors: an A- or S-Rank Gate's are less than half the size of one now.
       const old = build(d, mapSeed(d, day), 'floors');
-      expect(old.floors).toHaveLength(m.floors.length);
+      expect(old.floors).toHaveLength(m.floors.length + (d.rank === 'A' || d.rank === 'S' ? 1 : 0));
       expect(old.nodes.length).toBeLessThanOrEqual(m.nodes.length);
-      if (d.rank === 'A' || d.rank === 'S') expect(old.nodes.length * 2).toBeLessThan(m.nodes.length);
+      if (d.rank === 'A' || d.rank === 'S') expect((old.nodes.length / old.floors.length) * 2).toBeLessThan(m.nodes.length / m.floors.length);
     }
     expect(LABYRINTH.S.rooms).toBeGreaterThanOrEqual(2 * LABYRINTH.C.rooms - 6);
   });
@@ -186,7 +195,7 @@ describe('the map', () => {
     const turns = new Set<string>();
     let inside = 0;
     for (const d of ALL_DUNGEONS.filter((g) => !g.floor && !g.trial)) for (const day of DAYS.slice(0, 10)) {
-      const m = build(d, mapSeed(d, day));
+      const m = plan(d, day);
       const start = m.byId[m.start!];
       const boss = m.byId[m.floors[0].end];
       columns.add(m.floors[0].cols === COLS && boss.y! < start.y! ? start.x! : -1);
@@ -204,7 +213,7 @@ describe('the map', () => {
   it('rests are rare, and found anywhere, not only before the boss', () => {
     let maps = 0, withRest = 0, onRoad = 0, offRoad = 0, beforeBoss = 0, rooms = 0;
     for (const d of ALL_DUNGEONS.filter((g) => !g.floor && !g.trial)) for (const day of DAYS) {
-      const m = build(d, mapSeed(d, day));
+      const m = plan(d, day);
       const road = systemRoad(m);
       const rests = m.nodes.filter((x) => x.kind === 'rest');
       rooms += m.nodes.length;
@@ -239,7 +248,7 @@ describe('the map', () => {
 
   it('the System’s road is the fewest rooms from the entrance to the boss, past no Gatekeeper and no vault', () => {
     for (const d of ALL_DUNGEONS.filter((g) => !g.floor && !g.trial).slice(0, 12)) for (const day of DAYS.slice(0, 6)) {
-      const m = build(d, mapSeed(d, day));
+      const m = plan(d, day);
       const road = systemRoad(m);
       expect(road[road.length - 1]).toBe(m.boss);
       expect(road).toHaveLength(wayTo(m, m.boss).length);
@@ -281,7 +290,7 @@ function clearStep(s: Save, d: Dungeon, run: OpenRaid) {
 /** A Gate and a day whose map holds a room of this kind, and the map. */
 function gateWith(kind: string, where: (m: GateMap, x: MapNode) => boolean = () => true) {
   for (const day of DAYS) for (const d of ALL_DUNGEONS.filter((g) => !g.floor && !g.trial)) {
-    const m = build(d, mapSeed(d, day));
+    const m = plan(d, day);
     const x = m.nodes.find((y) => y.kind === kind && where(m, y));
     if (x) return { d, day, m, x, at: Date.parse(`${day}T12:00:00`) };
   }
@@ -419,6 +428,7 @@ describe('walking it', () => {
     const m = raid.mapOf(d, run);
     expect(run.carried.length).toBeGreaterThan(1);
     expect(raid.reviveIdle(s, d, run, now)).toBe('None held');
+    s.gates.clears = 1;
     s.wallet.shards = 1000;
     for (let i = 0; i < shop.REVIVE.max + 1; i++) shop.buyRevive(s);
     expect(shop.held(s, 'revive')).toBe(shop.REVIVE.max);
@@ -454,6 +464,7 @@ describe('walking it', () => {
     // A Gate's own alloy is cheaper won than bought: a bundle costs more than a clear pays in shards.
     for (const o of alloys) expect(o.price).toBeGreaterThan(shop.gateShards(o.id.slice(-1)));
     s.wallet.shards = 1000;
+    s.gates.clears = 1;
     const o = alloys[0];
     expect(shop.buyMat(s, o.id)).toBe(true);
     expect(forge.held(s, o.id)).toBe(o.n);
@@ -665,10 +676,10 @@ describe('choices', () => {
       const seed = mapSeed(d, day);
       const m = build(d, seed, 'labyrinth4');
       const old = build(d, seed, 'labyrinth3');
+      // The same rooms, the same creatures, the same corridors: only a trap's kind is new.
+      expect(m.nodes.map((x) => ({ ...x, trap: undefined }))).toEqual(m.nodes.map((x) => ({ ...old.byId[x.id], trap: undefined })));
       for (const x of m.nodes) {
         const was = old.byId[x.id];
-        // The same rooms, the same creatures, the same corridors: only a trap's kind is new.
-        expect({ ...x, trap: undefined }).toEqual({ ...was, trap: undefined });
         if (x.kind !== 'trap') { expect(x.trap).toBeUndefined(); continue; }
         expect(was.trap).toBeUndefined();
         traps++;

@@ -9,6 +9,12 @@ import { initBilling, onReminderTap, syncReminders } from '@/platform/native';
 import './styles/theme.css';
 import './styles/ui.css';
 import './styles/screens.css';
+import './styles/battle.css';
+import './styles/look.css';
+import './styles/gates.css';
+import './styles/home.css';
+import './styles/windows.css';
+import './styles/map.css';
 
 store.init({ onWriteFail: () => toast('Save failed: storage unavailable.', 'bad') });
 void store.durable();

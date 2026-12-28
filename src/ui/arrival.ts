@@ -40,20 +40,20 @@ export interface Timeline {
   tears: [number, number][]; // moments the picture tears while the light pours, and how long each lasts
 }
 
-/** The Arrival's beats, from the tap that leaves the office. */
+/** The Arrival's beats, from the tap that leaves the office: every one of them, inside six seconds. */
 export const T: Timeline = {
-  dark: 1100,
-  beats: [1300, 2250, 2950, 3450],
-  form: 3650,
-  catches: [5050, 5600, 6100, 6550],
-  fold: 7900,
-  hush: 8250,
-  breach: 8600,
-  open: 9450,
-  tears: [[6720, 70], [7160, 90], [7470, 60], [7700, 80], [7830, 60]],
+  dark: 700,
+  beats: [800, 1400, 1850],
+  form: 2050,
+  catches: [2900, 3260, 3570, 3840],
+  fold: 4620,
+  hush: 4880,
+  breach: 5180,
+  open: 5900,
+  tears: [[3950, 60], [4220, 70], [4420, 60], [4550, 50]],
 };
 
-/** The rank-up's beats: the same shape, quicker, with two heartbeats, from the end of the hold. */
+/** The rank-up's beats: the same shape, with two heartbeats and the new plate held to be seen, from the end of the hold. */
 export const RANK_T: Timeline = {
   dark: 800,
   beats: [950, 1550],

@@ -88,16 +88,12 @@ function BagHead() {
   const by = (['S', 'A', 'B', 'C', 'D', 'E'] as const).map((r) => [r, s.items.filter((it) => gear.defOf(it)?.rank === r).length] as const).filter(([, n]) => n > 0);
   return (
     <div class="baghead">
-      <span class="baghead__icon" aria-hidden="true"><Glyph name="bag" /></span>
-      <span class="baghead__count"><b class="num">{s.items.length}</b><small class="label">Items</small></span>
-      <span class="baghead__facts">
-        <span><small>Worn</small><b class="num">{gear.worn(s).length}</b></span>
-        <span class={fresh ? 'is-new' : ''}><small>New</small><b class="num">{fresh}</b></span>
-        <span><small>Starred</small><b class="num">{s.favourites.length}</b></span>
-      </span>
+      <span><b class="num">{s.items.length}</b> held</span>
+      <span><b class="num">{gear.worn(s).length}</b> worn</span>
+      {fresh > 0 && <span class="is-new"><b class="num">{fresh}</b> new</span>}
       {by.length > 0 && (
         <span class="baghead__spread" role="img" aria-label={by.map(([r, n]) => `${rarity(r)} ${n}`).join(', ')}>
-          {by.map(([r, n]) => <i key={r} data-rarity={r} style={`flex: ${n}`}><b class="num">{n}</b></i>)}
+          {by.map(([r, n]) => <i key={r} data-rarity={r} style={`flex: ${n}`} />)}
         </span>
       )}
     </div>
@@ -273,15 +269,11 @@ function BagTile({ it, i, picking, picked, locked, on, onTap }: { it: Item; i: n
       data-rarity={d.rank} style={`--i: ${Math.min(i, 24)}`} aria-pressed={picking ? picked : on}
       onClick={() => { sfx.tap(); onTap(); }}
       aria-label={`${d.name}, ${rarity(d.rank)} ${d.slot}, score ${powerText(gear.score(it))}${it.engr ? `, engraved: ${engr.engravingById(it.engr)?.name}` : ''}${worn ? ', worn' : ''}${up ? ', an upgrade on what is worn' : ''}${fresh ? ', new' : ''}${starred ? ', starred' : ''}`}>
-      <span class="bagtile__art"><GearArt item={it} size={60} plain /></span>
-      <span class="bagtile__foot">
-        {worn ? <span class="bagtile__worn">Worn</span> : starred ? <Glyph name="star" class="bagtile__fav" /> : <span />}
-        <b class="num">{powerText(gear.score(it))}</b>
-      </span>
-      <span class="bagtile__q" aria-hidden="true"><i style={`width: ${gear.quality(it)}%`} /></span>
-      {fresh && <span class="bagtile__new">New</span>}
-      {up && <span class="bagtile__up" aria-hidden="true">▲</span>}
+      <span class="bagtile__art"><GearArt item={it} size={56} plain /></span>
+      <b class="bagtile__n num">{powerText(gear.score(it))}</b>
       {engr.engravingById(it.engr) && <EngravedBadge e={engr.engravingById(it.engr)!} dormant={engr.dormant(s, it)} />}
+      {worn ? <span class="bagtile__mark is-worn" title="Worn"><Glyph name="check" /></span> : fresh ? <span class="bagtile__mark is-fresh" title="New" /> : null}
+      {up ? <span class="bagtile__up" aria-hidden="true">▲</span> : starred ? <Glyph name="star" class="bagtile__fav" /> : null}
       {picking && <span class="bagtile__check" aria-hidden="true"><Glyph name={locked ? 'lock' : 'check'} /></span>}
     </button>
   );
@@ -884,12 +876,11 @@ function Equipment() {
         onPointerEnter={() => setHot(k)} onPointerLeave={() => setHot((h) => (h === k ? null : h))} onFocus={() => setHot(k)} onBlur={() => setHot((h) => (h === k ? null : h))}
         aria-label={`${def.name}: ${d?.name ?? 'empty'}${better ? ', an upgrade is held' : offer ? ', something held fits' : ''}`}>
         <span class="pslot__box">
-          {it ? <GearArt item={it} size={56} /> : <span class="pslot__ghost"><Glyph name={def.accepts} /></span>}
+          {it ? <GearArt item={it} size={56} plain /> : <span class="pslot__ghost"><Glyph name={def.accepts} /></span>}
           {better && <span class="pslot__up" aria-hidden="true">▲</span>}
           {offer && <span class="badge badge--gold pslot__plus" aria-hidden="true">+</span>}
         </span>
-        <small class="pslot__name">{def.name}</small>
-        <i class="pslot__q" aria-hidden="true">{it && !d?.issued && <i style={`width: ${gear.quality(it)}%`} />}</i>
+        {it ? <b class="pslot__n num">{powerText(gear.score(it))}</b> : <small class="pslot__name">{def.name}</small>}
       </button>
     );
   };
@@ -932,7 +923,7 @@ function Equipment() {
       </div>
       <div class="gearacts">
         <Btn kind={ups ? 'gold' : 'ghost'} disabled={!ups} onClick={auto}><Glyph name="up" /> Auto Equip{ups ? <b class="num gearacts__n">{ups}</b> : null}</Btn>
-        <Btn kind="ghost" onClick={() => openInventory()}><Glyph name="bag" /> Item Bag <b class="num gearacts__n">{s.items.length}</b></Btn>
+        <Btn kind="ghost" onClick={() => openInventory()}><Glyph name="bag" /> Item Bag</Btn>
       </div>
       <Section title="Stats">
         <div class="sysbox gearstats">

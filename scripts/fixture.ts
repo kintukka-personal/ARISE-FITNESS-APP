@@ -13,6 +13,8 @@ import { autoLearn, equip, learn, points } from '@/core/skilltree';
 import { autoEquip, defOf, grant, issueKit, ofRank, saveLoadout, setPieces, upgradeStep } from '@/core/gear';
 import * as forge from '@/core/forge';
 import { bind, raise, xpAt } from '@/core/shadows';
+import { PROOF } from '@/data/ascension';
+import { DUNGEONS } from '@/data/dungeons';
 import { BEATS } from '@/data/narrative';
 import { addDays, dayKey, rng } from '@/core/util';
 import { MISSIONS } from '@/core/missions';
@@ -147,7 +149,7 @@ a.contracts.seen = true;
 a.spire = { season: seasonOf(today), best: 95, top: 105, seasons: 8, last: { season: lastWeek, best: 105, tier: 'S-Rank', shards: 900, item: null } };
 // Ascension: three levels open, the second chosen, the S-Rank Gates proved at the third so its Trial
 // stands open, one mark still to set, and the three Chosen those Trials sent out, the first felled.
-a.ascension = { level: 2, unlocked: 3, best: 3, proof: { gates: ['DNG-048', 'DNG-049', 'DNG-050'] }, trialDay: null, trials: 3, marks: { edge: 1, legion: 1 }, sent: [1, 2, 3], felled: [1] };
+a.ascension = { level: 2, unlocked: 3, best: 3, proof: { gates: DUNGEONS.filter((d) => d.rank === 'S').slice(0, PROOF.gates).map((d) => d.id) }, trialDay: null, trials: 3, marks: { edge: 1, legion: 1 }, sent: [1, 2, 3], felled: [1] };
 a.story = BEATS.filter((b) => { try { return b.when(a); } catch { return false; } }).map((b) => b.id);
 a.hunter.missions = MISSIONS.filter((m) => { try { return m.check(a); } catch { return false; } }).map((m) => m.id);
 // Everything seen but the Ascension tile's walkthrough, which the screens capture.

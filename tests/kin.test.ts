@@ -5,6 +5,7 @@ import { ALL_ENEMIES, dungeonById, PRACTICE_GATE } from '@/core/gates';
 import * as kin from '@/core/kin';
 import * as raid from '@/core/raid';
 import * as shadows from '@/core/shadows';
+import * as tree from '@/core/skilltree';
 import type { Enemy, Save } from '@/core/types';
 
 const now = Date.parse('2026-02-04T12:00:00');
@@ -134,7 +135,7 @@ describe('in a fight', () => {
     const g = dungeonById('DNG-005')!;
     const asBoss = raid.foeReadout(g, g.boss, 'boss');
     const asMob = raid.foeReadout(g, g.boss, 'mob');
-    expect(asBoss.hp / asMob.hp).toBeCloseTo(2.5, 1);
+    expect(asBoss.hp / asMob.hp).toBeCloseTo(2.5 * raid.PACE.E.boss, 1);
     expect(asBoss.attack).toBe(asMob.attack);
     const higher = raid.foeReadout(g, g.boss, 'boss', 5);
     expect(higher.hp).toBeGreaterThan(asBoss.hp);
@@ -154,7 +155,9 @@ describe('in a fight', () => {
     bindAll(s, of('Orc').slice(0, 2));
     const specs = raid.partySpecs(s, PRACTICE_GATE, day, undefined, now);
     expect(specs.some((u) => u.tag === 'shadow')).toBe(false);
-    expect(specs[0]).toEqual(raid.heroSpec(s, now));
+    // The hunter as they are, but with their Path's first skill in hand while they know none.
+    const taught = tree.starterOf(s);
+    expect(specs[0]).toEqual({ ...raid.heroSpec(s, now), kit: [taught.name], own: [tree.skillAt(taught, 1)] });
   });
 
   it('an open run keeps the Kin and the auras it walked in with', () => {

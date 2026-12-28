@@ -11,12 +11,13 @@ export const PCT_PER_HOUR = 0.05;
 export const FATIGUE_PER_HOUR = 5;
 export const FATIGUE_MAX = 100;
 export const RAID_FATIGUE: Record<string, number> = { E: 5, D: 8, C: 12, B: 16, A: 22, S: 30 };
-/**
- * Carried out of a Gate: on your feet, barely. HP falls to this, never to 0, which is death, and Fatigue rises to its
- * most, so the next Gate is fought at half strength until it eases (the owner's call: no lockout; the hunter decides
- * when to go back in, and rests, or drinks, first).
- */
+/** The least HP a hunter ever walks out of a Gate with, downed in its last fight or not: never 0, which is death. */
 export const WIPE_HP = 1;
+/**
+ * Carried out of a Gate: patched up to at least this share of maximum HP, by the Gate's grade, and tired by `fatigue`
+ * more. A loss costs the Gate, not the evening. The hunter's first costs no Fatigue at all.
+ */
+export const CARRIED = { hp: { E: 0.4, D: 0.4, C: 0.3, B: 0.3, A: 0.3, S: 0.3 } as Record<string, number>, fatigue: 25 } as const;
 
 export function maxima(s: Save) {
   const a = s.hunter.attrs;
@@ -137,10 +138,19 @@ export function standUp(s: Save, now = Date.now()) {
   s.vitals.hp = Math.max(WIPE_HP, s.vitals.hp ?? maxima(s).hp);
 }
 
-/** A party wipe: carried out with `WIPE_HP`, Fatigue at its most, and nothing locked. Mutates. */
-export function wipe(s: Save, now = Date.now()) {
+/** HP back to its most: what a level up does. Mutates. */
+export function refill(s: Save, now = Date.now()) {
   settle(s, now);
-  s.vitals.hp = WIPE_HP;
-  s.vitals.fatigue = FATIGUE_MAX;
+  s.vitals.hp = maxima(s).hp;
+}
+
+/**
+ * A party wipe: carried out of a Gate of this grade on `CARRIED`'s share of HP, more Fatigue on top of what the hunter
+ * walked in with, and nothing locked. The hunter's `first` defeat costs no Fatigue. Returns what it cost. Mutates.
+ */
+export function wipe(s: Save, rank: string, first = false, now = Date.now()): { hp: number; fatigue: number } {
+  settle(s, now);
+  s.vitals.hp = Math.max(WIPE_HP, s.vitals.hp ?? 0, Math.round(maxima(s).hp * (CARRIED.hp[rank] ?? 0.3)));
   s.vitals.lockedUntil = null;
+  return { hp: Math.floor(s.vitals.hp), fatigue: first ? 0 : tire(s, CARRIED.fatigue, now) };
 }

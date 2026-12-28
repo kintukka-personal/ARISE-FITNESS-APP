@@ -13,9 +13,11 @@
  * who enters that day walks the same one.
  */
 import { FONT_SHARE } from '@/data/blessings';
+import { HELD_BEFORE } from '@/data/dungeons';
 import { landmarkOf, leadFamily } from '@/data/landmarks';
 import { EVENTS, SEALS, TRAP_LEAN, TRAPS, type NodeKind, type SealKind } from '@/data/nodes';
 import { PACK, ROLE_ROW } from '@/data/ranks';
+import { PRACTICE_BEFORE } from '@/data/special';
 import { enemyById, isPractice } from './gates';
 import { powerOf } from './combat';
 import type { Dungeon, Stat } from './types';
@@ -105,11 +107,29 @@ export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${
  * labyrinths walk the smaller floors they began on (`floors`), runs opened before the floors one floor
  * of rooms (`rooms`), and runs opened before the dungeons the tower they began on (`layers`).
  */
-export type Layout = 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
+export type Layout = 'labyrinth6' | 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
 
-/** How many floors a Gate goes down, by its grade. */
-export const FLOORS: Record<string, number> = { E: 1, D: 1, C: 2, B: 2, A: 3, S: 4 };
-export const floorsOf = (d: Dungeon) => (isPractice(d) ? 1 : FLOORS[d.rank] ?? 1);
+/** Every way a map has been drawn, the first to the newest: what a plan adds, every plan after it keeps. */
+const PLANS: Layout[] = ['layers', 'rooms', 'floors', 'labyrinth', 'labyrinth2', 'labyrinth3', 'labyrinth4', 'labyrinth5', 'labyrinth6'];
+/** The plans a run opens on now. */
+export const LAYOUT: Layout = 'labyrinth6';
+const from = (layout: Layout, plan: Layout) => PLANS.indexOf(layout) >= PLANS.indexOf(plan);
+
+/**
+ * How many floors a Gate goes down, by its grade. From `labyrinth6` an A- and an S-Rank Gate go one floor less, so a
+ * run of either is about a third shorter; a run opened before then keeps `FLOORS_BEFORE`.
+ */
+export const FLOORS: Record<string, number> = { E: 1, D: 1, C: 2, B: 2, A: 2, S: 3 };
+const FLOORS_BEFORE: Record<string, number> = { ...FLOORS, A: 3, S: 4 };
+export const floorsOf = (d: Dungeon, layout: Layout = LAYOUT) => (isPractice(d) ? 1 : (from(layout, 'labyrinth6') ? FLOORS : FLOORS_BEFORE)[d.rank] ?? 1);
+
+/** A Gate as a run on these plans was opened into it: before `labyrinth6`, the creatures some Gates held then. */
+export function asOpened(d: Dungeon, layout: Layout): Dungeon {
+  if (from(layout, 'labyrinth6')) return d;
+  if (isPractice(d)) return { ...d, ...PRACTICE_BEFORE };
+  const was = HELD_BEFORE[d.shape ?? d.id];
+  return was ? { ...d, ...was } : d;
+}
 /** Rooms on each floor's road: a one-floor Gate keeps the old line's length; a deeper one shares a longer road out, at least three to a floor. */
 export const floorRoad = (d: Dungeon, floors = floorsOf(d)) => (floors === 1 ? choiceLayers(d) : Math.max(3, Math.round((choiceLayers(d) * 1.4) / floors)));
 
@@ -262,8 +282,10 @@ export const LABYRINTH: Record<string, FloorSize> = {
   C: { road: 4, rooms: 15, cols: 5, depth: 3, along: 3, loop: 0.2, passages: 1 },
   B: { road: 5, rooms: 17, cols: 5, depth: 3, along: 3, loop: 0.2, passages: 1 },
   A: { road: 5, rooms: 20, cols: 6, depth: 4, along: 4, loop: 0.18, passages: 2 },
-  S: { road: 6, rooms: 24, cols: 6, depth: 4, along: 4, loop: 0.15, passages: 2 },
+  S: { road: 5, rooms: 24, cols: 6, depth: 4, along: 4, loop: 0.15, passages: 2 },
 };
+/** An S-Rank floor as it was drawn before `labyrinth6`: a longer road. */
+const LABYRINTH_BEFORE: Record<string, FloorSize> = { ...LABYRINTH, S: { ...LABYRINTH.S, road: 6 } };
 /**
  * A plan reads cleanly on a phone at six cells across and eight deep: a room's tile is then about 45
  * pixels, its mark and its name still legible. A labyrinth floor is held to that, so it never shrinks
@@ -271,7 +293,7 @@ export const LABYRINTH: Record<string, FloorSize> = {
  */
 export const PLAN_MAX = { cols: 6, rows: 8 } as const;
 /** A labyrinth floor's size, or none: the practice Gate keeps its small first dungeon. */
-export const floorSizeOf = (d: Dungeon): FloorSize | null => (isPractice(d) ? null : LABYRINTH[d.rank] ?? null);
+export const floorSizeOf = (d: Dungeon, layout: Layout = LAYOUT): FloorSize | null => (isPractice(d) ? null : (from(layout, 'labyrinth6') ? LABYRINTH : LABYRINTH_BEFORE)[d.rank] ?? null);
 
 /** One floor of a dungeon: where it sits among the floors, its road's length, and whether it holds the Gatekeeper or its vault. */
 interface FloorOpts {
@@ -826,13 +848,25 @@ function dungeon(d: Dungeon, seed: string, floors: number, vary: boolean, size: 
  * Draw a Gate's map. A Trial and a block of the Spire are towers; any other Gate is a dungeon of its
  * grade's floors, unless an open run began on a tower or on one floor of rooms.
  */
-export function build(d: Dungeon, seed: string, layout: Layout = 'labyrinth5'): GateMap {
+export function build(gate: Dungeon, seed: string, layout: Layout = LAYOUT): GateMap {
+  const d = asOpened(gate, layout);
   if (d.trial) return trialMap(d);
   if (d.floor || layout === 'layers') return trapped(seed, layered(d, seed), layout);
   if (layout === 'rooms') return dungeon(d, seed, 1, false);
-  if (layout === 'floors') return dungeon(d, seed, floorsOf(d), true);
-  const m = dungeon(d, seed, floorsOf(d), true, floorSizeOf(d), layout !== 'labyrinth');
-  return layout === 'labyrinth2' || layout === 'labyrinth' ? m : sealed(seed, trapped(seed, packed(d, seed, m), layout), layout);
+  if (layout === 'floors') return dungeon(d, seed, floorsOf(d, layout), true);
+  const m = dungeon(d, seed, floorsOf(d, layout), true, floorSizeOf(d, layout), from(layout, 'labyrinth2'));
+  if (isPractice(d) && from(layout, 'labyrinth6')) return taught(d, m);
+  return from(layout, 'labyrinth3') ? sealed(seed, trapped(seed, packed(d, seed, m), layout), layout) : m;
+}
+
+/**
+ * The Practice Gate from `labyrinth6`: its road teaches in order. The first fight is one creature of the first kind; the
+ * next, one of each; then its rest, and its boss.
+ */
+function taught(d: Dungeon, m: GateMap): GateMap {
+  const fights = m.nodes.filter((x) => x.kind === 'fight').sort((a, b) => a.n - b.n);
+  fights.forEach((x, i) => { x.foes = i === 0 ? [d.mobs[0]] : [...d.mobs]; });
+  return m;
 }
 
 /**
@@ -842,7 +876,7 @@ export function build(d: Dungeon, seed: string, layout: Layout = 'labyrinth5'): 
  * every one asking HP.
  */
 function sealed(seed: string, m: GateMap, layout: Layout): GateMap {
-  if (layout !== 'labyrinth5') return m;
+  if (!from(layout, 'labyrinth5')) return m;
   const seals: Record<string, SealKind> = {};
   for (const x of m.nodes) for (const y of x.toll ?? []) {
     if (x.id > y) continue;
@@ -872,7 +906,7 @@ export const sealOf = (m: GateMap, a: string, b: string): SealKind => m.seals?.[
  * start of a run on `labyrinth4`, since a tower's floors are drawn the same on every layout.
  */
 function trapped(seed: string, m: GateMap, layout: Layout): GateMap {
-  if (layout !== 'labyrinth4' && layout !== 'labyrinth5') return m;
+  if (!from(layout, 'labyrinth4')) return m;
   for (const x of m.nodes) {
     if (x.kind !== 'trap') continue;
     const rr = rng(`arise|trap|${seed}|${x.id}`);
@@ -1063,12 +1097,18 @@ export function systemWalk(m: GateMap): WalkStep[] {
   return steps;
 }
 
+/** What a fight is called: its strongest creature, and how many stand with it. */
+const namedFor = (foes: readonly string[]) => {
+  const lead = foes.map((id) => enemyById(id)).filter((e) => !!e).sort((a, b) => powerOf(b.base) - powerOf(a.base))[0];
+  return lead ? `${lead.name}${foes.length > 1 ? ` and ${foes.length - 1} more` : ''}` : 'Fight';
+};
+
 /** The fight a node holds. */
 export function chamberOf(d: Dungeon, x: MapNode): Chamber {
   const boss = x.kind === 'boss';
   const elite = x.kind === 'elite';
   if (d.trial) return { label: enemyById(x.foes?.[0] ?? '')?.name ?? 'The Chosen', foes: x.foes ?? [], boss, elite, champion: !boss };
-  const label = boss ? enemyById(d.boss)?.name ?? 'Boss' : elite ? 'Gatekeeper' : d.floor ? `Floor ${d.floor + x.layer}` : `Chamber ${x.x === undefined ? x.layer + 1 : x.n}`;
+  const label = boss ? enemyById(d.boss)?.name ?? 'Boss' : elite ? 'Gatekeeper' : d.floor ? `Floor ${d.floor + x.layer}` : namedFor(x.foes ?? []);
   return { label, foes: x.foes ?? [], boss, elite, ...(x.retinue ? { retinue: x.retinue } : {}) };
 }
 

@@ -20,6 +20,7 @@ const now = Date.parse('2026-02-04T12:00:00');
 /** A hunter who knows a design and holds plenty of everything its recipe asks. */
 function smith(defId: string) {
   const s = defaults();
+  s.gates.clears = 1;
   forge.learn(s, defId);
   s.wallet.shards = 1e6;
   for (const m of forge.allMaterials()) forge.give(s, { [m.id]: 1000 });

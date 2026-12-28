@@ -9,9 +9,10 @@ import {
   CLEAR_COUNT, CONTRACT_BONUS, CONTRACT_KINDS, CONTRACT_PAY, CONTRACTS_PER_DAY, FELL_COUNT, SHADOW_KILLS_PER,
   TIRED_GATES, TIRED_MAX, type ContractKind,
 } from '@/data/contracts';
-import { dungeonById, enemyById, opening, PRACTICE_GATE, rankIdx } from './gates';
+import { dungeonById, enemyById, opening, rankIdx } from './gates';
 import { licensedRank } from './licence';
 import { build, mapSeed } from './map';
+import { opens } from './opens';
 import { GATE_XP } from './progression';
 import * as shadows from './shadows';
 import * as shop from './shop';
@@ -22,7 +23,7 @@ import { drag, RAID_FATIGUE } from './vitals';
 export type Contracts = Save['contracts'];
 
 /** Contracts begin once the practice gate is behind the hunter. */
-export const contractsOpen = (s: Save) => s.gates.cleared.includes(PRACTICE_GATE.id);
+export const contractsOpen = (s: Save) => opens(s, 'daily');
 
 /** The family most of these gates' creatures belong to. */
 function commonest(gates: Dungeon[]): string | null {

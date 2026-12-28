@@ -14,6 +14,7 @@ import { ALLOYS, BLUEPRINTS, EMBER, FAMILIARITY, FAMILIARITY_MAX, FAMILY_PART as
 import { OVERCHARGE } from '@/data/ascension';
 import { SETS, UPGRADE } from '@/data/sets';
 import { ALL_GEAR, defOf, equippedIn, gearDef, grant, ofRank, Q_HIGH, Q_LOW, RARITY, setPieces, SLOTS, upgradeStep } from './gear';
+import { opens } from './opens';
 import * as shop from './shop';
 import type { Dungeon, GearDef, Item, Rank, Save } from './types';
 import { RANKS } from './types';
@@ -228,7 +229,7 @@ export function recipe(d: GearDef): Cost {
 }
 
 /** Whether a design can be forged now: its blueprint known and everything its recipe asks for held. */
-export const canForge = (s: Save, d: GearDef) => knows(s, d.id) && affords(s, recipe(d));
+export const canForge = (s: Save, d: GearDef) => opens(s, 'forge') && knows(s, d.id) && affords(s, recipe(d));
 
 /**
  * The designs that can be forged now and are rarer than what is worn where they go (or go where
@@ -250,11 +251,11 @@ export const forgeRange = (s: Save, defId: string): [number, number] => [Math.ro
 
 /**
  * Forge a design: pay its recipe, roll a new piece of it, the floor of every roll raised by
- * familiarity, and put it in the bag, New. Null if the blueprint is not known or something is short. Mutates.
+ * familiarity, and put it in the bag, New. Null if the Forge is shut, the blueprint is not known or something is short. Mutates.
  */
 export function forge(s: Save, defId: string, id = uid('it')): Item | null {
   const d = gearDef(defId);
-  if (!d || d.issued || !knows(s, defId) || !spend(s, recipe(d))) return null;
+  if (!opens(s, 'forge') || !d || d.issued || !knows(s, defId) || !spend(s, recipe(d))) return null;
   const it = grant(s, defId, id, floorOf(s, defId));
   if (it) s.stats.crafted = (s.stats.crafted ?? 0) + 1;
   return it;
@@ -278,8 +279,9 @@ export function salvage(it: Item): Bundle {
   return out;
 }
 
-/** Recycle a held piece that is not worn. Returns what it gave, or null. Mutates. */
+/** Recycle a held piece that is not worn. Returns what it gave, or null; null while the Forge is shut. Mutates. */
 export function recycle(s: Save, itemId: string): Bundle | null {
+  if (!opens(s, 'forge')) return null;
   const it = s.items.find((i) => i.id === itemId);
   if (!it || !defOf(it) || Object.values(s.equipped).includes(itemId)) return null;
   const got = salvage(it);
@@ -322,8 +324,9 @@ export function upgradeCost(it: Item, cap = 0): Cost | null {
   return { shards: stepShards(r), mats: { [alloyId(r)]: UPGRADE_COST.alloy[idx(r)] } };
 }
 
-/** Take one upgrade step on a held piece. False if it cannot be raised or something is short. Mutates. */
+/** Take one upgrade step on a held piece. False if the Forge is shut, it cannot be raised or something is short. Mutates. */
 export function upgrade(s: Save, itemId: string, cap = 0): boolean {
+  if (!opens(s, 'forge')) return false;
   const i = s.items.findIndex((x) => x.id === itemId);
   const it = s.items[i];
   const cost = it ? upgradeCost(it, cap) : null;

@@ -122,12 +122,22 @@ export interface Dungeon {
   /** A Trial of Ascension: how many of the Chosen stand in it, one to a layer, and the round of the first. */
   trial?: number;
   trialFrom?: number;
+  /**
+   * The Monday the Rift and the Spire may first take this Gate's shape, for a Gate added after them: every day and
+   * week before it draws from the Gates there were, so an open run, and a day already played, stay as they were.
+   */
+  since?: string;
 }
 
 // ------------------------------------------------------------------ orders
 
 /** What the hunter does with a turn: a skill from the kit by name, or `Strike`, `Guard` or `Potion`. `at` is the foe aimed at. */
-export interface Order { use: string; at?: string }
+export interface Order {
+  use: string;
+  at?: string;
+  /** How well the hunter timed the blow: 1 good, 2 perfect (`TIMED` in core/combat.ts). Unset, it lands plain, as Auto's always do. */
+  timed?: 1 | 2;
+}
 
 /** Standing orders: whom the hunter's Shadows aim at, and the hunter too when Auto fights their turns. The Association's hunters pick their own. */
 export type Tactic = 'default' | 'finish' | 'protect' | 'spread';
@@ -198,7 +208,7 @@ export interface OpenRaid {
   map: string;
   path: string[];
   /** How the map is drawn: a Gate's labyrinth floors. Runs opened before them walk the smaller floors (`floors`), one floor of rooms (`rooms`), or the tower they began on (none). */
-  layout?: 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
+  layout?: 'labyrinth6' | 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
   /** The map has been charted by a Gate Survey: its hidden passages open with no noticing. */
   charted?: boolean;
   /** The toll doors paid for, by `map.pairKey`: open for good. */
@@ -331,6 +341,8 @@ export interface Settings {
   skipAsk: string[];
   /** The arena's pace as the hunter last set it, kept for the next Gate: `1`, `2` (twice as fast) or `skip`. Text, so a saved `skip` keeps its type. */
   pace: '1' | '2' | 'skip';
+  /** The timing ring on the hunter's blows: its usual window, a wider one, or none, every blow then landing as a good one. */
+  timing: 'normal' | 'wide' | 'off';
 }
 
 /** What can be held in stock: the four potions, the Association's Gate Survey, and what the hunter throws. */

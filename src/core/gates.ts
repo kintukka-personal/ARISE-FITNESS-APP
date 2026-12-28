@@ -78,7 +78,8 @@ export function board(s: Save, day = dayKey()): Dungeon[] {
   const pin = s.assoc?.quest && s.assoc.quest.got < s.assoc.quest.need ? s.assoc.quest.gate : null;
   if (pin && !picked.includes(pin) && !shut.includes(pin)) picked.push(pin);
   const out = DUNGEONS.filter((d) => picked.includes(d.id));
-  if (licensedRank(s) === 'S' && !s.gates.cleared.includes(HOLLOW_THRONE.id)) out.push(HOLLOW_THRONE);
+  // The Throne stands for good, cleared or not: the one Gate that never closes behind an S-Rank hunter.
+  if (licensedRank(s) === 'S') out.push(HOLLOW_THRONE);
   if (!s.gates.cleared.includes(PRACTICE_GATE.id)) out.unshift(PRACTICE_GATE);
   return out;
 }

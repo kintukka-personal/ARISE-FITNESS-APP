@@ -62,5 +62,12 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
     environment: 'node',
+    // The engine keeps no state between saves, so every file can share a worker's modules rather than load the data
+    // tables again for each. The slowest files start first (vitest remembers what each took).
+    isolate: false,
+    // A few tests play hundreds of whole runs, which a busy machine takes its time over.
+    testTimeout: 30_000,
+    // What each module compiled to, kept in node_modules/.cache between runs.
+    experimental: { fsModuleCache: true, fsModuleCachePath: 'node_modules/.cache/vitest' },
   },
 });

@@ -9,7 +9,7 @@ import * as forge from '@/core/forge';
 import { ALLOYS, BLUEPRINTS, CACHE, DROPS, FAMILIARITY, FAMILIARITY_MAX, FAMILY_PART, FORGED, PARTS, RECIPE, SALVAGE, UPGRADE_COST } from '@/data/forge';
 import { FLOORS, GRADIENT, LABYRINTH, REST_CHANCE, WING, WINGS } from '@/core/map';
 import { CLOCK } from '@/core/clock';
-import { HELD, POTION_HEAL, GUARD, REACH_TEXT, STATUS, STATUS_TEXT, TACTICS, THROWABLES, throwReachText, RESIST_STATUS } from '@/core/combat';
+import { HELD, POTION_HEAL, GUARD, GUARD_REST, TIMED, REACH_TEXT, STATUS, STATUS_TEXT, TACTICS, THROWABLES, throwReachText, RESIST_STATUS } from '@/core/combat';
 import { FAMILY_FROM, FAMILY_TRICK, ROLE_TRICK, TRICKS } from '@/data/tricks';
 import { ATTRS, GATE_XP, POINTS_PER_LEVEL, PRACTICE_LEVEL, RANK_LADDER, RANK_UP_POINTS, STAT_CAP, BOOST_CAP } from '@/core/progression';
 import { MISSIONS } from '@/core/missions';
@@ -19,7 +19,8 @@ import { FORMATION, KIN, KIN_ALL, KIN_AT, ROLE_AT } from '@/data/kin';
 import { bonusText, Q_HIGH, Q_LOW, setPieces } from '@/core/gear';
 import { SLOTS as SQUAD, AWAKENING, ESSENCE, EXTRACT_MP, EXTRACT_TRIES, GROWTH_PER_LEVEL, HOLD, SECOND_AT, SHADOW_RANKS, SHADOW_XP } from '@/core/shadows';
 import { ECHO, ECHO_COST, LEVEL_XP } from '@/data/shadows';
-import { drag, RAID_FATIGUE, FATIGUE_MAX, FATIGUE_PER_HOUR, FLAT_PER_HOUR, PCT_PER_HOUR, WIPE_HP } from '@/core/vitals';
+import { RAID_FATIGUE, FATIGUE_MAX, FATIGUE_PER_HOUR, FLAT_PER_HOUR, PCT_PER_HOUR, CARRIED } from '@/core/vitals';
+import { opensAt } from '@/core/opens';
 import { CLASSES } from '@/data/classes';
 import { PATHS, RESET, SKILL_POINTS, SKILL_SLOTS, TIER_GATE, TIER_RANKS, TREE_PASSIVES } from '@/data/tree';
 
@@ -41,7 +42,7 @@ import { FEAT_IDS, FEAT_PAY, FEATS, FEATS_PER_GATE } from '@/data/feats';
 import { BOSS_CONDITION, CONDITION, DROP, FAMILY_CONDITION } from '@/data/drops';
 import { CONTRACT_BONUS, CONTRACT_PAY, CONTRACTS_PER_DAY } from '@/data/contracts';
 import { ASSOC, SURVEY } from '@/data/association';
-import { BLOCK, SEASON_PAY, SPIRE_FLOORS, SPIRE_GROWTH, SPIRE_NAME, SPIRE_OPENS, SPIRE_TOP } from '@/data/spire';
+import { BLOCK, SEASON_PAY, SPIRE_FLOORS, SPIRE_GROWTH, SPIRE_NAME, SPIRE_TOP } from '@/data/spire';
 import { useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
 import { Glyph } from '@/ui/icons';
@@ -98,7 +99,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       `${andList(STATS.filter((k) => LEAD_ROW[k] === 'front'))} classes stand in the Front row, ${andList(STATS.filter((k) => LEAD_ROW[k] === 'rear'))} classes in the Rear, until you choose another row on a Gate’s brief.`,
       'A class’s tooltip names the class it rises to at the next rank.',
       `Skill Points: ${SKILL_POINTS.level} each level, and ${SKILL_POINTS.rank} more for each rank you claim. Spend them on the Skills screen.`,
-      'The skill tree opens at D-Rank. Points earned before it wait for you.',
+      'The first skill of each Path can be learned at E-Rank. The rest of the tree opens at D-Rank, and points earned before it wait for you.',
       `The skill tree has ${PATHS.length} Paths, one for each stat: ${PATHS.map((p) => `${p.name} (${p.key})`).join(', ')}.`,
       'You can spend in any Path, whatever your class. A physical skill hits harder with STR, a magic one with INT.',
       `A Path has a tier for each rank, ${TIER_RANKS[0]}-${TIER_RANKS[TIER_RANKS.length - 1]}. A tier opens at its rank, once the Path holds enough of your points: ${TIER_RANKS.slice(1).map((r, i) => `${r} ${TIER_GATE[i + 1]}`).join(', ')}.`,
@@ -197,24 +198,28 @@ export const TOPICS: { title: string; lines: string[] }[] = [
   {
     title: 'Fighting',
     lines: [
-      'Turns go in order of initiative.',
       'On your turn, tap a foe to aim at it, then act.',
       'A skill or a Strike goes at the foe you aimed at first, if it can reach it. It can still miss.',
       'A skill that reaches several foes finds the rest itself.',
-      'Every foe shows its next move, and whoever it goes at wears ◀ on their card. It does exactly that, unless its target falls first or it is stunned.',
+      'Every foe shows its next move over its head and who it goes at. Aim at the foe and a line runs to them.',
+      'A foe does exactly what it shows, unless its target falls first or it is stunned.',
       'A taunt turns every foe’s next move on you, and the move shows the change before it is made.',
-      'A card with foes coming for it wears a tab at its corner: ◀ and the place of each one in the foes’ order.',
-      'On your turn each foe shows where its move comes in their order, and Lethal when it would defeat its target. A dashed number comes after your next turn.',
+      'An ally with foes coming for them wears a red mark at the corner of their card.',
+      'You act first in the first round. After it, turns go in order of initiative.',
       `${FORESIGHT_P.name}, a passive on Sight’s first tier, lets you ${FORESIGHT_P.text.charAt(0).toLowerCase()}${FORESIGHT_P.text.slice(1)} Auto Assign never takes it.`,
-      'Your actions sit on a wheel behind one button: a slot for each skill slot your rank holds, then Throw, Health Potion, Guard, Cover, Step Back or Step Forward, and Strike. Press the button and drag onto a slot to see what it does on the foe you aimed at, then let go on it to use it, or tap a slot to see it and tap it again.',
-      'A green mark on a skill means it defeats the foe you aimed at more surely than a Strike would. A Strike is never marked, and when a Strike defeats the foe every time, nothing is.',
-      'Guard shows how many foes are aimed at you before your next turn, and with Foresight what they would do, and the same guarded.',
-      'The pace button in the head sets how fast the fight plays, and holds Auto. The pace you set is kept for the next Gate.',
-      `Guard: you take ${GUARD * 100}% of every hit until your next turn.`,
+      'Your actions stand along the foot of the fight: Strike and your skills large, the rest under them.',
+      'Tap an action and it is done, on the foe you aimed at. Hold one to read it.',
+      'A blow closes a ring on its foe. Tap again as it closes to hit harder.',
+      `Timed well, a blow is Good and lands ${Math.round(TIMED[1] * 100)}% harder, or Perfect, ${Math.round(TIMED[2] * 100)}%. A blow never timed lands in full.`,
+      'Timing ring, in Settings, makes the window wider or takes the ring away.',
+      'An action marked Defeats is certain to defeat its target. May defeat, when only its better rolls would.',
+      'Hold Guard to see how many foes are aimed at you before your next turn, and with Foresight what they would do, and the same guarded.',
+      'The pace button in the head sets how fast the fight plays, and the pace is kept for the next Gate. Auto stands beside it.',
+      `Guard: you take ${GUARD * 100}% of every hit until your next turn, and every skill returns ${GUARD_REST} turn sooner.`,
       'Cover: you guard, and everything aimed at the ally you cover comes at you instead, shown on each foe first, until your next turn.',
-      'Pick Cover, then tap the ally. The hub shows how many are aimed at them, and with Foresight what of it would land on you.',
+      'Tap an ally to choose who Cover covers. Hold it to see how many foes are aimed at them, and with Foresight what of it would land on you.',
       ...THROWABLES.map((k) => `${k.name}: ${k.status} on ${k.reach > 1 ? `${throwReachText(k.reach)}, the one you aimed at first` : `${REACH_TEXT.single}, the one you aimed at`}, with no roll, unless the foe is immune. ${STATUS_TEXT[k.status]}.`),
-      `The bag holds ${THROW_MAX} of each throwable, and the Exchange sells them. Ready one from the bag, on a Gate’s brief or anywhere else, and the wheel throws that one in every fight inside.`,
+      `The bag holds ${THROW_MAX} of each throwable, and the Exchange sells them. Ready one from the bag, on a Gate’s brief or anywhere else, and Throw throws that one in every fight inside.`,
       'Auto never covers or throws, and the brief’s verdict assumes nothing thrown.',
       'Every creature does something besides hit, and shows it first: an action as its next move, a habit named under its bar. Tap a habit, a status or a move on a card to read it.',
       'A status on a card shows the turns it has left after its name, one fewer at the end of each round. Stunned shows the one turn it costs.',
@@ -247,25 +252,27 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'The board also holds the Gate of Ryn’s job, the Practice Gate until it is cleared, and from S-Rank The Hollow Throne until it is cleared.',
       'A cleared Gate is replaced by another of its grade. The board redraws at midnight.',
       'The brief runs the Gate 24 times with your party and grades how often it cleared. Its ring holds a tick for each run, lit for each clear.',
-      'The + beside HP, MP and Fatigue in a brief’s banner drinks that potion at once: one held, or one bought if none is held.',
+      'The flask beside HP, MP and Fatigue, on the Gates and on a brief, drinks that potion at once: one held, or one bought if none is held.',
       'A brief’s objectives open on its boss, then list what a clear there also counts toward: Ryn’s job, the Daily Quests, the Ascension proof.',
       `Grades: ${GRADES.map((g) => (g.min ? `${g.text} at ${Math.round(g.min * 100)}% or more` : `${g.text} below that`)).join(', ')}.`,
       `A clear pays shards by grade, E-S: ${GATE_SHARDS.E}-${GATE_SHARDS.S}. The first clear of each Gate pays twice as many shards again on top, once, and double the XP.`,
       'A clear leaves materials for the Forge, and now and then a blueprint.',
-      `Being carried out leaves you on ${WIPE_HP} HP, with Fatigue at ${FATIGUE_MAX}: Stats ×${drag(FATIGUE_MAX).toFixed(2)} until it eases. Nothing locks you out of the Gates.`,
+      `Being carried out leaves you on at least ${CARRIED.hp.E * 100}% HP at E and D, ${CARRIED.hp.S * 100}% above, with Fatigue +${CARRIED.fatigue}.`,
+      `Your first time carried out costs no Fatigue. Nothing locks you out of the Gates.`,
     ],
   },
   {
     title: 'Seals, Feats and special drops',
     lines: [
+      `Seals open at ${opensAt('seals')}.`,
       `From ${SEALS_FROM}-Rank, a Gate on the board offers up to ${SEALS_PER_GATE} Seals, drawn from its map each day. A Seal is a rule you take on for stated pay.`,
-      'Seal The Gate, on the brief, opens its Seals: tap one to press it in, and the assessment plays it at once. The run keeps the Seals it walked in with.',
+      'The Seals button on a brief opens them: tap one to press it in, and the assessment plays it at once. The run keeps the Seals it walked in with.',
       'Seals pay Ascendant Ember on a clear, more at a higher grade, and never Mana Shards. Withdrawn or carried out, they pay nothing.',
       ...SEAL_IDS.map((id) => `${SEALS[id].name}: ${SEALS[id].rule}. A clear pays Ascendant Ember +${sealEmber(id, 'E')}-${sealEmber(id, 'S')} by grade${SEALS[id].note ? `, ${SEALS[id].note}` : ''}.`),
       'Wardens Wake leaves the assessment where it was: the System never meets a Gatekeeper.',
       `Every Gate holds ${FEATS_PER_GATE} Feats, the same every day. Each pays once, the first time a clear meets it on that Gate: ${FEAT_PAY.alloy} of the Gate’s alloy.`,
       'On about one Gate in four, one of its Feats pays a blueprint instead. Its brief marks which.',
-      'The brief’s Feats tab says how often the System met each Feat in its runs. A Feat met wears a gold star there and on the board.',
+      'The brief’s Feats say how often the System met each Feat in its runs. A Feat met wears a gold star there and on the board.',
       ...FEAT_IDS.map((id) => `${FEATS[id].name}: ${FEATS[id].text}.`),
       `Every family of creature has a special drop, and every boss one of its own: ${CONDITION[BOSS_CONDITION].text}. A creature’s pays its family’s part +${DROP.part}, and a boss’s a blueprint ${Math.round(DROP.bossBlueprint * 100)}% of the time.`,
       ...[...new Set(Object.values(FAMILY_CONDITION))].map((c) => `${Object.entries(FAMILY_CONDITION).filter(([, x]) => x === c).map(([f]) => f).join(', ')}: ${CONDITION[c].text}.`),
@@ -307,8 +314,11 @@ export const TOPICS: { title: string; lines: string[] }[] = [
     title: 'Quests',
     lines: [
       'The Quests screen opens once the Practice Gate is cleared.',
+      `The Forge and the Exchange open with ${opensAt('forge')}, the Daily Rift with ${opensAt('rift')}.`,
+      `The Pale Spire opens at ${opensAt('spire')}, Seals at ${opensAt('seals')}, Par at ${opensAt('par')}.`,
+      `Engraving opens at ${opensAt('engraving')}, Tempering at ${opensAt('temper')}, Ascension at ${opensAt('ascension')}.`,
       'It holds Ryn Valcorde’s Association Quest, the day’s Daily Quests, the Daily Rift, your next rank, the Pale Spire’s week, the Trial, the Chosen and the Secret Quests.',
-      'Each quest is a tile that shows where it stands. Tap one to open its window.',
+      'Each quest is a row that shows where it stands. Tap one to open its window.',
       'Reclassification: your next rank, the level it needs, and what it brings.',
       'Weekly Quest: the next floor of the Pale Spire that raises what the week pays.',
       `The Trial appears from ${ASCENSION_FROM}-Rank. The Chosen appear once a Trial is won.`,
@@ -351,7 +361,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
   {
     title: SPIRE_NAME,
     lines: [
-      `It opens after ${SPIRE_OPENS} Gates cleared, beside the board.`,
+      `It opens at ${opensAt('spire')}, on Quests.`,
       `It is climbed ${BLOCK} floors at a time: ${BLOCK - 2} floors of choices, a rest, then a boss.`,
       'A block costs the fatigue of one Gate of its grade and pays like one, with no first-clear bounty.',
       `Floor N is built for a hunter of Level N, up to Floor ${SPIRE_TOP}.`,
@@ -370,14 +380,14 @@ export const TOPICS: { title: string; lines: string[] }[] = [
     title: 'Ascension',
     lines: [
       `Ascension opens at ${ASCENSION_FROM}-Rank. It is the climb after the ranks: the same Gates, played harder, for more.`,
-      'Choose a level on the Ascension tile of the Gates screen. Every Gate you enter is played at it, and Level 0 is the board as it stands.',
+      'Choose a level on Ascension, on the Gates screen. Every Gate you enter is played at it, and Level 0 is the board as it stands.',
       `The first ${ASCENSION_RULED} levels each make every foe stronger and add a rule, on top of every rule below it.`,
       `Past them the ladder has no top. Each level makes every foe ${Math.round((BEYOND.growth - 1) * 100)}% stronger than the one below, and adds no rule.`,
       `Each level adds ${ASCENSION_PAY * 100}% of what a Gate pays at Level 0: Level 5 pays ${100 + 5 * ASCENSION_PAY * 100}%.`,
       'You can step back down at any time.',
       `A level opens when you prove the one below it: ${proofOf(ASCENSION_FROM)} cleared at it, then the Trial.`,
       ...SHORT.map((g) => `At ${g}-Rank the proof is ${proofOf(g)}.`),
-      'The Ascension tile holds the level you enter at, its rules, the road to the next level and your marks.',
+      'Ascension holds the level you enter at, its rules, the road to the next level and your marks.',
       'The proof and the Trial are on the Quests screen too.',
       `The Trial is a Gate of the Chosen, fought back to back with no rest and no way out: ${TRIAL.extra} more than the level it proves, up to ${TRIAL.most}.`,
       'The Trial is the System’s. No hunter of the Association goes in with you, but your Shadows do.',
@@ -391,7 +401,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       `After that, defeating it again pays ${WALKERS.bounty} clears’ shards.`,
       ...rulesAt(ASCENSION_RULED).map((r) => `Level ${r.level}, ${r.name}: ${r.rule}`),
       'The level you choose is fixed for a run when you walk in. The brief plays every rule it brings.',
-      `Every level you open earns a mark. Set it from the Ascension tile, for good, on one of ${MARKS.length}: ${MARKS.map((m) => `${m.name} (${markText(m)})`).join(', ')}.`,
+      `Every level you open earns a mark. Set it from Ascension, for good, on one of ${MARKS.length}: ${MARKS.map((m) => `${m.name} (${markText(m)})`).join(', ')}.`,
       `Up to ${MARK_MAX} marks can go on any one. The levels are built for a hunter who has set theirs.`,
       `Every mark is full by Ascension ${MARKS_MOST}. Levels above it earn none.`,
       `Every level opened lets each piece of gear go ${OVERCHARGE.per === 1 ? 'one upgrade step' : `${OVERCHARGE.per} upgrade steps`} past perfect.`,
@@ -425,7 +435,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       `Each rank caps its level: ${SHADOW_RANKS.map((r) => `${r.name} Lv.${r.cap}`).join(', ')}. At the cap it takes no more XP until it is promoted, and the promotion lifts the cap without changing its level.`,
       `Promotion asks for its level at the cap and Shadow Essence, and from ${SHADOW_RANKS.find((r) => r.bosses)?.name} Rank bosses it helped defeat: ${SHADOW_RANKS.slice(1).map((r) => `${r.name} ${r.essence} Essence${r.bosses ? ` and ${r.bosses} ${r.bosses === 1 ? 'boss' : 'bosses'}` : ''}`).join(', ')}.`,
       'Tap its rank on its card on the Shadows screen to see what the next rank asks. Once all is met the rank turns gold: tap it, then hold Hold To Promote.',
-      'A Shadow ready to be promoted is marked Ready on the Army, and lights its tile.',
+      'A Shadow ready to be promoted is marked Ready in the Army.',
       'Tap Ready on the Army to give every ready Shadow its next rank or star at once, as far as your Shadow Essence goes.',
       `An Ascendant Shadow at Lv.${SHADOW_RANKS[SHADOW_RANKS.length - 1].cap} can be awakened from its card with Shadow Essence, ${AWAKENING.cost.length} stars in all: ${AWAKENING.cost.join(', ')}.`,
       `Each star grows every attribute by ${AWAKENING.growth * 100}% more of its creature’s own.`,
@@ -546,7 +556,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
   {
     title: 'Tempering',
     lines: [
-      `A piece of ${TEMPER_FROM}-Rank or higher opens a Temper slot once it is perfect.`,
+      `Tempering opens at ${opensAt('temper')}. A piece of ${TEMPER_FROM}-Rank or higher opens a Temper slot once it is perfect.`,
       'Choose one of its slot’s properties. Its size rolls within that property’s range at the piece’s rarity, as its own properties roll.',
       'Tempered again, the new roll stands beside the current one, and you keep either. Nothing is lost.',
       'You cannot temper again until you keep one. Issued kit is never tempered.',

@@ -31,7 +31,7 @@ import { openSheet } from '@/ui/overlays';
 import { Portrait } from '@/ui/portraits';
 import { STYLE_GLYPH, styleOf } from '@/ui/stand';
 import type { TipText } from '@/ui/tip';
-import { VersusCard, type VGroup, type VMark } from '@/ui/versus';
+import { VersusCard, type VGroup } from '@/ui/versus';
 import { bossOf, ChosenLine, openCreature } from './Brief';
 import { sfx } from '@/audio/audio';
 
@@ -46,7 +46,7 @@ function foesOf(s: ReturnType<typeof useSave>, d: Dungeon, level: number, size =
   const known = bossKnown(s, d);
   const seen = mapKnown(s, d);
   const boss = enemyById(d.boss)!;
-  const unknown = (key: string, kind: Kind, what: string): Foe => ({ key, kind, e: null, name: '?', what, power: null, face: <Glyph name="unknown" /> });
+  const unknown = (key: string, kind: Kind, what: string): Foe => ({ key, kind, e: null, name: '?', what, power: null, face: kind === 'boss' ? <Glyph name="roomBoss" /> : <Glyph name="unknown" /> });
   const head: Foe = met
     ? { key: 'chosen', kind: 'boss', e: null, name: met.name, what: 'In the boss’s place', power: powerOf(met.base), face: <Glyph name="crown" />, chosen: true }
     : isTrial(d)
@@ -96,15 +96,13 @@ export function EnemiesRow({ d, level, taken }: { d: Dungeon; level: number; tak
   const habits = habitsOf(foes);
   const power = enemyPower(foes);
   const group = (kind: Kind, label: string): VGroup => ({ key: kind, label, faces: foes.filter((f) => f.kind === kind).map((f) => ({ key: f.key, kind: `${kind}${f.e || f.chosen ? '' : ' is-unknown'}${f.chosen ? ' is-chosen' : ''}`, face: f.face })) });
-  const marks: VMark[] = habits.map((h) => ({ key: h.id, mark: <HabitHex id={h.id} />, name: TRICKS[h.id].name }));
   const said = [
     `Enemies: ${foes.map((f) => (f.e || f.chosen ? `${f.name}, ${f.what}` : f.what)).join('; ')}`,
     power === null ? 'Power unknown' : `Power ${powerText(power)}`,
     habits.length ? `Habits ${habits.map((h) => TRICKS[h.id].name).join(', ')}` : '',
   ].filter(Boolean).join('. ');
   return (
-    <VersusCard side="foes" title="Enemies" power={power} groups={[group('boss', isTrial(d) ? `${d.trial} Chosen` : 'Boss'), group('elite', 'Gatekeeper'), group('mob', 'Creatures')]}
-      marks={marks} said={`${said}. Open the enemies.`} open={() => openEnemies(d, level, taken)} tour="boss" />
+    <VersusCard side="foes" title="Enemies" power={power} groups={[group('boss', isTrial(d) ? `${d.trial} Chosen` : 'Boss'), group('elite', 'Gatekeeper'), group('mob', 'Creatures')]} said={`${said}. Open the enemies.`} open={() => openEnemies(d, level, taken)} tour="boss" />
   );
 }
 
@@ -128,14 +126,13 @@ function EnemiesWindow({ d, level, taken }: { d: Dungeon; level: number; taken: 
   const s = useSave();
   const foes = foesOf(s, d, level, 30);
   const habits = habitsOf(foes);
+  const unmet = foes.filter((f) => !f.e && !f.chosen).length;
   const { holds } = bossOf(s, d, level);
   return (
     <div class="stack pwin is-foes">
       <FoePower foes={foes} />
       {holds && <ChosenLine d={d} w={holds} level={level} />}
-      <Section title="Habits" right={habits.length ? <span class="num pwin__count">{habits.length}</span> : undefined}>
-        {habits.length
-          ? (
+      {habits.length > 0 && <Section title="Habits" right={habits.length ? <span class="num pwin__count">{habits.length}</span> : undefined}>
             <ul class="pbonuses">
               {habits.map((h) => (
                 <li key={h.id}>
@@ -150,12 +147,12 @@ function EnemiesWindow({ d, level, taken }: { d: Dungeon; level: number; taken: 
                 </li>
               ))}
             </ul>
-          )
-          : <p class="pwin__empty">{foes.some((f) => f.e) ? 'No habits.' : 'Nothing seen yet.'}</p>}
-      </Section>
+      </Section>}
       <Section title={isTrial(d) ? 'The Chosen' : 'Creatures'} right={<span class="num pwin__count">{foes.length}</span>}>
         <ul class="pmembers">
-          {foes.map((f, i) => <FoeRow key={f.key} f={f} i={i} d={d} level={level} taken={taken} />)}
+          {/* The unmet are one line, not a row of question marks each. */}
+          {foes.filter((f) => f.e || f.chosen).map((f, i) => <FoeRow key={f.key} f={f} i={i} d={d} level={level} taken={taken} />)}
+          {unmet > 0 && <li class="pmembers__unmet"><Glyph name="unknown" /><span><b>Not yet met: <span class="num">{unmet}</span></b><small>A creature shows itself once you have fought in its Gate.</small></span></li>}
         </ul>
       </Section>
     </div>

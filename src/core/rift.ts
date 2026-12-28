@@ -7,9 +7,10 @@
  */
 import { DUNGEONS } from '@/data/dungeons';
 import { GATE_TUNE } from '@/data/gatetune';
-import { RIFT_KEPT, RIFT_NAME, RIFT_OPENS, RIFT_PAR, RIFT_RATINGS, RIFT_THEME, SCORE } from '@/data/rift';
+import { RIFT_KEPT, RIFT_NAME, RIFT_PAR, RIFT_RATINGS, RIFT_THEME, SCORE } from '@/data/rift';
 import type { SealId } from '@/data/seals';
 import { licensedRank } from './licence';
+import { opens } from './opens';
 import type { Outcome } from './raid';
 import type { Dungeon, Rank, RiftDay, Save } from './types';
 import { dayKey, rng } from './util';
@@ -19,12 +20,12 @@ const ID = /^RFT-(\d{4}-\d{2}-\d{2})-([EDCBAS])$/;
 export const isRift = (d: { id: string } | null | undefined) => !!d && ID.test(d.id);
 /** The day a Rift opened on, read from its id. */
 export const riftDay = (d: { id: string }) => ID.exec(d.id)?.[1] ?? '';
-/** The Rift opens once the hunter has cleared `RIFT_OPENS` Gates. */
-export const riftOpen = (s: Save) => s.gates.clears >= RIFT_OPENS;
+/** The Rift opens once the hunter has cleared `RIFT_OPENS` Gates (`core/opens.ts`). */
+export const riftOpen = (s: Save) => opens(s, 'rift');
 
-/** The Gate a day's Rift takes the shape of, for a grade: one of the grade's, drawn from the date alone. */
+/** The Gate a day's Rift takes the shape of, for a grade: one of the grade's on file by then, drawn from the date alone. */
 export function shapeOf(day: string, grade: Rank): Dungeon {
-  const pool = DUNGEONS.filter((d) => d.rank === grade);
+  const pool = DUNGEONS.filter((d) => d.rank === grade && (d.since ?? '') <= day);
   return pool[Math.floor(rng(`arise|rift|${day}|${grade}`)() * pool.length)];
 }
 

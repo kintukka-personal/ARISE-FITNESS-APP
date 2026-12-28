@@ -12,6 +12,7 @@ import { AUTO_ENGRAVE, ENGRAVE_EMBER, ENGRAVED, ENGRAVINGS, GROUPS, engravingByI
 import { EMBER } from '@/data/forge';
 import { defOf, ofRank, SLOTS, equippedIn } from './gear';
 import { enemyById } from './gates';
+import { opens } from './opens';
 import type { Dungeon, Item, Rank, Save } from './types';
 import { rng } from './util';
 
@@ -60,8 +61,9 @@ export function dormant(s: Save, it: Item): boolean {
 /** What cutting a power into a piece costs, in Ascendant Ember. */
 export const cost = (it: Item | null | undefined) => ENGRAVE_EMBER[(defOf(it ?? undefined)?.rank ?? 'E') as Rank];
 
-/** Why a power cannot be cut into a piece, or null when it can. */
-export function blocked(s: Save, itemId: string, id: string): 'unknown' | 'kind' | 'same' | 'ember' | null {
+/** Why a power cannot be cut into a piece, or null when it can. `shut` while engraving has not opened to the hunter. */
+export function blocked(s: Save, itemId: string, id: string): 'shut' | 'unknown' | 'kind' | 'same' | 'ember' | null {
+  if (!opens(s, 'engraving')) return 'shut';
   const it = s.items.find((i) => i.id === itemId);
   const e = engravingById(id);
   if (!it || !e || !known(s, id)) return 'unknown';
@@ -117,9 +119,11 @@ export const leftBy = (d: Dungeon) => ({
 
 /**
  * The System's engravings, for the balance tools' hunter who keeps up: every power known, and the first
- * of `AUTO_ENGRAVE` for each kind cut into the first worn piece of that kind, without Ember. Mutates.
+ * of `AUTO_ENGRAVE` for each kind cut into the first worn piece of that kind, without Ember; none before
+ * engraving opens to them. Mutates.
  */
 export function autoEngrave(s: Save) {
+  if (!opens(s, 'engraving')) return;
   s.codex = ENGRAVINGS.map((e) => e.id);
   for (const g of GROUPS) {
     const sl = SLOTS.find((x) => g.slots.includes(x.accepts) && equippedIn(s, x.key));

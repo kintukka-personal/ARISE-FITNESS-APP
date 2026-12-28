@@ -52,12 +52,7 @@ function Forge({ initial }: { initial: View }) {
           <i class="forgehearth__coals" /><i class="forgehearth__glow" /><Glyph name="forge" />
           {[0, 1, 2, 3, 4].map((i) => <i key={i} class="forgehearth__spark" style={`--k: ${i}`} />)}
         </span>
-        <span class="forgehearth__main"><b class="num">{ready}</b><small class="label">Can forge</small></span>
-        <span class="forgehearth__facts">
-          <span class={better ? 'is-gold' : ''}><b class="num">{better}</b><small>{better === 1 ? 'Upgrade' : 'Upgrades'}</small></span>
-          <span><b class="num">{known.length}</b><small>Blueprints</small></span>
-          <span><b class="num">{kinds}</b><small>Materials</small></span>
-        </span>
+        <span class="forgehearth__main"><b class="num">{ready}</b><small>{ready === 1 ? 'design can be forged' : 'designs can be forged'}</small></span>
         <span class="forgehearth__shards"><Shards n={s.wallet.shards} /></span>
       </section>
       <div class="seg bag__views" role="tablist" aria-label="View">
@@ -138,18 +133,16 @@ function BlueprintRow({ d, better }: { d: GearDef; better: boolean }) {
       <span class="bprow__text">
         <b>{d.name}</b>
         <small><Facts items={[`${rarity(d.rank)} ${d.slot}`, made ? `${made} held` : null]} /></small>
-        <span class="bprow__mats" aria-hidden="true">
-          {lines.map((x) => (
-            <span key={x.id} class={`bprow__mat ${x.have >= x.need ? 'is-ok' : 'is-short'}`}>
-              <MatArt id={x.id} size={20} />
-              {x.have >= x.need ? <Glyph name="check" /> : <small class="num">{x.have}/{x.need}</small>}
-            </span>
-          ))}
-          <span class={`bprow__mat is-shards ${rich ? 'is-ok' : 'is-short'}`}><Shard size={12} /><small class="num">{group(cost.shards)}</small></span>
-        </span>
+        {/* Only what is missing is named; the whole recipe is in its window. */}
+        {!ok && (
+          <span class="bprow__mats" aria-hidden="true">
+            {lines.filter((x) => x.have < x.need).map((x) => <span key={x.id} class="bprow__mat is-short"><MatArt id={x.id} size={20} /><small class="num">{x.have}/{x.need}</small></span>)}
+            {!rich && <span class="bprow__mat is-shards is-short"><Shard size={12} /><small class="num">{group(cost.shards)}</small></span>}
+          </span>
+        )}
       </span>
       <span class="bprow__side">
-        {better && <span class="bprow__better">▲ Upgrade</span>}
+        {better ? <span class="bprow__better">Upgrade</span> : ok ? <span class="bprow__can"><Glyph name="check" />Ready</span> : null}
         {d.slot === 'Weapon' && <Pips n={f} />}
         <Glyph name="chevron" class="bprow__go" />
       </span>

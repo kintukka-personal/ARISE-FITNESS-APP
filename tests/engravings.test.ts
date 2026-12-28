@@ -60,6 +60,7 @@ describe('the engravings', () => {
 
   it('keep a recycled piece’s engraving in the Codex for good', () => {
     const s = defaults();
+    s.gates.clears = 1;
     const def = ofRank('D').find((d) => d.slot === 'Hands')!;
     const it = grant(s, def.id, 'gloves')!;
     it.engr = 'beast';

@@ -12,6 +12,7 @@ import { EMBER } from '@/data/forge';
 import { AUTO_TEMPER, TEMPER_CAP, TEMPER_EMBER, TEMPER_FROM, TEMPER_STEP } from '@/data/temper';
 import { spend, affords, type Cost } from './forge';
 import { defOf, ROLL_EFFECT, stepsToPerfect, worn } from './gear';
+import { opens } from './opens';
 import type { Item, Rank, Save, Temper } from './types';
 import { RANKS } from './types';
 import { rng } from './util';
@@ -75,8 +76,9 @@ export function share(it: Item, t: Temper): number {
   return range && range.max > range.min ? (t.v - range.min) / (range.max - range.min) : 1;
 }
 
-/** Why a piece cannot be tempered with a property now, or null when it can. */
-export function blocked(s: Save, itemId: string, stat: string): 'not' | 'stat' | 'waiting' | 'short' | null {
+/** Why a piece cannot be tempered with a property now, or null when it can. `shut` while tempering has not opened to the hunter. */
+export function blocked(s: Save, itemId: string, stat: string): 'shut' | 'not' | 'stat' | 'waiting' | 'short' | null {
+  if (!opens(s, 'temper')) return 'shut';
   const it = s.items.find((x) => x.id === itemId);
   if (!it || !temperable(it)) return 'not';
   if (!statsFor(it).includes(stat)) return 'stat';
@@ -113,9 +115,10 @@ export const systemStat = (it: Item) => AUTO_TEMPER.find((x) => statsFor(it).inc
 
 /**
  * The balance tools' hunter who keeps up: every perfect piece worn tempered with the System's property, at
- * the middle of its range, without cost. Mutates.
+ * the middle of its range, without cost; none before tempering opens to them. Mutates.
  */
 export function autoTemper(s: Save) {
+  if (!opens(s, 'temper')) return;
   for (const it of worn(s)) {
     if (!temperable(it)) continue;
     const stat = systemStat(it);

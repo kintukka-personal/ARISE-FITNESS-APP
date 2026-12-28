@@ -94,12 +94,20 @@ describe('Skill Points', () => {
     expect(tree.points(s)).toBe(25 * SKILL_POINTS.level + 2 * SKILL_POINTS.rank - 1);
   });
 
-  it('wait at E-Rank, when the tree is shut', () => {
+  it('at E-Rank teach the first skill of any Path, and nothing further', () => {
     const s = hunter(8);
-    expect(tree.isOpen(s)).toBe(false);
+    expect(tree.isOpen(s)).toBe(true);
     expect(tree.points(s)).toBe(7);
-    expect(tree.learn(s, 'STR:hammerblow')).toBeNull();
-    expect(tree.canSpend(s)).toBe(false);
+    expect(tree.STARTERS.map((n) => n.path).sort()).toEqual(['AGI', 'INT', 'PER', 'STR', 'VIT']);
+    expect(tree.canSpend(s)).toBe(true);
+    expect(tree.learn(s, 'STR:hammerblow')?.node.name).toBe('Hammerblow');
+    // It goes straight into a free slot, so the next fight has it.
+    expect(tree.isEquipped(s, 'STR:hammerblow')).toBe(true);
+    expect(tree.blocked(s, nodeById('STR:might')!)).toBe('rank');
+  });
+
+  it('hold nothing open for a hunter at Level 1', () => {
+    expect(tree.isOpen(defaults())).toBe(false);
   });
 });
 
