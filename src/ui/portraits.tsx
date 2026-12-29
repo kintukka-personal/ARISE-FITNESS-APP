@@ -282,8 +282,14 @@ const KIND: Record<string, Kind> = {
   'ENM-109': 'lich', 'ENM-110': 'devourer',
 };
 
-/** A creature's kind, if one is drawn for it. */
-export const kindOf = (id: string): Kind | undefined => KIND[id];
+/** The Chosen's faces, by name in the order of `CHOSEN` (`data/ascension.ts`): what each is called, whatever boss it is made of. */
+const CHOSEN_KIND: Kind[] = ['armoured', 'hellhound', 'knight', 'wraith', 'djinn', 'lurker', 'cultist', 'knight', 'golem', 'demon', 'lich', 'devourer'];
+
+/** A creature's kind, if one is drawn for it. A Chosen's id carries its round (`CHO-<round>-<grade>`). */
+export const kindOf = (id: string): Kind | undefined => {
+  const round = /^CHO-(\d+)-/.exec(id)?.[1];
+  return round ? CHOSEN_KIND[(Number(round) - 1) % CHOSEN_KIND.length] : KIND[id];
+};
 
 /** A kind's portrait as one path, body and eyes, for a canvas to stroke. */
 export const portraitPath = (kind: Kind) => [...PORTRAIT[kind].body, ...PORTRAIT[kind].eyes].join('');

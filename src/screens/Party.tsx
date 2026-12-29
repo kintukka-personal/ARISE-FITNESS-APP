@@ -83,7 +83,7 @@ function membersOf(s: Save, d: Dungeon, level: number, taken: readonly SealId[],
     ...party.map((a) => ({ key: a.id, kind: 'ally' as const, name: a.name, row: ranks.byLead(classFor(a.base, a.rank)?.lead).row, power: powerOf(a.base), ally: a, face: <HunterFace lead={leadStat(a.base)} size={Math.round(size * 1.2)} tone="ally" who={a.name} /> })),
     ...squad.map((x) => {
       const e = enemyById(x.enemyId)!;
-      return { key: x.id, kind: 'shadow' as const, name: shadows.nameOf(x).replace(/^Shadow /, ''), row: shadows.standOf(x), power: shadows.power(x), shadow: x, face: <Portrait id={e.id} size={Math.round(size * 1.1)} tone="shadow" /> };
+      return { key: x.id, kind: 'shadow' as const, name: shadows.nameOf(x).replace(/^Shadow (of )?/, ''), row: shadows.standOf(x), power: shadows.power(x), shadow: x, face: <Portrait id={e.id} size={Math.round(size * 1.1)} tone="shadow" /> };
     }),
   ];
 }
@@ -236,7 +236,7 @@ function Formation({ d, level, taken }: { d: Dungeon; level: number; taken: Seal
     ...squad.map((x) => {
       const e = enemyById(x.enemyId)!;
       const row = shadows.standOf(x);
-      const name = shadows.nameOf(x).replace(/^Shadow /, '');
+      const name = shadows.nameOf(x).replace(/^Shadow (of )?/, '');
       return { key: x.id, row, el: (
         <li key={x.id} class={`bformation__one is-shadow is-drag ${drag.lifted === x.id ? 'is-lifted' : ''}`} {...drag.handle(x.id)}>
           <button type="button" class="bformation__me" aria-label={`${name}, in the ${ROW_NAME[row]}. Tap to place it in the ${ROW_NAME[cross(row)]}, or drag to a row.`}
@@ -275,7 +275,7 @@ function Formation({ d, level, taken }: { d: Dungeon; level: number; taken: Seal
       {createPortal(
         <div class={`dragghost dragghost--you ${liftedShadow ? 'is-shadow' : ''}`} ref={drag.ghost} hidden={!liftedRow} aria-hidden="true">
           {liftedShadow
-            ? (() => { const e = enemyById(liftedShadow.enemyId)!; return <><Portrait id={e.id} tone="shadow" size={42} /><b>{shadows.nameOf(liftedShadow).replace(/^Shadow /, '')}</b></>; })()
+            ? (() => { const e = enemyById(liftedShadow.enemyId)!; return <><Portrait id={e.id} tone="shadow" size={42} /><b>{shadows.nameOf(liftedShadow).replace(/^Shadow (of )?/, '')}</b></>; })()
             : <><HunterFace lead={ranks.leadOf(s) ?? leadStat(s.hunter.attrs)} size={42} tone="you" /><b>{s.hunter.name}</b></>}
         </div>,
         document.body,

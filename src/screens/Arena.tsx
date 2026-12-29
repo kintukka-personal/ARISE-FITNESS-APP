@@ -647,7 +647,7 @@ export function Arena() {
   const kind = isTrial(d) ? '' : spire.isSpire(d) ? 'The Pale Spire' : `${d.rank}-Rank Gate`;
   const where = d.floor ? `Floor ${d.floor + here - 1} of ${d.floor + depth - 1}` : floors > 1 ? `Floor ${(stand?.floor ?? 0) + 1} of ${floors}` : rooms ? '' : `Step ${here} of ${depth}`;
   // A Red Gate says so in place of what kind of Gate it is.
-  const kicker = [clock?.red ? '' : onMap && phase === 'map' ? kind : d.name, onMap && run && ascension.levelOf(run) ? `Ascension ${ascension.levelOf(run)}` : '', onMap ? where : round ? `Round ${round}` : ''].filter(Boolean);
+  const kicker = [clock?.red ? '' : onMap && phase === 'map' ? kind : d.name, onMap && run && ascension.levelOf(run) ? `Ascension ${ascension.levelOf(run)}` : '', onMap ? where : ''].filter(Boolean);
   return (
     <div class={`arena ${room?.boss && !onMap ? 'is-boss' : ''} ${clock?.red ? 'is-redgate' : ''}`} role="dialog" aria-label={`${d.name}${clock?.red ? ', a Red Gate' : ''}, in progress`}>
       <header class={`arena__head ${onMap && phase === 'map' ? 'is-card' : ''}`}>

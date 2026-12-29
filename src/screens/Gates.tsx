@@ -313,7 +313,7 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
   const might = known && boss ? powerOf(boss.base) : null;
   return (
     <li style={`--i: ${Math.min(i, 8)}`}>
-      <button type="button" class={`gaterow ${locked ? 'is-shut' : ''} ${practice ? 'is-practice' : ''} ${cleared ? 'is-cleared' : ''} ${d.id === 'DNG-HOLLOW' ? 'is-monarch' : ''}`}
+      <button type="button" class={`gaterow ${locked ? 'is-shut' : ''} ${practice ? 'is-practice' : ''} ${cleared ? 'is-cleared' : ''} ${d.id === 'DNG-HOLLOW' ? 'is-monarch' : ''}`} data-rank={d.rank}
         onClick={() => { sfx.tap(); if (locked) toast(`Your licence does not cover ${d.rank}-Rank yet.`, 'warn'); else openBrief(d); }}>
         <span class="gaterow__art">
           <Scene d={d} horizon={0.7} />

@@ -62,7 +62,7 @@ const statusLines = (u: UnitView, st: string) => {
   return [STATUS_TEXT[st] ?? (st === 'Covered' ? 'What is aimed at it comes at you, guarded, until your next turn.' : ''), n ? `Turns left: ${n}` : ''].filter(Boolean);
 };
 
-const short = (name: string) => name.replace(/^Shadow /, '');
+const short = (name: string) => name.replace(/^Shadow (of (The )?)?/, '').replace(/ [IVXL]+$/, '');
 /** One word for a unit: a hunter's first name, a creature's last. Two of a family are never the same word. */
 const called = (u: Pick<UnitView, 'name' | 'tag'>) => { const w = short(u.name).split(' '); return u.tag === 'ally' ? w[0] : w[w.length - 1]; };
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
@@ -194,7 +194,7 @@ function Ally({ u, foes, turn, acting, covered, onWard, tell }: { u: UnitView; f
         <span class="ally__face" aria-hidden="true">
           {u.face?.creature ? <Portrait id={u.face.creature} tone="shadow" /> : <HunterFace lead={u.face?.lead} size="100%" tone={hero ? 'you' : 'ally'} who={hero ? undefined : u.name} />}
         </span>
-        <span class="ally__name">{hero ? 'You' : u.tag === 'ally' ? called(u) : short(u.name)}</span>
+        <span class="ally__name">{hero ? 'You' : called(u)}</span>
         <Hp pct={(u.hp / Math.max(1, u.mx)) * 100} tone={hero ? 'you' : u.tag === 'shadow' ? 'shadow' : 'ally'} />
         <b class="ally__hp num">{Math.max(0, u.hp)}</b>
         {coming > 0 && <span class="ally__coming" aria-hidden="true"><Glyph name={lethal ? 'skull' : 'power'} />{coming > 1 && <b class="num">{coming}</b>}</span>}

@@ -70,7 +70,7 @@ const ranked = (s: Save) => {
 };
 
 /** A Shadow's short name, for a slot: the name bestowed, or its creature's without `Shadow`. */
-const shortName = (sh: Shadow) => sh.name || (enemyById(sh.enemyId)?.shadow ?? '').replace(/^Shadow /, '');
+const shortName = (sh: Shadow) => sh.name || (enemyById(sh.enemyId)?.shadow ?? '').replace(/^Shadow (of )?/, '');
 
 /**
  * Where each Shadow of the squad stands on the stage, after the Army of Shadows of Solo Leveling: Arise:

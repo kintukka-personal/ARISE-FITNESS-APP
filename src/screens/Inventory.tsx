@@ -96,7 +96,7 @@ function Doors({ s }: { s: Save }) {
   const rc = reclassification(s);
   const pts = s.hunter.points;
   const sp = skilltree.canSpend(s) ? skilltree.points(s) : 0;
-  const fresh = (s.newItems ?? []).length;
+  const fresh = spare(s).filter((it) => gear.isNew(s, it.id)).length;
   const waiting = spare(s).length;
   const ready = forge.FORGEABLE.filter((d) => forge.canForge(s, d)).length;
   const better = forge.betterForges(s).length;
