@@ -7,6 +7,7 @@ import { defOf, RARITY, rollTag, score, setHue } from '@/core/gear';
 import type { Item, Rank } from '@/core/types';
 import { compact } from '@/core/util';
 import { CoachPortrait, Glyph, Shard, Sigil } from './icons';
+import { GearPic, picOf } from './gearpic';
 import { useTyped } from './typed';
 
 type Sound = 'tap' | 'blip' | 'success' | 'gate' | 'none';
@@ -196,8 +197,8 @@ export function GearArt({ item, defId, size = 52, equipped, plain }: { item?: It
   const tag = item ? rollTag(item) : null;
   return (
     <span class="art" data-rarity={rank} style={{ width: `${size}px`, height: `${size}px` }} title={d ? `${RARITY[rank].name} ${d.slot}` : undefined}>
-      <span class="art__rays" aria-hidden="true" />
-      <Glyph name={d?.slot ?? 'Chest'} class="art__glyph" />
+
+      {d && <GearPic kind={picOf(d)} rank={rank} />}
       {item && size >= 44 && !plain && <span class="art__score num">{powerText(score(item))}</span>}
       {tag && <span class={`art__tag art__tag--${tag}`} aria-label={tag === 'perfect' ? 'Perfect' : tag === 'peak' ? 'Perfect quality' : 'Dead roll'}>{tag === 'perfect' ? '✦' : tag === 'peak' ? '✧' : '✕'}</span>}
       {equipped && <span class="art__worn">Worn</span>}

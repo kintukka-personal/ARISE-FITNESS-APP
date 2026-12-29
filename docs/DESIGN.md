@@ -4142,6 +4142,24 @@ Average change by grade: E +99.4%, D +20.4%, C +8.9%, B +7.4%, A -8.8%, S -2.1%
 | Ascension 3 | 0.67 | 0.68 | +1.5% harder |
 | Ascension 9 | 0.34 | 0.35 | +2.9% harder |
 
+## The hunter sculpted, the bag given a purpose, windows of one size — built
+
+Three of the owner's calls: the figure on the Inventory and Equipment was bad; the Item Bag opened on the same pieces the
+hunter was wearing, so nobody could say what it was for; and the Exchange's window changed size with its tab.
+
+- **One art for all gear.** The hunter and fifteen kinds of piece are sculpted in code (`scripts/art/sculpt.cpp`, signed
+  distance fields, ray-marched) and baked at all six rarities by `scripts/art/render.py` into `src/assets/gear/`: a layer
+  for the figure and a cell on one sheet for the icon, so the sword in the bag is the sword in the hand. Leather and iron
+  at E and D, plate at C and B, black plate and a cape at A and S, edged in the rarity's colour. 760 KB in all, no
+  outside art. `ui/gearpic.tsx` draws both (`GearPic`, `HunterFigure`); a design is mapped to its kind by `picOf`.
+- **The Item Bag** (`screens/Bag.tsx`) holds what is carried and not worn, in four tabs by use: Gear, Supplies, Materials,
+  Sets. Supplies are new to it: every potion, throwable and Survey carried, what it does, where it is used, and Drink,
+  Ready or Buy on the row. Each spare piece is a row with Equip on it. An empty bag says so.
+- **Equipment** leads with the hunter at the size of the screen's half, the slots' pictures either side.
+- **Windows of one size** (`styles/gear.css`): every sheet has one height; what is docked stays docked. System windows are
+  laid out whole before they type (`Typed`, `ui/overlays.tsx`). The visual tour measures every window it photographs and
+  fails on one of another height (`resized`, `e2e/lib.mjs`).
+
 ## What stays out
 
 - Anything that needs the player to exercise. That is the fitness app's job.

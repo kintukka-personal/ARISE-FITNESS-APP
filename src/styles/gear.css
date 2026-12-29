@@ -1,0 +1,94 @@
+/* Every window one size, whatever it shows: a tab, a filter or a purchase never moves its edges, its title or its close. */
+.sheet:not(.is-stage) .sheet__panel, .sheet:not(.is-stage) .sheet__panel.sysframe { box-sizing: border-box; display: flex; flex-direction: column; height: calc(100dvh - var(--safe-t) - 18px); max-height: none; }
+.sheet:not(.is-stage) .sheet__glass { flex: 1; min-height: 0; }
+.sheet .sheet__body { flex: 1; min-height: 0; scrollbar-gutter: auto; }
+.sheet:not(.is-stage) .sheet__body > .stack { min-height: 100%; box-sizing: border-box; }
+/* What is docked at a window's foot stays there, however little is above it. */
+.exdock, .matpeek, .bagbar, .bagworn { margin-top: auto !important; }
+@media (min-width: 720px) { .sheet:not(.is-stage) .sheet__panel, .sheet:not(.is-stage) .sheet__panel.sysframe { height: min(calc(100dvh - 48px), 860px); } }
+
+/* A System window is laid out whole before its first letter, and speaks into the room it has. */
+.syswin__line { position: relative; }
+.syswin__line.is-typing .syswin__whole, .syswin__line.is-unsaid, .syswin .is-unsaid { visibility: hidden; }
+.syswin__typed { position: absolute; inset: 0; }
+
+/* ------------------------------------------------------------------ the art */
+
+.gearpic { position: relative; z-index: 1; display: block; width: 100%; height: 100%; background-size: 1500% 600%; background-repeat: no-repeat; }
+.art { display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rc, var(--rank-E)) 30%, #131b2e), #0c1220 78%) !important; box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--rc, var(--rank-E)) 75%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--rc, var(--rank-E)) 26%, transparent) !important; }
+.art .gearpic { width: 88%; height: 88%; }
+.sgart .gearpic { width: 84%; height: 84%; }
+.piecehero__art .art { background: none !important; box-shadow: none !important; overflow: visible; } .piecehero__art .art .gearpic { width: 118%; height: 118%; margin: -9%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.6)); }
+.anvil__piece .art { background: none !important; box-shadow: none !important; overflow: visible; }
+
+/* ------------------------------------------------------------------ the hunter */
+
+.fig { position: relative; display: block; height: 100%; aspect-ratio: 600 / 880; }
+.fig__body { position: absolute; inset: 0; transform-origin: 50% 98%; animation: figBreath 5.2s ease-in-out infinite; }
+.fig__l { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; pointer-events: none; transition: filter 160ms; }
+.fig__l.is-hot { filter: brightness(1.45) drop-shadow(0 0 2px #fff) drop-shadow(0 0 9px var(--rc, var(--mana))); }
+.fig__hit { position: absolute; inset: 0; width: 100%; height: 100%; } .fig__hit .av { fill: transparent; cursor: pointer; pointer-events: all; }
+.fig__floor { position: absolute; left: -6%; right: -6%; bottom: -3.5%; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.72) 30%, transparent 62%), radial-gradient(closest-side, color-mix(in srgb, var(--rc, var(--mana)) 55%, transparent), transparent); }
+@keyframes figBreath { 50% { transform: scale(1.004, 1.0085); } }
+
+.hstage { height: clamp(290px, 46dvh, 430px); }
+.hstage__fig { bottom: 26px; height: calc(100% - 40px); }
+.hstage__foot { padding-top: 60px; background: linear-gradient(transparent, rgba(6, 9, 18, 0.55) 55%, rgba(6, 9, 18, 0.9)); }
+.door__bag { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(180deg, #7a5334, #4a2f1e); color: #ffe3bd; } .door__bag .ico { width: 30px; height: 30px; }
+
+/* ------------------------------------------------------------------ Equipment */
+
+.paperdoll { position: relative; display: grid; grid-template-columns: 66px minmax(0, 1fr) 66px; gap: 0; align-items: stretch; margin: -8px -16px 0; padding: 4px 12px 14px; overflow: hidden; }
+.paperdoll__light { position: absolute; inset: 0; background: radial-gradient(ellipse 46% 40% at 50% 46%, color-mix(in srgb, var(--rc) 24%, transparent), transparent), linear-gradient(180deg, transparent 60%, color-mix(in srgb, var(--rc) 10%, transparent)); pointer-events: none; }
+.paperdoll__col { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 7px; }
+.paperdoll__mid { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.paperdoll__mid .gearhead__score { justify-items: center; } .gearhead__score small { color: var(--ink-2); font-size: 0.86rem; }
+.paperdoll__fig { position: relative; display: flex; justify-content: center; flex: 1; width: 100%; min-height: 0; } .paperdoll__fig .fig { flex: none; height: 356px; margin-top: 4px; }
+.pslot { gap: 2px; min-height: 0; padding: 0; } .pslot__box, .pslot__box .art { width: 60px !important; height: 60px !important; } .pslot__ghost { width: 60px; height: 60px; border: 0; background: rgba(255, 255, 255, 0.035); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); } .pslot__ghost .gearpic { width: 78%; height: 78%; filter: grayscale(1) brightness(0.5); opacity: 0.55; }
+.pslot__n, .pslot__name { font-size: 0.8rem; line-height: 1.15; } .pslot__name { color: var(--ink-2); }
+.pslot.is-hot .art, .pslot.is-hot .pslot__ghost { box-shadow: 0 0 0 2px #fff !important; }
+.gearacts { grid-template-columns: 1fr 1fr; } .gearacts__n { margin-left: 2px; }
+.slotworn .pslot__ghost { flex: none; }
+
+/* ------------------------------------------------------------------ the Item Bag */
+
+.bagtabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; }
+.bagtab { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 78px; padding: 8px 2px; border-radius: 16px; background: var(--lift); color: var(--ink-2); }
+.bagtab .ico { width: 22px; height: 22px; margin-bottom: 2px; } .bagtab b { font-size: 0.86rem; font-weight: 600; } .bagtab small { color: var(--ink-3); font-size: 0.8rem; font-weight: 600; line-height: 1; }
+.bagtab.is-on { background: color-mix(in srgb, var(--win) 22%, var(--lift)); color: #fff; } .bagtab.is-on .ico { color: var(--win); } .bagtab.is-on small { color: #fff; }
+.bagtab__dot { position: absolute; top: 9px; right: 50%; width: 9px; height: 9px; margin-right: -21px; border-radius: 50%; background: var(--gold); }
+.bagbetter { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 12px 12px 16px; border-radius: 16px; background: linear-gradient(90deg, rgba(255, 203, 92, 0.2), rgba(255, 203, 92, 0.07)); } .bagbetter > span { display: grid; } .bagbetter b { color: var(--gold); font-size: 1.02rem; } .bagbetter small, .bagbetter small span { color: var(--ink-2); font-size: 0.86rem; }
+.bag .bagkind { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border-radius: 19px; font-size: 0.9rem; font-weight: 600; white-space: nowrap; } .bag .bagkind small { font-size: 0.8rem; }
+.bagtools__sort, .bagtools__pick { color: var(--ink); } .bagtools__sort small { color: var(--ink-3); } .bagtools__sort b { font-weight: 600; } .bagtools .qsel__row { flex: 1; min-width: 0; }
+.bagrows { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bagrow { --rc: var(--rank-E); display: flex; align-items: center; gap: 10px; padding: 9px 11px 9px 9px; border-radius: 16px; background: linear-gradient(90deg, color-mix(in srgb, var(--rc) 13%, var(--lift)), var(--lift) 46%); }
+.bagrow[data-rarity='D'] { --rc: var(--rank-D); } .bagrow[data-rarity='C'] { --rc: var(--rank-C); } .bagrow[data-rarity='B'] { --rc: var(--rank-B); } .bagrow[data-rarity='A'] { --rc: var(--rank-A); } .bagrow[data-rarity='S'] { --rc: var(--rank-S); }
+.bagrow__open { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 58px; padding: 0; background: none; color: var(--ink); text-align: left; }
+.bagrow__art { position: relative; display: grid; flex: none; place-items: center; width: 58px; height: 58px; }
+.bagrow__text { display: grid; flex: 1; gap: 1px; min-width: 0; } .bagrow__text > b { overflow: hidden; font-size: 0.96rem; font-weight: 600; line-height: 1.2; } .bagrow__text > small { color: var(--ink-2); font-size: 0.82rem; line-height: 1.3; } .bagrow__kind { color: color-mix(in srgb, var(--rc) 78%, #fff); } .bagrow__new { position: absolute; z-index: 2; top: -3px; left: -3px; padding: 1px 6px; border-radius: 7px; background: var(--gold); color: #231600; font-size: 0.72rem; font-weight: 700; line-height: 1.3; } .bagrow .gains--stats { gap: 0 10px; font-size: 0.82rem; }
+.bagrow__score { display: grid; flex: none; justify-items: end; } .bagrow__score b { font-size: 1rem; font-weight: 700; } .bagrow__score small { color: var(--ink-3); font-size: 0.8rem; } .bagrow__score .is-up { color: var(--verdant); } .bagrow__score .is-down { color: #ff8ea2; }
+.bagrow > .btn { flex: none; min-width: 68px; padding: 0 12px; }
+.bagrow.is-supply .bagrow__does { color: var(--ink); } .bagrow.is-supply.is-none .bagrow__open { opacity: 0.5; } .bagrow.is-supply .bagrow__score b { font-size: 1.15rem; }
+.bagrow__tick { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: rgba(255, 255, 255, 0.07); } .bagrow__tick .ico { width: 16px; height: 16px; opacity: 0; } .bagrow.is-picked .bagrow__tick { background: var(--blood); } .bagrow.is-picked .bagrow__tick .ico, .bagrow.is-locked .bagrow__tick .ico { opacity: 1; } .bagrow.is-locked .bagrow__open { opacity: 0.5; }
+.bagbar { position: sticky; z-index: 3; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 66px; padding: 10px 12px 10px 16px; border-radius: 18px; background: #18213a; box-shadow: 0 -10px 30px 12px rgba(6, 10, 20, 0.75); }
+.bagworn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px 10px 16px; border-radius: 16px; background: var(--lift); color: var(--ink); text-align: left; } .bagworn__text { display: grid; flex: 1; } .bagworn__text b { font-weight: 600; } .bagworn__text small, .bagworn__text small span { color: var(--ink-2); font-size: 0.84rem; } .bagworn__pics { display: flex; gap: 4px; } .bagworn__pics .art { border-radius: 8px; } .bagworn > .ico { width: 15px; height: 15px; color: var(--ink-3); }
+.bagnone { display: grid; flex: 1; align-content: center; justify-items: center; gap: 6px; padding: 26px 20px; text-align: center; } .bagnone b { font-size: 1.15rem; } .bagnone p { max-width: 30ch; margin: 0; color: var(--ink-2); font-size: 0.94rem; line-height: 1.45; text-wrap: balance; } .bagnone__pic { display: flex; margin-bottom: 8px; filter: grayscale(0.6) brightness(0.75); } .bagnone__pic .gearpic { width: 84px; height: 84px; margin: 0 -6px; }
+@media (max-width: 374px) { .bagrow > .btn { min-width: 58px; padding: 0 9px; } .bagrow__art, .bagrow__art .art { width: 48px !important; height: 48px !important; } }
+@media (prefers-reduced-motion: reduce) { .fig__body { animation: none; } }
+
+.bagtools .qsel__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; border: 0; background: none; } .bagtools .qsel__cell { display: grid; place-content: center; justify-items: center; min-height: 42px; border: 0; border-radius: 11px; background: var(--lift); } .bagtools .qsel__cell.is-on { background: color-mix(in srgb, var(--blood) 34%, var(--lift)); } .bagtools .qsel__cell::after { display: none; }
+.bagtools__pick.is-on { background: var(--lift-2) !important; color: var(--ink); }
+
+/* A piece still to find: its shape in the dark; known as a blueprint, in the blueprint's line. */
+.gearpic.is-ghost { filter: brightness(0) invert(0.62); opacity: 0.38; } .codexrow__piece.is-known .is-ghost, .setpiece__ghost.is-known .is-ghost { filter: brightness(0) invert(0.62) sepia(1) hue-rotate(150deg) saturate(5); opacity: 0.8; }
+.codexrow__piece { display: grid; place-items: center; width: 38px; height: 38px; overflow: hidden; border: 0 !important; border-radius: 10px; background: rgba(255, 255, 255, 0.04); } .codexrow__piece .gearpic.is-ghost { width: 82%; height: 82%; } .codexrow__piece .art { width: 38px !important; height: 38px !important; border-radius: 10px; } .setpiece__ghost { overflow: hidden; }
+.setrows { display: grid; gap: 9px; } .collect { padding-block: 16px !important; }
+
+/* The Exchange: a good is its picture, no box inside its tile, and its price can be read on the button. */
+.extile .shopbp .art { width: 92px !important; height: 92px !important; background: none !important; box-shadow: none !important; overflow: visible; } .extile .shopbp__mark { right: 4px; bottom: 6px; border-radius: 5px; }
+.btn--primary .shards, .btn--primary .shards *, .btn--gold .shards, .btn--gold .shards * { color: inherit !important; fill: currentColor; }
+.paperdoll__light { background: radial-gradient(ellipse 50% 42% at 50% 46%, color-mix(in srgb, var(--rc) 26%, transparent), transparent); }
+.btn--primary .embercost, .btn--primary .embercost b, .btn--gold .embercost b { color: inherit !important; } .btn .embercost.is-short b { color: #8d0f24 !important; } .btn--ghost .embercost.is-short b { color: #ff8ea2 !important; }
+.sgart .gearpic { filter: brightness(1.35) drop-shadow(0 0 5px rgba(166, 107, 255, 0.75)); }
+.art__worn { left: 50%; right: auto; bottom: 3px; padding: 0 6px; border-radius: 6px; transform: translateX(-50%); font-size: 0.68rem; line-height: 1.35; }
+.slotworn__go { margin-left: auto; }

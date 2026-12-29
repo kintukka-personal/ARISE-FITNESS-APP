@@ -137,12 +137,15 @@ function Typed({ lines, fast, onDone, skipRef }: { lines: string[]; fast: boolea
     skipRef.current = () => { clearInterval(t); setChars(0); setAt((a) => a + 1); };
     return () => { clearInterval(t); sfx.stopTicker(); };
   }, [at]);
+  // Every line holds its place from the first letter, so the window never grows as it speaks.
   return (
     <>
-      {lines.map((l, i) =>
-        i < at ? <p key={i} class="syswin__line" dangerouslySetInnerHTML={{ __html: l }} />
-          : i === at ? <p key={i} class="syswin__line is-typing">{plain[i].slice(0, chars)}<span class="caret" /></p>
-            : null)}
+      {lines.map((l, i) => (
+        <p key={i} class={`syswin__line ${i === at ? 'is-typing' : i > at ? 'is-unsaid' : ''}`}>
+          <span class="syswin__whole" dangerouslySetInnerHTML={{ __html: l }} />
+          {i === at && <span class="syswin__typed" aria-hidden="true">{plain[i].slice(0, chars)}<span class="caret" /></span>}
+        </p>
+      ))}
     </>
   );
 }
@@ -254,10 +257,10 @@ function SysWindow({ w }: { w: Queued }) {
         {w.typed === false
           ? (w.lines ?? []).map((l, i) => <p key={i} class="syswin__line" dangerouslySetInnerHTML={{ __html: l }} />)
           : <Typed lines={w.lines ?? []} fast={fast} onDone={() => setTypedDone(true)} skipRef={skip} />}
-        {typedDone && w.body?.(close)}
+        {w.body && <div key={String(typedDone)} class={`syswin__more ${typedDone ? '' : 'is-unsaid'}`} inert={!typedDone}>{w.body(close)}</div>}
       </div>
-      {typedDone && (w.hold || actions.length > 0) && (
-        <footer class="syswin__foot">
+      {(w.hold || actions.length > 0) && (
+        <footer class={`syswin__foot ${typedDone ? '' : 'is-unsaid'}`} inert={!typedDone}>
           {w.hold
             ? <HoldButton hold={w.hold} onFire={() => close(w.hold!.value ?? true)} />
             : actions.map((a) => (

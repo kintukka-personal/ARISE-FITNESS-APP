@@ -412,9 +412,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .art[data-rarity='A'] { --rc: var(--rank-A); background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--rc) 34%, transparent), transparent 64%), linear-gradient(160deg, #241a08, #0b0904); }
 .art[data-rarity='A']::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 240, 200, 0.28) 50%, transparent 65%); }
 .art[data-rarity='S'] { --rc: var(--rank-S); color: #fff; background: radial-gradient(circle at 50% 55%, rgba(255, 120, 150, 0.45), transparent 66%), linear-gradient(160deg, #2a0814, #0b0408); box-shadow: inset 0 0 0 1px #ffd0dc; }
-.art__rays { position: absolute; inset: -40%; display: none; background: repeating-conic-gradient(from 0deg, rgba(255, 200, 215, 0.2) 0 8deg, transparent 8deg 22deg); }
-.art[data-rarity='S'] .art__rays { display: block; }
-.art__glyph { position: relative; width: 56%; height: 56%; opacity: 0.85; }
 /* A piece's score on its art, as the item bag's foot sets it: white and bold, on a dark backing so it reads on any rarity. */
 .art__score { position: absolute; left: 9px; top: 3px; z-index: 2; padding: 1px 3px; border-radius: 2px; background: var(--lift); font-size: 0.75rem; font-weight: 800; line-height: 1.1; color: #fff; }
 .art__tag { position: absolute; right: 4px; top: 2px; font-size: 0.8rem; }

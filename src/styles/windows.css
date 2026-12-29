@@ -5,18 +5,7 @@
 /* A piece's picture: its rarity is its light, no box inside a box. */
 .art { border: 0 !important; border-radius: 14px; clip-path: none; }
 .art::before, .art::after { display: none; }
-.bagtile { position: relative; display: grid; justify-items: center; gap: 2px; padding: 0 0 6px; border: 0; background: none; }
-.bagtile__art { position: relative; display: block; width: 100%; } .bagtile__art .art { width: 100% !important; height: auto !important; aspect-ratio: 1; }
-.bagtile__n { font-size: 0.94rem; font-weight: 600; }
-.bagtile__mark { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; } .bagtile__mark.is-worn { width: 20px; height: 20px; border-radius: 10px; background: var(--accent, var(--sys-ink)); color: #041019; } .bagtile__mark.is-worn .ico { width: 13px; height: 13px; } .bagtile__mark.is-fresh { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
-.bagtile__up, .pslot__up { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; background: var(--gold); color: #231600; font-size: 0.6rem; }
-.bagtile__fav { position: absolute; top: 7px; right: 7px; width: 15px; height: 15px; color: var(--gold); }
-.bagtile__check { position: absolute; inset: 0 0 26px; display: grid; place-items: center; border-radius: 14px; } .bagtile__check .ico { width: 26px; height: 26px; opacity: 0; } .bagtile.is-picked .bagtile__check { background: rgba(4, 16, 25, 0.62); } .bagtile.is-picked .bagtile__check .ico, .bagtile.is-locked .bagtile__check .ico { opacity: 1; } .bagtile.is-locked { opacity: 0.45; }
-.bagtile.is-on .art { box-shadow: 0 0 0 2px #fff; }
-.baggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px 9px; }
-.baghead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; color: var(--ink-2); font-size: 0.94rem; } .baghead b { color: var(--ink); font-size: 1.32rem; font-weight: 700; } .baghead .is-new b { color: var(--gold); }
-.baghead__spread { display: flex; gap: 3px; flex-basis: 100%; height: 5px; } .baghead__spread i { border-radius: 3px; background: var(--rar, var(--rank-E)); }
-.baghead__spread [data-rarity='E'] { background: var(--rank-E); } .baghead__spread [data-rarity='D'] { background: var(--rank-D); } .baghead__spread [data-rarity='C'] { background: var(--rank-C); } .baghead__spread [data-rarity='B'] { background: var(--rank-B); } .baghead__spread [data-rarity='A'] { background: var(--rank-A); } .baghead__spread [data-rarity='S'] { background: var(--rank-S); }
+.pslot__up { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; background: var(--gold); color: #231600; font-size: 0.6rem; }
 .bagkinds { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; } .bagkinds::-webkit-scrollbar { display: none; }
 .bagkind { flex: 0 0 52px; display: grid; justify-items: center; align-content: center; gap: 1px; height: 54px; border: 0; border-radius: 14px; background: var(--lift); color: var(--ink-2); } .bagkind .ico { width: 21px; height: 21px; } .bagkind small { color: var(--ink-3); font-size: 0.75rem; } .bagkind.is-on { background: color-mix(in srgb, var(--win, var(--mana)) 30%, transparent); color: #fff; } .bagkind.is-on small { color: inherit; }
 .bagtools { display: flex; gap: 8px; } .bagtools > button { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--lift); font-size: 0.94rem; } .bagtools .ico { width: 15px; height: 15px; color: var(--ink-3); } .bagtools__sort { flex: 1; } .bagtools__what { display: flex; gap: 6px; } .bagtools__what small { color: var(--ink-3); font-size: inherit; } .bagtools__what b { font-weight: 600; } .bagtools__show { color: var(--mana); } .bagtools__chev { margin-left: auto; transform: rotate(90deg); } .bagtools__pick.is-on { background: color-mix(in srgb, var(--sysred) 30%, transparent); }
@@ -24,8 +13,6 @@
 /* Equipment. */
 .gearhead { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; padding: 0; border: 0; background: none; } .gearhead .label { color: var(--ink-2); font-size: 0.86rem; font-weight: 500; }
 .gearhead__score { display: grid; } .gearhead__score b { display: inline-flex; align-items: center; gap: 7px; font-size: 2rem; font-weight: 700; line-height: 1.05; } .gearhead__score .ico { width: 20px; height: 20px; color: var(--mana); }
-.gearhead__facts { display: flex; gap: 18px; text-align: right; } .gearhead__facts > span { display: grid; } .gearhead__facts b { font-size: 1.05rem; font-weight: 600; } .gearhead__facts .is-gold b { color: var(--gold); }
-.gearhead__bar { grid-column: 1 / -1; display: grid; grid-auto-flow: column; gap: 4px; height: 5px; } .gearhead__bar i { border-radius: 3px; background: var(--lift-2); } .gearhead__bar i.is-on { background: var(--rc, var(--rank-E)); }
 .pslot { display: grid; justify-items: center; gap: 1px; min-height: 80px; } .pslot__box { position: relative; display: block; width: 58px; height: 58px; } .pslot__box .art { width: 58px !important; height: 58px !important; } .pslot.is-hot .art { box-shadow: 0 0 0 2px #fff; }
 .pslot__ghost { display: grid; place-items: center; width: 58px; height: 58px; border: 1.5px dashed var(--lift-2); border-radius: 14px; color: var(--ink-3); } .pslot__ghost .ico { width: 24px; height: 24px; opacity: 0.6; }
 .pslot__n { font-size: 0.86rem; font-weight: 600; } .pslot__name { color: var(--ink-3); font-size: 0.8rem; }

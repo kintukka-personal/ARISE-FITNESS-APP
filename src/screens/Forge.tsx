@@ -358,7 +358,7 @@ function HeldRow({ it }: { it: Item }) {
 
 // ------------------------------------------------------------------ materials
 
-function Materials() {
+export function Materials() {
   const s = useSave();
   const [sel, setSel] = useState<string | null>(null);
   const all = forge.allMaterials();

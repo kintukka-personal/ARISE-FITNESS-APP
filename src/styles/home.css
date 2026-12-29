@@ -23,8 +23,7 @@
 .hubpage { gap: 14px; }
 .hstage { position: relative; display: block; width: 100%; height: clamp(250px, 40dvh, 380px); margin-top: -6px; overflow: hidden; border-radius: 24px; background: radial-gradient(ellipse 62% 48% at 50% 82%, color-mix(in srgb, var(--rc) 24%, transparent), transparent), linear-gradient(180deg, #0c1324, #080c17); }
 .hstage__beam, .armystage__beam { position: absolute; left: 50%; top: -10%; width: 78%; height: 105%; transform: translateX(-50%); background: linear-gradient(180deg, color-mix(in srgb, var(--rc, var(--arcane)) 26%, transparent), transparent 92%); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); }
-.hstage__fig { position: absolute; left: 50%; bottom: 52px; height: calc(100% - 66px); transform: translateX(-50%); }
-.hstage__fig .avatar { width: auto; height: 100%; } .hstage__fig .figure__grid, .hstage__fig .figure__scan { display: none; }
+.hstage__fig { position: absolute; left: 50%; bottom: 52px; height: calc(100% - 66px); transform: translateX(-50%); } .hstage__fig .figure__grid, .hstage__fig .figure__scan { display: none; }
 .hstage__who { position: absolute; left: 18px; top: 16px; display: grid; gap: 1px; text-align: left; }
 .hstage__who b { font-size: 1.32rem; font-weight: 700; line-height: 1.1; } .hstage__who small { color: var(--ink-2); font-size: 0.86rem; } .hstage__who .facts { display: grid; }
 .hstage__foot { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; padding: 30px 18px 16px; background: linear-gradient(transparent, rgba(8, 12, 23, 0.9) 70%); }

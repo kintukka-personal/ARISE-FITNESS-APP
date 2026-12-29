@@ -58,7 +58,7 @@ export function seed(raw, edit) {
 
 /**
  * One player: the pages it opens, the helpers that drive the one opened last, and what went wrong on any of
- * them (`errors` from the console, `dotted` for a line that joins facts with a middle dot). A `still`
+ * them (`errors` from the console, `dotted` for a line that joins facts with a middle dot, `resized` for a window that is not the one size). A `still`
  * driver's phones ask for reduced motion, as a player can: every screen stands where its animations end, at a third of
  * the time. `motion(true)` turns it back on for the part of a scene that is about something moving.
  */
@@ -66,6 +66,7 @@ export function driver({ browser, url, out, still = false }) {
   mkdirSync(out, { recursive: true });
   const errors = [];
   const dotted = [];
+  const resized = [];
   const contexts = [];
   /** @type {import('playwright').Page} */
   let page;
@@ -166,6 +167,9 @@ export function driver({ browser, url, out, still = false }) {
   async function snap(name, full = false, { now = false } = {}) {
     if (!now) await settle();
     const { said, w, h } = await page.evaluate(() => ({ said: document.body.innerText, w: document.documentElement.scrollWidth, h: Math.max(document.documentElement.scrollHeight, innerHeight) }));
+    // Every window stands at one size, whatever it shows; only a moment takes the whole screen.
+    const odd = await page.evaluate(() => [...document.querySelectorAll('.sheet:not(.is-stage) .sheet__panel')].map((e) => ({ name: e.closest('.sheet').getAttribute('aria-label'), h: Math.round(e.offsetHeight), want: innerWidth < 720 ? innerHeight - 18 : Math.min(innerHeight - 48, 860) })).filter((x) => Math.abs(x.h - x.want) > 1));
+    for (const x of odd) resized.push(`${name}: ${x.name} is ${x.h} high, not ${x.want}`);
     for (const line of said.split('\n')) if (line.includes('\u00b7')) dotted.push(`${name}: ${line.trim()}`);
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, ...(full ? { captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: h, scale: 1 } } : {}) });
     await writeFile(`${out}/${name}.png`, Buffer.from(data, 'base64'));
@@ -202,7 +206,7 @@ export function driver({ browser, url, out, still = false }) {
     let closed = false;
     for (let i = 0; i < 80; i++) {
       const what = await page.evaluate((patience) => new Promise((done) => {
-        const shown = (sel) => [...document.querySelectorAll(sel)].some((e) => e.checkVisibility() && e.getBoundingClientRect().width > 0);
+        const shown = (sel) => [...document.querySelectorAll(sel)].some((e) => e.checkVisibility({ visibilityProperty: true }) && e.getBoundingClientRect().width > 0);
         const t0 = performance.now();
         const look = () => {
           const app = [...document.querySelectorAll('.syswin--app')].some((e) => /A Shadow Lingers/i.test(e.textContent));
@@ -370,7 +374,7 @@ export function driver({ browser, url, out, still = false }) {
 
   return {
     phone, motion, hangUp, edit, stored, settle, sleep, visible, until, snap, mid, dropped, hold, drain, close, nav, scrollSheet, openBrief, chip, enterGate, TURN,
-    setPace, act, nextTurn, fightRoom, checkResults, autoToResults, revealLoot, errors, dotted, out,
+    setPace, act, nextTurn, fightRoom, checkResults, autoToResults, revealLoot, errors, dotted, resized, out,
     get page() { return page; },
   };
 }

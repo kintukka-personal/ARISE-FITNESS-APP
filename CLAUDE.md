@@ -236,6 +236,12 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
 - A moment that deserves the whole screen (an extraction, a piece forged) is a sheet opened with `stage`
   (`ui/overlays.tsx`, `styles/moments.css`). Keep them few. Toasts show one at a time, and no report takes itself off a
   screen before it is read.
+- The hunter's figure and every piece of gear are one set of art, baked from `scripts/art/sculpt.cpp` by
+  `python3 scripts/art/render.py` (name kinds to bake only those) into `src/assets/gear/`, and drawn by `ui/gearpic.tsx`
+  (`GearPic`, `HunterFigure`). Never edit the baked files; change the sculpt, bake and commit what it writes.
+- Every sheet but a moment (`stage`) stands at one height, whatever it shows (`styles/gear.css`), and a System window is laid
+  out whole before it types. Never let content size a window; the tour fails on one that does (`resized`).
+- The Item Bag (`screens/Bag.tsx`) lists only what is carried and not worn; what is worn is Equipment's.
 - The styles are loaded in order (`src/main.tsx`), the later sheets over the older. New rules go in the later ones.
 - Copy that quotes a number reads it from the engine's constants (see `screens/Guide.tsx`), so the
   text cannot drift from the rules.

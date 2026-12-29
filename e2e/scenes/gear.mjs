@@ -9,20 +9,24 @@ export async function run(ctx) {
   const page = await phone(fixture('veteran'));
 
   await nav('inventory');
-  // Equipment: the score in its hexagon, a square to each of the ten slots around the figure, the sets worn and the loadouts as rows.
+  // Equipment: the score over the hunter, a square to each of the ten slots around the figure, the sets worn and the loadouts as rows.
   await page.locator('[data-hub="equipment"]').click(); await settle();
   if ((await page.locator('.sheet.is-top .pslot').count()) !== 10) throw new Error('THE FIGURE DOES NOT HAVE TEN SLOTS');
   if (!(await page.locator('.sheet.is-top .gearhead__score b').count())) throw new Error('EQUIPMENT SHOWS NO SCORE');
-  if ((await page.locator('.sheet.is-top .gearhead__bar i').count()) !== 10) throw new Error('THE EQUIPMENT HEAD DOES NOT BAR EVERY SLOT');
+  // Every piece worn is on the figure, but the rings, which are too small to see, and all of it has loaded.
+  const drawn = await page.locator('.sheet.is-top .fig__l[data-layer]').evaluateAll((els) => els.filter((e) => e.complete && e.naturalWidth > 0).length);
+  const worn = await page.locator('.sheet.is-top .pslot.is-filled:not([aria-label^="Ring"])').count();
+  if (!drawn || drawn !== worn) throw new Error(`THE FIGURE WEARS ${drawn} OF ${worn} PIECES`);
   if ((await page.locator('.sheet.is-top .loadrow').count()) !== 3) throw new Error('EQUIPMENT DOES NOT SHOW THREE LOADOUTS');
   await snap('equipment');
   // The figure answers as the slots do: a part pointed at lights its slot, and a tap opens the slot.
   {
     const chest = page.locator('.sheet.is-top .paperdoll__fig .av[data-slot="chest"]').first();
-    await chest.hover();
+    const at = { x: 78, y: 12 };
+    await chest.hover({ position: at });
     await page.waitForSelector('.sheet.is-top .pslot.is-hot[aria-label^="Chest"]', { timeout: 3000 }).catch(() => { throw new Error('A PART OF THE FIGURE POINTED AT DOES NOT LIGHT ITS SLOT'); });
     await snap('equipment-hover');
-    await chest.click(); await settle();
+    await chest.click({ position: at }); await settle();
     if (!(await page.locator('.sheet.is-top .syshead__title', { hasText: 'Chest' }).count())) throw new Error('A PART OF THE FIGURE TAPPED DOES NOT OPEN ITS SLOT');
     await close();
   }
@@ -38,42 +42,34 @@ export async function run(ctx) {
   if (!(await page.locator('.sheet.is-top .slotworn').count())) throw new Error('A SLOT WINDOW SHOWS NOTHING WORN');
   await snap('equipment-slot');
   await close(); await close();
-  await page.locator('[data-hub="inventory"]').click(); await snap('inventory-grid');
+  // The bag: what is carried and not worn, by what it is for.
+  await page.locator('[data-hub="inventory"]').click(); await snap('bag-gear');
   if (!(await page.locator('.sheet.is-top .syshead__title', { hasText: 'Item Bag' }).count())) throw new Error('THE BAG IS NOT NAMED ITEM BAG');
-  if ((await page.locator('.sheet.is-top .bagkind').count()) !== 10) throw new Error('THE BAG DOES NOT HAVE A TAB TO EVERY KIND');
+  for (const t of ['Gear', 'Supplies', 'Materials', 'Sets']) if (!(await page.locator('.sheet.is-top .bagtab', { hasText: t }).count())) throw new Error(`THE BAG HAS NO ${t} TAB`);
+  if (await page.locator('.sheet.is-top .bagrow[aria-label*=", worn"]').count()) throw new Error('THE BAG LISTS WHAT IS WORN');
   // The kinds are a rail that scrolls under the thumb; the bag itself never does.
   if (await page.locator('.sheet.is-top .sheet__body').evaluate((el) => el.scrollWidth > el.clientWidth + 1)) throw new Error('THE BAG SCROLLS SIDEWAYS');
-  // A card tapped is held in the dock at the bag's foot; tapped again, its own card opens.
-  await page.locator('.bagtile').first().click(); await settle();
-  if (!(await page.locator('.sheet.is-top .bagpeek').isVisible())) throw new Error('A CARD TAPPED WAS NOT SHOWN IN THE DOCK');
-  await snap('bag-peek');
-  await page.locator('.sheet.is-top .bagtools__sort').click(); await settle();
-  if (!(await page.locator('.sheet.is-top .bagmenu').isVisible())) throw new Error('SORT AND SHOW DID NOT OPEN');
-  await snap('bag-menu');
-  await page.locator('.sheet.is-top .bagtools__sort').click(); await settle();
-  await page.locator('.bagtile').first().click(); await snap('item');
+  // A row opens the piece's card; Equip wears it there and then, and it leaves the bag for what it took the place of.
+  await page.locator('.bagrow__open').first().click(); await snap('item');
   await scrollSheet('foot'); await snap('item-2'); await close();
-  await page.locator('.bagtile[aria-label^="Warden"]').first().click(); await settle(); await page.locator('.sheet.is-top .bagpeek__more').click(); await settle();
-  await scrollSheet('foot'); await snap('item-set'); await close();
-  // Select: the rarity chips pick every piece that can go, and the bar counts what they would pay.
+  const before = await page.locator('.bagtab', { hasText: 'Gear' }).locator('small').innerText();
+  const first = await page.locator('.bagrow__open').first().getAttribute('aria-label');
+  await page.locator('.bagrow > .btn').first().click(); await settle();
+  if ((await page.locator('.bagtab', { hasText: 'Gear' }).locator('small').innerText()) !== before) throw new Error('EQUIPPING FROM THE BAG LOST A PIECE');
+  if ((await page.locator('.bagrow__open').first().getAttribute('aria-label')) === first) throw new Error('A PIECE EQUIPPED STAYED IN THE BAG');
+  // Recycle: the rarity cells pick every piece that can go, and the bar counts what they would give back, in materials.
   await page.locator('.bagtools__pick').click(); await settle();
-  // A rarity chip picked shows it, in its colour with a tick; tapped again, it unpicks its pieces.
-  const chip = page.locator('.qsel__cell[data-rarity]:not([disabled])').first();
-  await chip.click(); await settle();
-  if (!(await page.locator('.qsel__cell[data-rarity].is-on').count())) throw new Error('A PICKED RARITY CHIP DOES NOT SHOW IT');
-  const picked = await page.locator('.baggrid .bagtile.is-picked').count();
-  await snap('inventory-select');
-  await chip.click(); await settle();
-  if (await page.locator('.qsel__cell[data-rarity].is-on').count()) throw new Error('TAPPING A PICKED CHIP AGAIN DID NOT UNPICK IT');
-  if (picked && (await page.locator('.baggrid .bagtile.is-picked').count())) throw new Error('THE UNPICKED CHIP LEFT ITS PIECES PICKED');
-  // What the picked pieces would give back is counted in materials, not shards.
-  await chip.click(); await settle();
-  if (!(await page.locator('.bagbar .matchip').count())) throw new Error('THE SELECT BAR DOES NOT COUNT MATERIALS');
-  await snap('inventory-recycle');
-  await chip.click(); await settle();
+  const cell = page.locator('.qsel__cell:not([disabled])').first();
+  await cell.click(); await settle();
+  if (!(await page.locator('.bagrow.is-picked').count()) || !(await page.locator('.bagbar .matchip').count())) throw new Error('RECYCLE PICKS NOTHING, OR DOES NOT COUNT MATERIALS');
+  await snap('bag-recycle');
+  await cell.click(); await settle();
+  if (await page.locator('.bagrow.is-picked').count()) throw new Error('A CELL TAPPED AGAIN LEFT ITS PIECES PICKED');
   await page.locator('.bagtools__pick').click(); await settle();
-  if (await page.locator('.bagtile__dupe').count()) throw new Error('A FUSION MARK IS STILL ON THE BAG');
-  await page.locator('.bag__views .seg__btn', { hasText: 'Sets' }).click(); await snap('inventory-sets');
+  await page.locator('.bagtab', { hasText: 'Supplies' }).click(); await snap('bag-supplies');
+  if ((await page.locator('.bagrow.is-supply').count()) !== 7) throw new Error('THE SUPPLIES ARE NOT ALL LISTED');
+  await page.locator('.bagtab', { hasText: 'Materials' }).click(); await page.locator('.mattile').first().click(); await snap('bag-materials');
+  await page.locator('.bagtab', { hasText: 'Sets' }).click(); await snap('bag-sets');
   if (!(await page.locator('.sheet.is-top .codexrow').count())) throw new Error('THE SETS VIEW HAS NO ROWS');
   // A 4-piece's blessing is named on one line, never squeezed into a box a letter wide.
   if (await page.locator('.sheet.is-top .settiers__boon b').evaluateAll((els) => els.some((e) => e.getBoundingClientRect().height > 30))) throw new Error('A SET BLESSING NAME IS SQUEEZED');
