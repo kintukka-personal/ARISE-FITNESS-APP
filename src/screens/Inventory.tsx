@@ -33,7 +33,7 @@ import { Btn, Empty, Facts, useNow } from '@/ui/components';
 import { Field } from '@/ui/frame';
 import { Tip, tipAt, type TipAt } from '@/ui/tip';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Icon, Shard, Sigil, STAT_ICON, Sign } from '@/ui/icons';
+import { Glyph, Icon, Shard, Sigil, STAT_ICON, PowerMark } from '@/ui/icons';
 import { ask } from '@/ui/ask';
 import { confirm, openSheet, sys, toast } from '@/ui/overlays';
 import { openExchange } from './Exchange';
@@ -81,7 +81,7 @@ function HunterStage({ s }: { s: Save }) {
       <span class="hstage__fig" aria-hidden="true"><HunterFigure s={s} /></span>
       <span class="hstage__who"><b>{s.hunter.name}</b><small><Facts items={[cls?.name ?? 'Unclassified', rankOf(s).name]} /></small></span>
       <span class="hstage__foot">
-        <span class="hstage__score"><small>Equipment</small><b class="num"><Glyph name="power" />{score}</b></span>
+        <span class="hstage__score"><small>Equipment</small><b class="num"><PowerMark />{score}</b></span>
         {ups > 0 ? <span class="hstage__up">Better gear: {ups}</span> : <Glyph name="chevron" class="hubcard__go" />}
       </span>
     </button>
@@ -309,7 +309,7 @@ function StatsSheet() {
           return (
             <div key={k} class={`stattable__row ${why?.k === k ? 'is-open' : ''}`} role="row" tabIndex={0} aria-expanded={why?.k === k}
               onClick={(e) => tell(k, e.currentTarget as Element)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(k, e.currentTarget as Element); } }}>
-              <span class="stattable__name" role="cell"><Sign name={STAT_ICON[k]} /><b>{a.name}</b></span>
+              <span class="stattable__name" role="cell"><Icon name={STAT_ICON[k]} /><b>{a.name}</b></span>
               <span role="cell" class="num">{s.hunter.attrs[k]}</span>
               {add(cls)}{add(learned)}{add(kit)}
               <b role="cell" class="num stattable__total">{Math.round(total[k])}</b>

@@ -4264,8 +4264,10 @@ The owner's call, on the Shadows screen: icons that matter less, traits and orde
 creatures. Every painted icon was sorted by one question: is it a thing the hunter owns, fights, fields, uses or is paid?
 Then it is a picture. If it only says what something is or where a tab leads, it is `Sign`: the same shape, flat and white.
 
-- **Flat now:** role bonuses, families, habits, passives, statuses, stats and their nodes on the skill tree, Standing Orders,
+- **Flat now:** role bonuses, families, habits, passives, statuses, Standing Orders,
   HP, MP and Fatigue, a foe's next move, special drops, the bottom bar, every tab, window head and Guide topic.
+- **Stats stay painted**, on every screen and the skill tree: tried flat, and the owner missed the link between a
+  stat's colour and its Path's skills. Power's swords are red everywhere, by the same call.
 - **Still painted:** creatures, hunters, skills and actions, blessings, rooms on the plan, goods, materials, rewards, gear,
   Seals, medals and grades.
 - A status keeps its tag's red or green, since that says harm or help. 76 pictures left the sheets, 350 KB with them.

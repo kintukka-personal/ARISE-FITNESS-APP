@@ -45,7 +45,7 @@ out = [('Goods, materials and rewards', 'goods', 'Flat signs and simple bottles;
        ('Habits and statuses', None, 'Readable shapes, all in the one rose or the one grey.', 'Replaced, and flat: a label, told by its shape and coloured only as help or harm.', flat([k for k in S if k[:3] in ('hb-', 'st-')], lambda k: tricks.get(k[3:], k[3:]))),
        ('Rooms and what is in them', 'marks', 'Flat signs at 18 pixels.', 'Replaced, and drawn twice as large on the plan.', take(ROOMS + traps)),
        ('Families', None, 'Hairline drawings that blurred at 16 pixels.', 'Replaced by solid ones, flat.', flat([k for k in S if k.startswith('fam-')], lambda k: k[4:])),
-       ('Stats and vitals', 'marks', 'Flat, one colour.', 'Replaced. A stat or a vital beside its name or figure is flat; the painted one is a move’s that shares it.', take(list(STATS), STATS.get)),
+       ('Stats and vitals', 'marks', 'Flat, one colour.', 'Replaced. A stat is painted, in the colour its Path’s skills share; HP, MP and Fatigue are flat beside their bars.', take(list(STATS), STATS.get)),
        ('Gear slots', 'marks', 'Rough outlines.', 'Replaced. The gear itself keeps its sculpted pictures.', take(SLOTS)),
        ('Grades, Seals, medals and Feats', 'plates', 'A line-drawn plate; one wax disc with a small sign; three medals told apart by tint.', 'Replaced. Struck steel, pressed wax, milled metal.',
         table([(f'`{k}`', k.replace('-', ' '), ', '.join(shape(l[0]) for l in v), ', '.join(l[1] for l in v)) for k, v in MAN['built'].items()])),

@@ -33,7 +33,7 @@ describe('the painted icons', () => {
     expect(faceOf(`CHO-${CHOSEN.length + 1}-S`)).toBe(faceOf('CHO-1-S'));
   });
 
-  it('every seal, skill, blessing and material is painted, and every habit, status, family, passive and stat a flat sign', () => {
+  it('every seal, skill, blessing, material and stat is painted, and every habit, status, family and passive a flat sign', () => {
     for (const id of Object.keys(TRICKS)) expect(sign(`hb-${id}`), id).toBe(true);
     for (const id of [...Object.keys(STATUS), 'Covered']) expect(sign(`st-${id}`), id).toBe(true);
     for (const id of Object.keys(SEALS)) expect(painted(`seal-${id}`), id).toBe(true);
@@ -41,7 +41,7 @@ describe('the painted icons', () => {
     for (const n of NODES) if (n.kind === 'passive') expect(passiveGlyph(n.passive!), n.passive).not.toBe('star');
     for (const b of BOON_LIST) expect(painted(`bn-${b.id}`, 'gifts'), b.name).toBe(true);
     for (const f of new Set(ENEMIES.map((e) => e.family))) expect(sign(`fam-${f}`), f).toBe(true);
-    for (const [k, g] of Object.entries(STAT_ICON)) expect(sign(g), k).toBe(true);
+    for (const [k, g] of Object.entries(STAT_ICON)) expect(painted(g), k).toBe(true);
     for (const m of forge.allMaterials()) expect(painted(m.kind === 'part' ? m.id.replace('part-', '') : m.kind === 'alloy' ? `alloy-${m.rank}` : m.kind, 'goods'), m.name).toBe(true);
   });
 

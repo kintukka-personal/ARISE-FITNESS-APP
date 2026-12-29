@@ -35,8 +35,11 @@ export function Glyph({ name, size, class: cls }: { name: string; size?: number;
 /** The names whose picture is the thing itself, from the goods: `good:<name>` asks for any of them. */
 const GOODS: Record<string, string> = { potion: 'hp', blueprint: 'blueprint', survey: 'survey', flash: 'flash', cord: 'cord', fireflask: 'fireflask', ingot: 'alloy-D', bone: 'bone', core: 'core', trophy: 'trophy', ember: 'ember' };
 
+/** Power's mark, wherever power is a figure: two crossed swords, red on every screen (the owner's call). */
+export const PowerMark = () => <Glyph name="power" class="ico--power" />;
+
 /**
- * A label's sign: what something is (a trait, a family, a stat, a status, a passive), or where a tab or a window leads.
+ * A label's sign: what something is (a trait, a family, a status, a passive), or where a tab or a window leads.
  * Flat and white whatever shape it shares with a picture, so the pictures are what the eye goes to (the owner's call).
  */
 export function Sign({ name, size, class: cls }: { name: string; size?: number; class?: string }) {

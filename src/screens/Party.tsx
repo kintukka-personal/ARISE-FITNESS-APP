@@ -44,7 +44,7 @@ import { useSave } from '@/store';
 import { Btn, RankPlate, Section } from '@/ui/components';
 import { useDrag } from '@/ui/drag';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Sign } from '@/ui/icons';
+import { Glyph, Sign, PowerMark } from '@/ui/icons';
 import { InfoTag } from '@/ui/infotag';
 import { Keyed } from '@/ui/keyed';
 import { familyTip, KIN_TIER, KinHex, ROLE_TIER, roleTip, Steps } from '@/ui/kin';
@@ -169,7 +169,7 @@ function PowerSplit({ all }: { all: Member[] }) {
     <div class="pwin__power" role="group" aria-label={`Party power ${powerText(total)}: ${parts.map((p) => `${p.name} ${powerText(p.n)}`).join(', ')}`}>
       <span class="pwin__total">
         <small>Party power</small>
-        <b class="num"><Glyph name="power" />{powerText(total)}</b>
+        <b class="num"><PowerMark />{powerText(total)}</b>
       </span>
       <span class="pwin__split" aria-hidden="true">
         {parts.map((p, i) => <i key={p.k} class={`is-${p.k}`} style={`flex: ${p.n}; --i: ${i}`} />)}
@@ -372,7 +372,7 @@ function MemberRow({ x, i, d, read, s }: { x: Member; i: number; d: Dungeon; rea
             <span class="pmember__tag"><Glyph name={STYLE_GLYPH[style]} />{style}</span>
           </span>
         </span>
-        <span class="pmember__power" aria-hidden="true"><Glyph name="power" /><b class="num">{powerText(x.power)}</b></span>
+        <span class="pmember__power" aria-hidden="true"><PowerMark /><b class="num">{powerText(x.power)}</b></span>
         <Glyph name="chevron" class="pmember__go" />
         {stats.length > 0 && (
           <span class="pmember__stats" aria-hidden="true">

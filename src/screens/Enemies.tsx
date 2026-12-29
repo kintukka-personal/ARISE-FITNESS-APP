@@ -27,7 +27,7 @@ import { TRICKS, tricksOf, type TrickId } from '@/data/tricks';
 import { useSave } from '@/store';
 import { Section } from '@/ui/components';
 import { HabitMark } from '@/ui/effects';
-import { Glyph, Icon, Sign } from '@/ui/icons';
+import { Glyph, Icon, Sign, PowerMark } from '@/ui/icons';
 import { InfoTag } from '@/ui/infotag';
 import { openSheet } from '@/ui/overlays';
 import { Portrait, Unknown } from '@/ui/portraits';
@@ -192,7 +192,7 @@ function FoePower({ foes }: { foes: Foe[] }) {
     <div class="pwin__power" role="group" aria-label={`Enemy power ${total === null ? 'unknown' : powerText(total)}: ${parts.map((p) => `${p.name} ${p.n === null ? 'unknown' : powerText(p.n)}`).join(', ')}`}>
       <span class="pwin__total">
         <small>Enemy power</small>
-        <b class="num"><Glyph name="power" />{total === null ? '?' : powerText(total)}</b>
+        <b class="num"><PowerMark />{total === null ? '?' : powerText(total)}</b>
       </span>
       <span class="pwin__split" aria-hidden="true">
         {parts.map((p, i) => <i key={p.k} class={`is-${p.k} ${p.n === null ? 'is-unknown' : ''}`} style={`flex: ${p.n ?? Math.max(1, ...parts.map((q) => q.n ?? 0)) / 2}; --i: ${i}`} />)}
@@ -233,7 +233,7 @@ function FoeRow({ f, i, d, level, taken, weight }: { f: Foe; i: number; d: Dunge
           </span>
         )}
       </span>
-      <span class="pmember__power" aria-hidden="true"><Glyph name="power" /><b class="num">{f.power === null ? '?' : powerText(f.power)}</b></span>
+      <span class="pmember__power" aria-hidden="true"><PowerMark /><b class="num">{f.power === null ? '?' : powerText(f.power)}</b></span>
       {f.e && <Glyph name="chevron" class="pmember__go" />}
       {stats.length > 0 && (
         <span class="pmember__stats" aria-hidden="true">

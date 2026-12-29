@@ -5,7 +5,7 @@
 import { powerText } from './power';
 import type { ComponentChildren } from 'preact';
 import { sfx } from '@/audio/audio';
-import { Glyph } from './icons';
+import { Glyph, PowerMark } from './icons';
 
 export interface VFace { key: string; kind: string; face: ComponentChildren }
 export interface VGroup { key: string; label: string; faces: VFace[]; extra?: ComponentChildren }
@@ -17,7 +17,7 @@ export function VersusCard({ side, title, power, note, groups, said, open, tour 
     <button type="button" class={`vcard vcard--${side}`} data-tour={tour} aria-haspopup="dialog" aria-label={said} onClick={() => { sfx.tap(); open(); }}>
       <span class="vcard__head">
         <small>{title}</small>
-        <b class="vcard__power num"><Glyph name="power" />{power === null ? '?' : powerText(power)}</b>
+        <b class="vcard__power num"><PowerMark />{power === null ? '?' : powerText(power)}</b>
         {note}
       </span>
       <span class="vcard__faces">

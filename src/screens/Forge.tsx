@@ -19,7 +19,7 @@ import { useSave } from '@/store';
 import { Btn, Count, Empty, Facts, GearArt, Section, SetMark, Shards } from '@/ui/components';
 import { buzz, flash, reducedMotion } from '@/ui/feedback';
 import { CostGrid, MatArt, TrackMark, bundleText, track } from '@/ui/forge';
-import { Glyph, Icon, Shard, STAT_ICON, Sign } from '@/ui/icons';
+import { Glyph, Icon, Shard, STAT_ICON, Sign, PowerMark } from '@/ui/icons';
 import { openSheet, sys, toast } from '@/ui/overlays';
 import { powerText } from '@/ui/power';
 import * as system from '@/ui/system';
@@ -210,7 +210,7 @@ function Recipe({ defId }: { defId: string }) {
         <span class="label">Stats</span>
         <ul class="itemstats">
           {STATS.filter((k) => d.core[k]).map((k) => (
-            <li key={k}><Sign name={STAT_ICON[k]} /><span>{k} +{fmt((d.core[k] ?? 0) * qLo)}-{fmt((d.core[k] ?? 0) * gear.Q_HIGH)}</span></li>
+            <li key={k}><Icon name={STAT_ICON[k]} /><span>{k} +{fmt((d.core[k] ?? 0) * qLo)}-{fmt((d.core[k] ?? 0) * gear.Q_HIGH)}</span></li>
           ))}
         </ul>
         {(d.rolls ?? []).length > 0 && (
@@ -307,7 +307,7 @@ function OnAnvil({ id, close }: { id: string; close: () => void }) {
         {done && <>
           <small>{gear.RARITY[d.rank as Rank].name} {d.slot}</small>
           <h3>{d.name}</h3>
-          <p class="anvil__score"><Glyph name="power" /><b class="num">{powerText(gear.score(it))}</b>{!on && by !== 0 && <span class={by > 0 ? 'grant' : 'warn'}>{by > 0 ? '+' : '-'}{powerText(Math.abs(by))}</span>}</p>
+          <p class="anvil__score"><PowerMark /><b class="num">{powerText(gear.score(it))}</b>{!on && by !== 0 && <span class={by > 0 ? 'grant' : 'warn'}>{by > 0 ? '+' : '-'}{powerText(Math.abs(by))}</span>}</p>
           <div class="row anvil__acts">
             <Btn onClick={() => { close(); openItem(it.id); }}>See Card</Btn>
             {on ? <Btn kind="primary" class="grow" onClick={close}>Close</Btn>

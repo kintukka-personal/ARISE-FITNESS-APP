@@ -116,13 +116,11 @@
 
 /* Labels' signs (`Sign`, ui/icons.tsx): flat and white, whatever they name, so the pictures are what the eye goes to. */
 .ico.sign { color: #edf1fb; }
-.itemstats li .ico.sign, .gearstats__core .ico.sign { color: #edf1fb; }
 .famsign { display: inline-flex; flex: none; }
 /* A status keeps its tag's colour, help or harm; what is not chosen, reached or open is as dim as its words. */
 .stp .ico.sign, .tag__mark .ico.sign, .tip__status .ico.sign { color: inherit; }
 .nav__btn:not(.is-active) .ico.sign, .bagtab:not(.is-on) .ico.sign, .extab:not(.is-on) .ico.sign, .ordersband__one:not(.is-on) .ico.sign { color: var(--ink-2); }
 .st-node.is-shut .ico.sign { opacity: 0.4; }
-.statrow.is-best > .ico.sign { color: var(--gold); }
 .kinhex:not(.is-on) .ico.sign { color: var(--ink-3); }
 .fxhabit .ico.sign { width: 100%; height: 100%; margin: 0; }
 .kinhex .ico.sign { width: 17px; height: 17px; }
@@ -130,8 +128,8 @@
 .kinhex .fxhabit { --fx: 16px !important; }
 .nav__btn .ico.sign { width: 24px; height: 24px; }
 .bagtab .ico.sign, .extab .ico.sign { width: 22px; height: 22px; }
-.statrow .ico.sign, .stattable__name .ico.sign { width: 18px; height: 18px; }
 .vital__top .ico.sign { width: 15px; height: 15px; }
 .st-node__shape .ico.sign { width: 22px; height: 22px; }
-.st-pathhead__icon .ico.sign { width: 26px; height: 26px; }
 .sp-skill__ico .ico.sign { width: 20px; height: 20px; }
+/* Power's swords, one red on every screen, over whatever colour the figure's own place gives its icons. */
+.ico.ico--power.ico--power { color: #ff8398; }

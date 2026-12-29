@@ -32,7 +32,7 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Facts, RankPlate, Shards, useNow, Voice } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Icon, Sign } from '@/ui/icons';
+import { Glyph, Icon, Sign, PowerMark } from '@/ui/icons';
 import { openSheet, sys, toast, tour } from '@/ui/overlays';
 import * as feats from '@/core/feats';
 import * as par from '@/core/par';
@@ -337,7 +337,7 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
             </span>
           )}
         </span>
-        {!locked && <span class={`gaterow__might ${might === null ? 'is-unknown' : ''}`} aria-label={might === null ? 'Boss power unknown' : `Boss power ${powerText(might)}`}><Glyph name="power" /><b class="num">{might === null ? '?' : powerText(might)}</b></span>}
+        {!locked && <span class={`gaterow__might ${might === null ? 'is-unknown' : ''}`} aria-label={might === null ? 'Boss power unknown' : `Boss power ${powerText(might)}`}><PowerMark /><b class="num">{might === null ? '?' : powerText(might)}</b></span>}
       </button>
     </li>
   );

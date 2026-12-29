@@ -100,7 +100,7 @@ export function NodeIcon({ n }: { n: TreeNode }) {
   if (n.kind === 'skill') return <Icon name={SKILL_GLYPH[n.skill!] ?? 'bolt'} />;
   if (n.kind === 'passive') return <Sign name={`pv-${n.id.split(':')[1]}`} />;
   const key = n.attrs ? null : Object.keys(n.bonus ?? {})[0];
-  return <Sign name={key ? BONUS_GLYPH[key] ?? 'plus' : STAT_ICON[n.path]} />;
+  return <Icon name={key ? BONUS_GLYPH[key] ?? 'plus' : STAT_ICON[n.path]} />;
 }
 
 // ------------------------------------------------------------------ a node's state
@@ -305,7 +305,7 @@ export function Constellation({ s, path, onPath, fresh, mini }: { s: Save; path?
         <circle cx={CX} cy={CY} r="19" fill={`url(#stCore${id})`} class="st-sky__heart" />
         {mini ? null : pts > 0
           ? <><text x={CX} y={CY + 6} class="st-sky__pts num">{pts}</text><text x={CX} y={CY + 16} class="st-sky__cap">POINTS</text></>
-          : <foreignObject x={CX - 10} y={CY - 10} width="20" height="20"><span class="st-sky__glyph"><Sign name={cls ? STAT_ICON[cls.lead] : 'unknown'} /></span></foreignObject>}
+          : <foreignObject x={CX - 10} y={CY - 10} width="20" height="20"><span class="st-sky__glyph"><Icon name={cls ? STAT_ICON[cls.lead] : 'unknown'} /></span></foreignObject>}
       </g>
     </svg>
   );
@@ -581,7 +581,7 @@ function SkillsSheet() {
       <Loadout s={s} swap={swap} onSlot={slot} onCancel={() => setSwap(null)} />
 
       <div class="st-pathhead">
-        <span class="st-pathhead__icon"><Sign name={STAT_ICON[path]} /></span>
+        <span class="st-pathhead__icon"><Icon name={STAT_ICON[path]} /></span>
         <span class="st-pathhead__body"><b>[Path: {p.name}]</b><small>{p.desc}</small></span>
         <span class="st-pathhead__n"><small>Spent</small><b class="num">{tree.inPath(s, path)}</b></span>
       </div>

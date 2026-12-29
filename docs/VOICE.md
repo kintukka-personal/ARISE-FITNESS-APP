@@ -403,11 +403,13 @@ for advancement, orange for Gates. The text inside follows these:
   written. Pieces of one set read as one without a word.
 - **A label's icon is flat and white; a picture is painted** (the owner's call: traits and orders stood out as much as the
   creatures). What the hunter owns, fights, fields, uses or is paid is a picture. What only says what a thing is or where a
-  tab leads (a role, a family, a habit, a stat, a status, a passive, an order, a window's head) is `Sign`, in `ui/icons.tsx`.
-  A status keeps its tag's colour, harm or help, and a sign not chosen is as dim as its words.
+  tab leads (a role, a family, a habit, a status, a passive, an order, a window's head) is `Sign`, in `ui/icons.tsx`.
+  The five stats stay painted (the owner's call): each has the colour its Path's skills are drawn in, and the two read as
+  one. A status keeps its tag's colour, harm or help, and a sign not chosen is as dim as its words.
 - **Power is marked by two crossed swords** (`power` in `ui/icons.tsx`) wherever a party's or a creature's
   power is set as a figure without its word: the brief's facts and its party's head. Read aloud, it is
-  `Power 50.4k`. The mark takes its figure's colour, red beside a boss's.
+  `Power 50.4k`. The mark is red on every screen, whosever power it is, and the figure
+  keeps its own colour (the owner's call; `PowerMark`).
 - **Power and equipment score are shown large** (`ui/power.ts`; the owner's call: `666` against `2382` felt small, and
   growth should feel real): every power, the hunter's, a party's, a Shadow's, a squad's, an Association hunter's, a
   creature's and a boss's, and every equipment score, a piece's, a loadout's and the equipment's, is shown at

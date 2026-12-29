@@ -47,7 +47,7 @@ import * as store from '@/store';
 import { createStore, useSave } from '@/store';
 import { Btn, Facts as Spaced, RankPlate, useNow } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Icon, Sign } from '@/ui/icons';
+import { Glyph, Icon, Sign, PowerMark } from '@/ui/icons';
 import { HabitMark } from '@/ui/effects';
 import { Portrait, Unknown } from '@/ui/portraits';
 import { PartyRow, partyPower } from './Party';
@@ -421,8 +421,8 @@ function Facts({ d, level, taken }: { d: Dungeon; level: number; taken: SealId[]
   const foe = who ? powerOf(who.base) : null;
   return (
     <dl class="bfacts">
-      <div><dt>Party</dt><dd class="num" aria-label={`Power ${powerText(party)}`}><Glyph name="power" />{powerText(party)}</dd></div>
-      <div><dt>{trial ? 'Last Chosen' : 'Boss'}</dt><dd class="num is-foe" aria-label={foe === null ? 'Power unknown' : `Power ${powerText(foe)}`}><Glyph name="power" />{foe === null ? '?' : powerText(foe)}</dd></div>
+      <div><dt>Party</dt><dd class="num" aria-label={`Power ${powerText(party)}`}><PowerMark />{powerText(party)}</dd></div>
+      <div><dt>{trial ? 'Last Chosen' : 'Boss'}</dt><dd class="num is-foe" aria-label={foe === null ? 'Power unknown' : `Power ${powerText(foe)}`}><PowerMark />{foe === null ? '?' : powerText(foe)}</dd></div>
       <div>
         <dt>{trial ? 'Chosen' : 'Floors'}</dt>
         <dd class="num">{trial || map.tower ? raid.stepsOf(map) : Math.max(1, map.floors.length)}</dd>

@@ -22,7 +22,7 @@ import * as system from '@/ui/system';
 import { skillLine } from './Skills';
 import { SysAlert, SysFrame } from '@/ui/frame';
 import { Art } from '@/ui/art';
-import { Glyph, Icon, Sign } from '@/ui/icons';
+import { Glyph, Icon, Sign, PowerMark } from '@/ui/icons';
 import { moveGlyph } from '@/ui/moves';
 import { FamilyGlyph, Insignia, ShadowEmblem } from '@/ui/emblems';
 import { Portrait } from '@/ui/portraits';
@@ -118,7 +118,7 @@ function ArmyStage({ news }: { news: string[] }) {
         <span class="armystage__beam" aria-hidden="true" />
         <span class="armystage__head">
           <span class="armystage__title"><small>Squad</small><b class="num">{squad.length}/{n}</b></span>
-          <span class="armystage__power"><small>Power</small><b class="num"><Glyph name="power" />{powerText(shadows.squadPower(s))}</b></span>
+          <span class="armystage__power"><small>Power</small><b class="num"><PowerMark />{powerText(shadows.squadPower(s))}</b></span>
         </span>
         <span class="armystage__ghosts" aria-hidden="true">
           {reserve.slice(0, RESERVE_SHOWN).map((sh, i) => (

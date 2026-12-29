@@ -73,7 +73,7 @@ export function classTip(a: Ally): TipText {
   return {
     title: c.name,
     kind: 'Class',
-    mark: <span class="tip__mark"><Sign name={STAT_ICON[c.lead] ?? 'star'} /></span>,
+    mark: <span class="tip__mark"><Icon name={STAT_ICON[c.lead] ?? 'star'} /></span>,
     tone: 'system',
     lines: [c.desc, next ? `Leads with ${stat}. Rises to ${next.name} at ${next.rank}-Rank.` : `Leads with ${stat}. The highest class of its line.`],
   };

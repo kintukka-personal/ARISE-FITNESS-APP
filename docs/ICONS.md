@@ -485,7 +485,7 @@ Phosphor Icons). The goods, the plates, the wax, the medals and Ryn were made fo
 
 ## Stats and vitals
 
-**Before:** Flat, one colour. **Now:** Replaced. A stat or a vital beside its name or figure is flat; the painted one is a move’s that shares it.
+**Before:** Flat, one colour. **Now:** Replaced. A stat is painted, in the colour its Path’s skills share; HP, MP and Fatigue are flat beside their bars.
 
 | Icon | Stands for | Shape | Colour |
 | --- | --- | --- | --- |
