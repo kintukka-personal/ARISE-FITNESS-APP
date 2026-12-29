@@ -194,7 +194,7 @@ export interface OpenRaid {
   carried: { hp: number; status: Record<string, number> }[];
   won: number;
   felled: string[];
-  /** The fodder defeated (`data/horde.ts`), by id: counted wherever creatures defeated are, and paid for nowhere. */
+  /** The fodder defeated (`data/horde.ts`), by id: counted in the hunter's own record, and nowhere else: no Daily Quest, no Association job, no pay. */
   fodder?: string[];
   /** Those each ally helped defeat, by its id: `fodder` of them counted apart, since they pay a Shadow no XP. */
   kills: Record<string, { kills: number; bosses: number; fodder?: number }>;

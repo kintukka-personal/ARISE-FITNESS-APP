@@ -11,7 +11,7 @@ export const RED_FROM: Rank = 'B';
 
 export const RED_PAY = {
   /** Shards and XP, and the alloys and parts the fights and the clear leave, times what the Gate pays. */
-  shards: 1.5, xp: 1.5, materials: 1.5,
+  shards: 1.5, xp: 1.2, materials: 1.5,
   /** The odds of a blueprint, and of a piece found whole, times the Gate's. */
   blueprint: 1.5, whole: 2,
 } as const;

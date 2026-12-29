@@ -23,8 +23,8 @@ export const PAR: Record<Rank, Record<FightKind, number>> = {
   D: { fight: 4.0, elite: 7.1, boss: 10.1 },
   C: { fight: 2.7, elite: 6.3, boss: 9.8 },
   B: { fight: 3.7, elite: 5.7, boss: 7.6 },
-  A: { fight: 3.3, elite: 5.6, boss: 7.8 },
-  S: { fight: 3.4, elite: 5.2, boss: 6.9 },
+  A: { fight: 3.3, elite: 5.4, boss: 7.4 },
+  S: { fight: 3.4, elite: 5.0, boss: 6.5 },
 };
 
 /**

@@ -188,17 +188,22 @@ describe('a crowd in a fight', () => {
     }
   });
 
-  it('is counted as defeated, and paid for nowhere', () => {
+  it('is counted in the hunter’s record alone: no Daily Quest, no Association job, no pay', () => {
     const g = dungeonById('DNG-015')!;
     const s = keptUpHunter(34, 'C', 'paid');
     const run = raid.begin(s, g, now);
     expect(walk(s, g, now).won).toBe(true);
+    s.gates.cleared.push(PRACTICE_GATE.id);
+    const family = enemyById(run.felled[0])!.family;
+    s.contracts = { day: dayKey(now), grade: 'C', bonus: false, list: [{ kind: 'fell', need: 999, got: 0, done: false, family }, { kind: 'shadows', need: 999, got: 0, done: false }] };
+    const helped = run.squad.reduce((n, id) => n + (run.kills[id]?.kills ?? 0), 0);
     const weak = run.fodder!.length, usual = run.felled.length;
     expect(weak).toBeGreaterThan(10);
     const was = Object.values(s.stats.killsByFamily).reduce((a, b) => a + b, 0);
     const known = { ...s.familiarity };
     const res = raid.finish(s, g, run, 'cleared', now);
     expect(Object.values(s.stats.killsByFamily).reduce((a, b) => a + b, 0) - was).toBe(weak + usual);
+    expect(s.contracts.list.map((c) => c.got)).toEqual([run.felled.filter((id) => enemyById(id)!.family === family).length, helped]);
     for (const x of res.grew) expect(x.kills).toBeLessThanOrEqual(usual);
     if (run.weapon) expect((s.familiarity[run.weapon] ?? 0) - (known[run.weapon] ?? 0)).toBeLessThanOrEqual(usual);
     for (const l of res.lingering) expect(run.felled).toContain(l.enemyId);

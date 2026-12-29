@@ -48,10 +48,13 @@ const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.8, C: 0.76, B: 0.74, A: 0
 /** The Gate of Ryn's first job, a little kinder than the rest. */
 const FIRST_AIM = 0.92;
 /**
- * A Red Gate's (`core/red.ts`), by a hunter who keeps up at the grade's middle, over every Gate of the grade. Set so the
- * campaign's own hunter clears about seven in ten the day they reach the grade; at S they arrive far past this one.
+ * A Red Gate's (`core/red.ts`), over every Gate of the grade. The strengths were set by the campaign's own hunters, five
+ * of them, who clear about seven in ten the day they reach the grade. They arrive at each grade a different distance
+ * ahead of the hunters here, so each grade is held by the one whose rate moves most at its strength.
  */
-const RED_AIM: Partial<Record<Rank, number>> = { B: 0.78, A: 0.75, S: 0.4 };
+const RED_AIM: Partial<Record<Rank, { by: typeof typicalHunter; at: 0 | 1 | 2; rate: number }>> = {
+  B: { by: keptUpHunter, at: 1, rate: 0.83 }, A: { by: typicalHunter, at: 2, rate: 0.15 }, S: { by: keptUpHunter, at: 1, rate: 0.22 },
+};
 const HUNTERS = 16;
 const RUNS = 8;
 /** How far a clear rate may sit from its target, either way, before its tuning is moved: 5 points. */
@@ -138,15 +141,16 @@ for (const d of [...ALL_DUNGEONS, HOLLOW_THRONE]) {
 for (const g of RANKS.filter((r) => RANKS.indexOf(r) >= RANKS.indexOf(RED_FROM))) {
   const gates = ALL_DUNGEONS.filter((d) => d.rank === g);
   const each = Math.max(2, Math.round(48 / gates.length));
+  const aim = RED_AIM[g]!;
   const redRate = () => {
     let c = 0, n = 0;
     for (const d of gates) for (let h = 0; h < each; h++) {
-      const p = project(keptUpHunter(LEVELS[g][1], g, `red|${d.id}|${h}`), d, RUNS, Date.UTC(2026, 4, 1 + h * 11, 12), [], true);
+      const p = project(aim.by(LEVELS[g][aim.at], g, `red|${d.id}|${h}`), d, RUNS, Date.UTC(2026, 4, 1 + h * 11, 12), [], true);
       c += p.cleared; n += p.runs;
     }
     return c / n;
   };
-  const kept = tune(OLD_RED[g], (v) => { RED_TUNE[g] = v; }, redRate, RED_AIM[g]!, 1, 3);
+  const kept = tune(OLD_RED[g], (v) => { RED_TUNE[g] = v; }, redRate, aim.rate, 1, 3);
   console.log('RED', g, RED_TUNE[g], (redRate() * 100).toFixed(0) + '%', how(kept));
 }
 /** A block of the Spire, tried by hunters of the level it is built for, each in a different week. */
