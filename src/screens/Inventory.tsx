@@ -29,16 +29,18 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { weekBest } from '@/core/spire';
 import * as system from '@/ui/system';
-import { Btn, Empty, Facts, GearArt, useNow } from '@/ui/components';
+import { Btn, Empty, Facts, useNow } from '@/ui/components';
 import { Field } from '@/ui/frame';
 import { Tip, tipAt, type TipAt } from '@/ui/tip';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Shard, STAT_ICON, Sigil } from '@/ui/icons';
+import { Glyph, Icon, Shard, Sigil, STAT_ICON, PowerMark } from '@/ui/icons';
 import { ask } from '@/ui/ask';
 import { confirm, openSheet, sys, toast } from '@/ui/overlays';
 import { openExchange } from './Exchange';
 import { openForge } from './Forge';
-import { Avatar, openEquipment, openInventory } from './Gear';
+import { HunterFigure } from '@/ui/gearpic';
+import { openInventory, spare, suppliesHeld } from './Bag';
+import { openEquipment } from './Gear';
 import { Constellation, openSkills } from './Skills';
 import { openReclassification } from './Quests';
 import { RankClimb } from '@/ui/climb';
@@ -76,10 +78,10 @@ function HunterStage({ s }: { s: Save }) {
     <button type="button" class={`hstage ${ups ? 'is-call' : ''}`} data-hub="equipment" data-tour="hero" style={`--rc: var(--rank-${licensedRank(s)})`}
       aria-label={`Equipment: score ${score}${ups ? `, Auto Equip ${ups}` : ''}`} onClick={() => { sfx.tap(); openEquipment(); }}>
       <span class="hstage__beam" aria-hidden="true" />
-      <span class="hstage__fig" aria-hidden="true"><Avatar s={s} hot={null} /></span>
+      <span class="hstage__fig" aria-hidden="true"><HunterFigure s={s} /></span>
       <span class="hstage__who"><b>{s.hunter.name}</b><small><Facts items={[cls?.name ?? 'Unclassified', rankOf(s).name]} /></small></span>
       <span class="hstage__foot">
-        <span class="hstage__score"><small>Equipment</small><b class="num"><Glyph name="power" />{score}</b></span>
+        <span class="hstage__score"><small>Equipment</small><b class="num"><PowerMark />{score}</b></span>
         {ups > 0 ? <span class="hstage__up">Better gear: {ups}</span> : <Glyph name="chevron" class="hubcard__go" />}
       </span>
     </button>
@@ -94,8 +96,8 @@ function Doors({ s }: { s: Save }) {
   const rc = reclassification(s);
   const pts = s.hunter.points;
   const sp = skilltree.canSpend(s) ? skilltree.points(s) : 0;
-  const fresh = (s.newItems ?? []).length;
-  const best = s.items.slice().sort((a, b) => gear.score(b) - gear.score(a))[0];
+  const fresh = spare(s).filter((it) => gear.isNew(s, it.id)).length;
+  const waiting = spare(s).length;
   const ready = forge.FORGEABLE.filter((d) => forge.canForge(s, d)).length;
   const better = forge.betterForges(s).length;
   const door = (key: string, name: string, art: ComponentChildren, fact: ComponentChildren, open: () => void, call = false) => (
@@ -110,8 +112,8 @@ function Doors({ s }: { s: Save }) {
       {door('status', 'Status', <Sigil rank={rankOf(s).key === 'N' ? 'N' : licensedRank(s)} size={40} />, rc?.ready ? 'Rank ready' : pts ? <>Points: <span class="num">{pts}</span></> : <>Level <span class="num">{s.hunter.level}</span></>, openStatus, !!rc?.ready || pts > 0)}
       {door('skills', 'Skills', <span class="door__sky"><Constellation s={s} mini /></span>, sp ? <>Points: <span class="num">{sp}</span></> : cls?.name ?? 'Unclassified', openSkills, sp > 0)}
       {door('stats', 'Stats', <Radar values={total} />, <>{lead} <span class="num">{Math.round(total[lead])}</span></>, openStats)}
-      {door('inventory', 'Item Bag', best ? <GearArt item={best} size={46} plain /> : <Glyph name="bag" />, fresh ? <span class="door__new">New: {fresh}</span> : <>Items: <span class="num">{s.items.length}</span></>, openInventory)}
-      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Glyph name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
+      {door('inventory', 'Item Bag', <span class="door__bag"><Icon name="satchel" /></span>, fresh ? <span class="door__new">New: {fresh}</span> : waiting ? <>Spare gear: <span class="num">{waiting}</span></> : <>Supplies: <span class="num">{suppliesHeld(s)}</span></>, () => openInventory())}
+      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Icon name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
       {opens(s, 'exchange') && door('exchange', 'Exchange', <Shard size={34} />, <span class="num" aria-label={`New stock in ${hhmmss(msUntilMidnight())}`}>{hhmmss(msUntilMidnight())}</span>, openExchange)}
     </div>
   );
@@ -307,7 +309,7 @@ function StatsSheet() {
           return (
             <div key={k} class={`stattable__row ${why?.k === k ? 'is-open' : ''}`} role="row" tabIndex={0} aria-expanded={why?.k === k}
               onClick={(e) => tell(k, e.currentTarget as Element)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(k, e.currentTarget as Element); } }}>
-              <span class="stattable__name" role="cell"><Glyph name={STAT_ICON[k]} /><b>{a.name}</b></span>
+              <span class="stattable__name" role="cell"><Icon name={STAT_ICON[k]} /><b>{a.name}</b></span>
               <span role="cell" class="num">{s.hunter.attrs[k]}</span>
               {add(cls)}{add(learned)}{add(kit)}
               <b role="cell" class="num stattable__total">{Math.round(total[k])}</b>

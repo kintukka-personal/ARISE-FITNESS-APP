@@ -258,7 +258,7 @@ export async function claimPromotion(id: string, badge: Element | null) {
   if (lifted) lifted.style.visibility = 'hidden';
   let made: shadows.Promotion | null = null;
   const claim = () => { if (!made) made = store.update((x) => shadows.promote(x, id)) ?? null; };
-  const cut = promotion({ from, family: e.family, id: e.id, was, now: was + 1, onDark: claim });
+  const cut = promotion({ from, family: e.family, was, now: was + 1, onDark: claim });
   try {
     await cut.ready;
     claim();
@@ -332,7 +332,7 @@ export async function claimAll(badge: Element | null) {
     await checkAwards();
     return;
   }
-  const cut = promotion({ from: fromEl(badge), family: e.family, id: e.id, was: first.from, now: first.to, onDark: claim });
+  const cut = promotion({ from: fromEl(badge), family: e.family, was: first.from, now: first.to, onDark: claim });
   try {
     await cut.ready;
     claim();
@@ -378,12 +378,12 @@ export async function rewardChain(xp: XpResult | null, then?: Route): Promise<Ro
  * Walk into a Gate: past the fatigue warning first, as the brief gives it, then the run begins and the
  * arena opens on it. False if the hunter turned back, or drank a potion instead.
  */
-/** Walk into a Gate from its brief, with the Seals taken there. */
+/** Walk into a Gate from its brief, with the Seals taken there, red if it was set so. */
 /** Fatigue past which a hunter is asked before they walk in: below it, the bar on every screen says enough. */
 const TIRED = 50;
 
 /** Into a Gate. A hunter who is tired, or whom the System reads as unlikely to clear it (`rate`, the odds on the screen they came from), is told so once first. */
-export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate = 1): Promise<boolean> {
+export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate = 1, red = false): Promise<boolean> {
   const s = store.get();
   const f = vitals.read(s).fatigue;
   const tired = f > TIRED && !isPractice(d);
@@ -411,7 +411,7 @@ export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate 
     if (!want) return false;
   }
   closeAllSheets();
-  store.update((x) => raid.begin(x, d, Date.now(), seals));
+  store.update((x) => raid.begin(x, d, Date.now(), seals, red));
   sfx.gate();
   buzz([26, 40, 20, 40, 90]);
   arena.set(d.id);
@@ -510,17 +510,17 @@ export function bagFor(s: Save, d: Dungeon, drink?: () => void): BagItem[] {
     : shop.potionIdle(s, 'hp') ? 'HP full' : undefined;
   return [
     {
-      id: 'hp', name: health.name, glyph: 'potion', tone: 'potion--hp', count: hp, held: `${hp}/${shop.satchelMax(s)}`,
+      id: 'hp', name: health.name, glyph: 'good:hp', tone: 'potion--hp', count: hp, held: `${hp}/${shop.satchelMax(s)}`,
       effect: health.effect, off: hpOff,
       use: () => (run ? drink?.() : void drinkHeld('hp')),
     },
     {
-      id: 'mp', name: mana.name, glyph: 'potion', tone: 'potion--mp', count: mp, held: `${mp}`,
+      id: 'mp', name: mana.name, glyph: 'good:mp', tone: 'potion--mp', count: mp, held: `${mp}`,
       effect: mana.effect, off: mp <= 0 ? 'None held' : shop.potionIdle(s, 'mp') ? 'MP full' : undefined,
       use: () => void drinkHeld('mp'),
     },
     {
-      id: 'revive', name: shop.REVIVE.name, glyph: 'potion', tone: 'potion--revive', count: revives, held: `${revives}/${shop.REVIVE.max}`,
+      id: 'revive', name: shop.REVIVE.name, glyph: 'good:revive', tone: 'potion--revive', count: revives, held: `${revives}/${shop.REVIVE.max}`,
       effect: `Revive ally at ${shop.REVIVE.hp * 100}% HP`,
       off: revives <= 0 ? 'None held' : !run ? 'Drunk inside a Gate' : raid.reviveIdle(s, d, run) ?? undefined,
       use: () => void reviveNow(d),

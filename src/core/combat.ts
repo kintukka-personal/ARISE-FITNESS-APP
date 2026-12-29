@@ -13,6 +13,7 @@
  */
 import { ABILITIES, CLASS_PASSIVES, CLASS_SKILLS, PASSIVES } from '@/data/abilities';
 import { boonById, boonValue, GRUDGE_MAX } from '@/data/blessings';
+import { FODDER } from '@/data/horde';
 import { EDGE, TREE_PASSIVES, TREE_SKILLS } from '@/data/tree';
 import { ENGRAVE, ENGRAVE_PASSIVES, engravingById, engraveStyle, type EngravingId } from '@/data/engravings';
 import { at as byGrade, TRICK, TRICKS, type TrickId } from '@/data/tricks';
@@ -243,6 +244,10 @@ export interface UnitSpec {
   row?: Row;
   ranged?: boolean;
   reaching?: boolean;
+  /** Fodder (`data/horde.ts`): it acts once a round, whatever its grade's creatures do, and all of it together. */
+  fodder?: boolean;
+  /** A horde: it comes on right behind the hunter in the first round, before anyone else, whatever its Initiative. */
+  rushes?: boolean;
 }
 
 /** A foe's next action as shown: an ability and the unit it goes at first, or one of its behaviours. */
@@ -301,11 +306,13 @@ export class Unit {
   rush = false; grudge = 0; cuts = 0; gaze?: string; ironUsed = false;
   /** Where it stands this fight, and how its hits reach (`UnitSpec.row`). */
   row: Row; ranged: boolean; reaching: boolean;
+  /** Fodder, and a horde's (`UnitSpec.fodder`, `rushes`). */
+  fodder: boolean; rushes: boolean;
 
   constructor(sp: UnitSpec) {
     this.uid = sp.uid; this.name = sp.name; this.side = sp.side; this.base = sp.base;
     this.tag = sp.tag; this.ref = sp.ref;
-    this.row = sp.row ?? 'front'; this.ranged = !!sp.ranged; this.reaching = !!sp.reaching;
+    this.row = sp.row ?? 'front'; this.ranged = !!sp.ranged; this.reaching = !!sp.reaching; this.fodder = !!sp.fodder; this.rushes = !!sp.rushes;
     this.tricks = new Set(sp.tricks ?? []);
     this.boons = sp.boons && Object.keys(sp.boons).length ? sp.boons : NONE;
     this.grade = sp.grade ?? 'E'; this.charge = sp.charge;
@@ -363,6 +370,8 @@ export class Unit {
 
 export type Ev =
   | { t: 'round'; n: number }
+  /** The fodder acts, all of it together: `us`, those who are about to, in order. What each does follows as its own events. */
+  | { t: 'volley'; us: string[] }
   | { t: 'hit'; a: string; v: string; ab: string; dmg: number; crit: boolean; hp: number }
   | { t: 'miss'; a: string; v: string; ab: string }
   /** `s`: the status it granted the side; unset is Rallied, null none (a heal). `n`: the turns it lasts. */
@@ -517,12 +526,16 @@ function statusLands(src: Unit, t: Unit, st: string) {
   return Math.max(5, c);
 }
 
-/** The auto policy's pick. `ahead` counts the cooldown ticks that will pass before the action happens. */
-function choose(u: Unit, r: Rand, ahead = 0): Ability {
+/**
+ * The auto policy's pick. `ahead` counts the cooldown ticks that will pass before the action happens. With fodder on the
+ * field (`crowd`, the foes), a skill's weight is what it does to everyone it reaches.
+ */
+function choose(u: Unit, r: Rand, ahead = 0, crowd?: Unit[]): Ability {
   const ready = u.kit.map((n) => u.ab(n)).filter((a): a is Ability => !!a && (u.cd[a.name] ?? 0) <= ahead);
   if (!ready.length) return STRIKE;
   if (ready.length === 1) return ready[0];
-  const heavy = ready.reduce((a, b) => (b.mult > a.mult ? b : a));
+  const worth = (a: Ability) => (crowd ? a.mult * landsOn(a, reachable(u, a, crowd)) : a.mult);
+  const heavy = ready.reduce((a, b) => (worth(b) > worth(a) ? b : a));
   return r() < 0.6 ? heavy : ready[Math.floor(r() * ready.length)];
 }
 
@@ -536,6 +549,8 @@ function targets(a: Ability, foes: Unit[], r: Rand, first?: Unit, u?: Unit, kept
   if (first && kept && first.alive() && !live.includes(first)) live = [first, ...live];
   else if (first && !live.includes(first)) first = undefined;
   const n = REACH[a.profile] ?? 1;
+  // Fodder takes up less of what reaches several.
+  if (n > 1 && live.some((f) => f.fodder)) return among(n, live, r, first);
   // Reaching everyone still means the one aimed at is hit first.
   if (n >= live.length) return first && live.includes(first) ? [first, ...live.filter((x) => x !== first)] : live;
   const pool = live.slice();
@@ -543,6 +558,29 @@ function targets(a: Ability, foes: Unit[], r: Rand, first?: Unit, u?: Unit, kept
   if (first && pool.includes(first)) out.push(...pool.splice(pool.indexOf(first), 1));
   while (out.length < n && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
   return out;
+}
+
+/** What one takes of a reach of several. */
+const place = (f: Unit) => (f.fodder ? FODDER.place : 1);
+/** Who a reach of `n` lands on with fodder about: the first aimed at, then the rest as they are drawn, while there is place for any. */
+function among(n: number, live: Unit[], r: Rand, first?: Unit): Unit[] {
+  const pool = live.slice();
+  const out: Unit[] = [];
+  let left = n;
+  const take = (i: number) => { const f = pool.splice(i, 1)[0]; left -= place(f); out.push(f); };
+  if (first && pool.includes(first)) take(pool.indexOf(first));
+  while (pool.length) {
+    const fits = pool.filter((f) => place(f) <= left);
+    if (!fits.length) break;
+    take(pool.indexOf(fits.length === 1 || n >= 99 ? fits[0] : fits[Math.floor(r() * fits.length)]));
+  }
+  return out;
+}
+/** How many an ability would land on, among these. */
+function landsOn(a: Ability, live: Unit[]): number {
+  const n = reachOf(a.profile);
+  if (n <= 1 || !live.length) return n;
+  return live.length * Math.min(1, n / live.reduce((t, f) => t + place(f), 0));
 }
 
 /** A unit's heaviest ready ability, for a wind-up: its own most powerful hit. */
@@ -651,7 +689,12 @@ function aim(u: Unit, a: Ability, foes: Unit[], tactic: Tactic, hero?: Unit): Un
   // Whatever the orders, a foe winding up or channelling comes first: the one nearest to breaking.
   const winding = live.filter((f) => f.wind);
   if (winding.length) return winding.reduce((x, y) => (y.wind!.pips < x.wind!.pips ? y : x));
-  if (tactic === 'default') return undefined;
+  if (tactic === 'default') {
+    // A heavy blow at one foe is not spent on fodder while anything better stands in reach.
+    if (reachOf(a.profile) > 1 || a.mult <= STRIKE.mult || !live.some((f) => f.fodder)) return undefined;
+    const real = live.filter((f) => !f.fodder);
+    return real.length ? real.reduce((x, y) => (y.hp < x.hp ? y : x)) : undefined;
+  }
   if (tactic === 'finish') return live.reduce((x, y) => (y.hp < x.hp ? y : x));
   if (tactic === 'protect') {
     // Whatever is about to hit the hunter, then whatever last did, then whatever hits hardest.
@@ -790,10 +833,12 @@ function downed(u: Unit, t: Unit, foes: Unit[], log: Ev[], onKill: (killer: Unit
   onKill(u, t);
   // Warcry rallies the hunter's Shadows; Engulf mends them.
   if (engraved(u, 'orc')) for (const f of shadowsOf(u)) inflict(u, f, 'Rallied', ENGRAVE.warcry, log);
-  if (engraved(u, 'slime')) for (const f of shadowsOf(u)) mend(f, ENGRAVE.engulf, ENGRAVE_NAME('slime'), log);
+  // Fodder heals a share of what a foe does: ten of them are not ten feasts.
+  const full = t.fodder ? FODDER.mend : 1;
+  if (engraved(u, 'slime')) for (const f of shadowsOf(u)) mend(f, ENGRAVE.engulf * full, ENGRAVE_NAME('slime'), log);
   if (!u.boon('feast') && !u.boon('rush') && !u.boon('after') && !u.boon('gale') && !u.boon('contagion') && !u.boon('gaze')) return;
   const live = foes.filter((f) => f.alive() && f !== t);
-  mend(u, u.bv('feast'), 'feast', log);
+  mend(u, u.bv('feast') * full, 'feast', log);
   if (u.boon('rush')) u.rush = true;
   if (u.boon('after') && u.alive()) inflict(u, u, 'Veiled', u.bv('after'), log);
   if (u.boon('gale')) {
@@ -927,7 +972,7 @@ function act(u: Unit, foes: Unit[], friends: Unit[], r: Rand, log: Ev[], onKill:
     }
     return;
   }
-  const a = (o && ordered(u, o)) ?? intended(u) ?? choose(u, r);
+  const a = (o && ordered(u, o)) ?? intended(u) ?? choose(u, r, 0, u.side === 'p' && foes.some((f) => f.fodder && f.alive()) ? foes : undefined);
   if (a.cd) u.cd[a.name] = a.cd;
   if (a.profile === 'support') {
     // A heal, a status for the side, or, with neither, a rally.
@@ -1228,6 +1273,12 @@ function openSide(side: Unit[], log: Ev[]) {
   }
 }
 
+/** What each unit's place in the round is read from: its Initiative, and for fodder, the quickest of it still standing, so it acts together. */
+function tempo(foes: Unit[]): (u: Unit) => number {
+  const pack = foes.reduce((n, f) => (f.fodder && f.alive() ? Math.max(n, f.ini()) : n), -Infinity);
+  return (u) => (u.fodder ? pack : u.ini());
+}
+
 export interface FightResult { won: boolean; rounds: number; log: Ev[] }
 
 /** A foe's next action as the hunter's turn sees it: what it is, when it comes, and what it would do. */
@@ -1307,14 +1358,21 @@ export function* battle(
     round++;
     log.push({ t: 'round', n: round });
     // The hunter acts first in a fight's first round, whoever gives the orders; from the second, Initiative decides.
-    const first = (u: Unit) => (round === 1 && u.tag === 'hero' ? 1 : 0);
-    const order = [...party, ...foes].sort((a, b) => first(b) - first(a) || b.ini() - a.ini());
+    const first = (u: Unit) => (round > 1 ? 0 : u.tag === 'hero' ? 2 : u.rushes ? 1 : 0);
+    const at = tempo(foes);
+    const order = [...party, ...foes].sort((a, b) => first(b) - first(a) || at(b) - at(a));
+    let volleyed = false;
     for (let i = 0; i < order.length; i++) {
       const u = order[i];
       if (!u.alive()) continue;
       const enemy = u.side === 'p' ? foes : party;
       const own = u.side === 'p' ? party : foes;
-      const reps = u.side === 'e' ? actions : 1;
+      const reps = u.side === 'e' && !u.fodder ? actions : 1;
+      if (u.fodder && !volleyed) {
+        volleyed = true;
+        const us = foes.filter((f) => f.fodder && f.alive()).map((f) => f.uid);
+        if (us.length > 1) log.push({ t: 'volley', us });
+      }
       for (let k = 0; k < reps && any(enemy); k++) {
         // A stunned hunter has no turn to give, so nothing waits for one.
         const wait = u.uid === opts.hero && !u.status.Stunned;
@@ -1344,11 +1402,13 @@ function turnOf(u: Unit, foes: Unit[], own: Unit[], potions: number, after: Unit
   // The foes' next actions in the order they come: the rest of this round as it was drawn up, then the
   // next round's, by initiative as it stands now. Those ahead of the hunter in it come before their next turn.
   const now = after.filter((x) => x.side !== u.side && x.alive());
-  const next = [...own, ...live].filter((x) => x.alive()).sort((a, b) => b.ini() - a.ini());
+  const at = tempo(foes);
+  const next = [...own, ...live].filter((x) => x.alive()).sort((a, b) => at(b) - at(a));
   const mine = next.indexOf(u);
   const seq = [...now, ...next.filter((x) => x.side !== u.side && !now.includes(x))];
   const threats = seq.filter((f) => f.intent).map((f, k): Threat => {
     const { ab, at, kind, wind, pips, max } = f.intent!;
+    const times = f.fodder ? 1 : actions;
     const a = intended(f);
     const t = at ? own.find((p) => p.uid === at && p.alive()) : undefined;
     // The hunter's own Guard comes down as their turn starts, so a hit on them is reckoned unguarded, then guarded.
@@ -1357,7 +1417,7 @@ function turnOf(u: Unit, foes: Unit[], own: Unit[], potions: number, after: Unit
       uid: f.uid, ab, at, kind, wind, pips: wind ? f.wind?.pips ?? pips : undefined, max, order: k + 1,
       // Its actions before the hunter's next turn: this round's, if it has yet to act, and next round's, if it acts first
       // then (both, after a first round the hunter opened). A wind-up lands on the one its count reaches.
-      soon: (Number(now.includes(f)) + Number(next.indexOf(f) < mine)) * actions >= (wind ?? 1), times: actions, hit,
+      soon: (Number(now.includes(f)) + Number(next.indexOf(f) < mine)) * times >= (wind ?? 1), times, hit,
       // On an ally, what the hunter would take of it covering them.
       guarded: a && t ? reckon(f, u, a, true) : null,
     };

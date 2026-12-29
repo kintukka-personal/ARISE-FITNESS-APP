@@ -15,7 +15,7 @@ export async function run(ctx) {
   await page.locator('#quest-rift').scrollIntoViewIfNeeded(); await snap('quests-rift');
   await page.locator('#quest-rift').click(); await snap('quest-rift');
   if ((await page.locator('.sheet.is-top .modrow').count()) !== 2) throw new Error('THE RIFT DOES NOT SHOW TWO MODIFIERS');
-  if ((await page.locator('.sheet.is-top .modrow .sealart__sign').count()) !== 2) throw new Error('A MODIFIER\'S SEAL HAS NO SIGN');
+  if ((await page.locator('.sheet.is-top .modrow .sealart:not([data-art="seal-any"])').count()) !== 2) throw new Error('A MODIFIER\'S SEAL HAS NO SIGN');
   if (await page.locator('.sheet.is-top', { hasText: 'Days walked' }).count()) throw new Error('THE RIFT STILL SAYS DAYS WALKED');
   await page.locator('.sheet.is-top .btn', { hasText: 'Brief: Daily Rift' }).click(); await settle();
   await page.locator('.sheet.is-top .brmods').scrollIntoViewIfNeeded().catch(() => {});

@@ -47,6 +47,7 @@ async function play({ name, run }) {
     await run(ctx);
     if (ctx.errors.length) throw new Error('CONSOLE ERRORS:\n' + ctx.errors.join('\n'));
     if (ctx.dotted.length) throw new Error(`A SCREEN JOINS FACTS WITH A MIDDLE DOT:\n${[...new Set(ctx.dotted)].join('\n')}`);
+    if (ctx.resized.length) throw new Error(`A WINDOW CHANGED SIZE:\n${ctx.resized.join('\n')}`);
     console.log(`  ok    ${name.padEnd(12)} ${secs(from)}`);
   } catch (e) {
     failed.push(name);

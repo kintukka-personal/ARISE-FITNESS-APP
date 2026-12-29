@@ -10,7 +10,7 @@ export async function run(ctx) {
   await nav('inventory');
   await settle();
   // The hunter's page: their figure in what they wear at its head, opening Equipment; then a door to each part of them.
-  if (!(await page.locator('.hstage[data-hub="equipment"] .avatar').count())) throw new Error('THE HUNTER HAS NO FIGURE AT THE HEAD OF THE INVENTORY');
+  if (!(await page.locator('.hstage[data-hub="equipment"] .fig__l').first().count())) throw new Error('THE HUNTER HAS NO FIGURE AT THE HEAD OF THE INVENTORY');
   for (const k of ['status', 'skills', 'stats', 'inventory', 'forge', 'exchange']) if (!(await page.locator(`.door[data-hub="${k}"]`).isVisible())) throw new Error(`THE INVENTORY HAS NO DOOR TO ${k.toUpperCase()}`);
   await snap('inventory');
   await snap('inventory-full', true);

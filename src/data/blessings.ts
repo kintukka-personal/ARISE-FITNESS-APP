@@ -6,6 +6,7 @@
  * the screens quote them from here; the fight reads them in `core/combat.ts`.
  */
 import type { Stat } from '@/core/types';
+import { FODDER } from './horde';
 
 export type BoonKind = 'path' | 'duo' | 'capstone';
 
@@ -54,7 +55,7 @@ const RUIN = path('STR', [
   { id: 'shatter', name: 'Shatter', v: [0.3, 0.45, 0.6], text: (v) => `Damage +${pct(v)}% against a Broken or Stunned foe.` },
   { id: 'sunder', name: 'Sunder', v: [2, 3, 4], text: (v) => `Your skills inflict Staggered for ${turns(v)}.` },
   { id: 'sweep', name: 'Wide Swing', v: [0.4, 0.6, 0.8], text: (v) => `Strike also hits another foe for ${pct(v)}% of its damage.` },
-  { id: 'feast', name: 'Blood Feast', v: [0.08, 0.12, 0.16], text: (v) => `Defeating a foe restores ${pct(v)}% of your maximum HP.` },
+  { id: 'feast', name: 'Blood Feast', v: [0.08, 0.12, 0.16], text: (v) => `Defeating a foe restores ${pct(v)}% of your maximum HP, or ${pct(v * FODDER.mend)}% for a weak one.` },
   { id: 'rush', name: 'Bloodrush', v: [0.3, 0.45, 0.6], text: (v) => `Your next hit after defeating a foe deals +${pct(v)}%.` },
   { id: 'brutal', name: 'Brutal Guard', hands: true, v: [0.3, 0.45, 0.6], text: (v) => `While you Guard, a foe that hits you takes ${pct(v)}% of a Strike back.` },
 ]);

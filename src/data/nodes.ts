@@ -12,6 +12,9 @@ export const HIDDEN: ReadonlySet<NodeKind> = new Set<NodeKind>(['trap', 'treasur
 /** In a Gate's rooms, a rest is found too: it shows as an Event until the hunter steps into it. */
 export const HIDDEN_IN_ROOMS: ReadonlySet<NodeKind> = new Set<NodeKind>([...HIDDEN, 'rest']);
 
+/** A fight that is nothing but weak creatures (`data/horde.ts`), as the plan shows it. */
+export const HORDE_ROOM = { name: 'Horde', glyph: 'roomHorde', desc: 'A crowd of weak creatures. Skills that reach several clear it fast.' };
+
 export const NODE: Record<NodeKind, { name: string; glyph: string; desc: string }> = {
   fight: { name: 'Fight', glyph: 'roomFight', desc: 'Creatures of the Gate. Pays shards, sometimes gear.' },
   elite: { name: 'Gatekeeper', glyph: 'roomKeeper', desc: 'A stronger foe. In a Gate, the vault is behind it.' },

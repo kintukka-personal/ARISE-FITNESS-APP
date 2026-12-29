@@ -94,8 +94,17 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   toll doors paid (`run.tolls`). Pass it to `reach`, `sight`, `passages` and the clock's walks; never store
   what it decides. Landmarks, secrets, wings and toll doors are off the System's way, so they move no road;
   what they pay needs the campaign rerun.
-- New runs open on `labyrinth6`: the plans of `labyrinth5` with shorter roads at A (12 rooms) and S (18). Open runs keep
+- `labyrinth6` is the plans of `labyrinth5` with shorter roads at A (12 rooms) and S (18). New runs open on `labyrinth7`, those plans with hordes. Open runs keep
   the layout and the creatures they opened with.
+- Hordes (`data/horde.ts`, `core/horde.ts`): from `labyrinth7` a fight carries weak creatures besides its own
+  (`MapNode.fodder`), and a room may be nothing else (`MapNode.horde`, its `foes` empty). They act together, once a round
+  (the `volley` event), and take `FODDER.place` of a target from anything that reaches several. They count toward no quest
+  and leave nothing. A player reads `weak creature`, never fodder. The field lays out up to `FODDER.cap` (`linesOf` in
+  `ui/battle.tsx`). Change any number there and you must run mapstats, recalibrate, rerun parstats and the campaign.
+- Red Gates (`data/red.ts`, `core/red.ts`): from B-Rank a hunter may enter a Gate red, by the one switch on its brief. It
+  is written to the run (`run.red`), strengthens its creatures by `RED_TUNE` (calibration's) and pays `RED_PAY`. The Gate
+  past its clock is a Dungeon Break to the player; the code still calls that `clock.red`. Change what red pays and rerun
+  the campaign.
 - Toll doors' seals (`data/nodes.ts`, `TOLL`, `SEALS`): from `labyrinth5`, the plans of `labyrinth4` with each
   seal asking HP, MP, the Gate's alloy or, rarely and only on the one way into a cache, Shadow Essence (`sealed` in
   `core/map.ts`, its own seed apart from every other draw, `GateMap.seals`, read through `map.sealOf`). That cache is a
@@ -221,6 +230,15 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   never the Association's hunters (`combat.aim`). They are set on the Shadows screen
   (`raid.setTactic`). A step underway keeps the orders it opened with: orders set during one reach
   the run when its next step is chosen (`raid.choose`). No Shadow takes orders of its own.
+- What a Gate's creatures fight at besides their tuning is `core/weigh.ts`: the day's weight (`evenOf`, read from the Gate and
+  the day alone, on HP and Attack, unprinted since the odds hold it) and the answer to a party stronger or weaker than the
+  grade's (`answerOf`, on Attack alone, never HP, printed on the brief as `Attack +18%`). Both are fixed on the run as it walks
+  in (`run.even`, `run.answer`, read through `raid.weightOf`) and `raid.project` returns them. The answer takes back only part
+  of a lead: nothing a hunter gains may ever lower the odds, and `tests/weigh.test.ts` holds it. The usual figures it reads
+  (`GATE_USUAL`, `GRADE_USUAL`) are calibration's: change the party, the map, `ANSWER` or `EVEN` and you must recalibrate.
+  `app/warm.ts` weighs the board while the phone is idle, so a brief opens at once.
+- `node e2e/play.mjs <save> [gates] [hand|auto]` plays a save by the screen alone, camp and Gates, and fails on what a player
+  would call broken. Run it on saves from several ranks after a change that reaches many screens.
 - What opens when is `core/opens.ts` alone: `opens(s, key)` for whether, `opensAt(key)` for the words. A screen leaves out
   what is shut, the engine refuses it, and nothing a hunter has already used is ever taken back. Add a feature there first.
 - A defeat (`vitals.wipe`, `CARRIED`) leaves a share of HP and adds Fatigue; the first costs none. The hunter acts first in
@@ -236,6 +254,19 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
 - A moment that deserves the whole screen (an extraction, a piece forged) is a sheet opened with `stage`
   (`ui/overlays.tsx`, `styles/moments.css`). Keep them few. Toasts show one at a time, and no report takes itself off a
   screen before it is read.
+- The hunter's figure and every piece of gear are one set of art, baked from `scripts/art/sculpt.cpp` by
+  `python3 scripts/art/render.py` (name kinds to bake only those) into `src/assets/gear/`, and drawn by `ui/gearpic.tsx`
+  (`GearPic`, `HunterFigure`). Never edit the baked files; change the sculpt, bake and commit what it writes.
+- The icons (`docs/ICONS.md` lists all of them): `scripts/art/icons.json` says what each is drawn from, `scripts/art/icons.py
+  [sheet …]` bakes the painted sheets into `src/assets/icons/`, `scripts/art/glyphs.py` writes the plain signs
+  (`src/ui/glyphdata.ts`), and `scripts/art/inventory.py` rewrites the list. What the hunter owns, fights, fields, uses or is paid is
+  a picture, `Art` (`ui/art.tsx`) or `Icon`, and so is a stat, whose colour its Path's skills share; what only labels or
+  sorts (a trait, a role, a family, a status, a passive, an order, a tab, a window's head) is flat white, `Sign` (`ui/icons.tsx`), never a picture; a move's is `moveGlyph` (`ui/moves.ts`), read off its name. A new creature, skill,
+  passive, blessing, habit, status, Seal, family or material needs its own (`tests/portraits.test.ts`), and a new outline's author
+  goes in the Credits (`screens/Settings.tsx`).
+- Every sheet but a moment (`stage`) stands at one height, whatever it shows (`styles/gear.css`), and a System window is laid
+  out whole before it types. Never let content size a window; the tour fails on one that does (`resized`).
+- The Item Bag (`screens/Bag.tsx`) lists only what is carried and not worn; what is worn is Equipment's.
 - The styles are loaded in order (`src/main.tsx`), the later sheets over the older. New rules go in the later ones.
 - Copy that quotes a number reads it from the engine's constants (see `screens/Guide.tsx`), so the
   text cannot drift from the rules.

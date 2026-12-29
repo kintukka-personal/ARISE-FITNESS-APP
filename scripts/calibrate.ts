@@ -1,6 +1,6 @@
 /**
- * Calibrate every gate for two hunters in the middle of its grade, one typical and
- * one who keeps up (`GATE_AIM`), so neither is bored nor walled; then every block of
+ * Measure each grade's typical party and each gate's usual day (`core/weigh.ts`); then calibrate
+ * every gate for a typical hunter in the middle of its grade (`GATE_AIM`); then every block of
  * the Spire up to its top floor so a typical hunter of the level of the block's middle
  * floor clears it about 75% of the time; then Ascension and the Trials; and write
  * src/data/gatetune.ts.
@@ -18,13 +18,15 @@ import { rankFor } from '@/core/progression';
 import { project } from '@/core/raid';
 import { blockFrom, blockOf, builtFor, seasonOf, spireBlock } from '@/core/spire';
 import { dayKey } from '@/core/util';
-import { ASCENSION_TUNE, BLOCK_TUNE, GATE_TUNE, SPIRE_TUNE, TRIAL_TUNE } from '@/data/gatetune';
+import { measureGrade, strengthOf } from '@/core/weigh';
+import { ASCENSION_TUNE, BLOCK_TUNE, GATE_TUNE, GATE_USUAL, GRADE_USUAL, RED_TUNE, SPIRE_TUNE, TRIAL_TUNE } from '@/data/gatetune';
 import { trialDungeon } from '@/core/trial';
 import { setAllBySystem } from '@/core/marks';
 import { ASSOC } from '@/data/association';
 import { ASCENSION_FROM, ASCENSION_TARGET, ASCENSION_RULED } from '@/data/ascension';
 import { RANKS } from '@/core/types';
 import { BLOCK, SPIRE_TOP } from '@/data/spire';
+import { RED_FROM } from '@/data/red';
 import type { Dungeon, Rank } from '@/core/types';
 import { keptUpHunter, LEVELS, newHunter, typicalHunter } from './hunters';
 import { describeTune, parseTune, TUNE_FILE } from './tune';
@@ -37,20 +39,24 @@ const TARGET = 0.75;
 /** The Throne's: a typical hunter at `THRONE_LEVEL`, even. */
 const THRONE = { level: 92, target: 0.5 };
 /**
- * What a gate is tuned to, by grade. E is kind, and only the typical hunter counts there, since nobody has kept up yet.
- * From D, the mean of the typical hunter's rate and the kept-up one's, aimed at about 62% and 92%. At A and S the kept-up
- * hunter outruns the typical one so far that no tuning gives both, so the aim there is the typical hunter's 60%: from S,
- * Ascension is what presses the other.
+ * What a gate is tuned to, by grade: the clear rate of a typical hunter at its middle, a hunter fresh from the Practice Gate
+ * at E (`newHunter`), whose first Gates are the ones that must be fair. A hunter who keeps up is met by what the Gate answers
+ * them with (`core/weigh.ts`), so the tuning looks at the typical one alone; D and C sit a little higher, since a hunter new
+ * to them has furthest to grow.
  */
-const GATE_AIM: Record<Rank, { both: boolean; target: number }> = {
-  // E-Rank for a hunter fresh from the Practice Gate (`newHunter`): their first Gates are the ones that must be fair.
-  E: { both: false, target: 0.85 }, D: { both: true, target: 0.77 }, C: { both: true, target: 0.8 },
-  B: { both: true, target: 0.8 }, A: { both: true, target: 0.8 }, S: { both: true, target: 0.8 },
-};
+const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.8, C: 0.76, B: 0.74, A: 0.73, S: 0.69 };
 /** The Gate of Ryn's first job, a little kinder than the rest. */
 const FIRST_AIM = 0.92;
-const HUNTERS = 12;
-const RUNS = 10;
+/**
+ * A Red Gate's (`core/red.ts`), over every Gate of the grade. The strengths were set by the campaign's own hunters, five
+ * of them, who clear about seven in ten the day they reach the grade. They arrive at each grade a different distance
+ * ahead of the hunters here, so each grade is held by the one whose rate moves most at its strength.
+ */
+const RED_AIM: Partial<Record<Rank, { by: typeof typicalHunter; at: 0 | 1 | 2; rate: number }>> = {
+  B: { by: keptUpHunter, at: 1, rate: 0.83 }, A: { by: typicalHunter, at: 2, rate: 0.15 }, S: { by: keptUpHunter, at: 1, rate: 0.22 },
+};
+const HUNTERS = 16;
+const RUNS = 8;
 /** How far a clear rate may sit from its target, either way, before its tuning is moved: 5 points. */
 const HOLD = 0.05;
 /** `--all` tunes every number afresh, holding none. */
@@ -62,6 +68,7 @@ const OLD_GATE = { ...GATE_TUNE };
 const OLD_BLOCK = { ...BLOCK_TUNE };
 const OLD_SPIRE = [...SPIRE_TUNE];
 const OLD_ASCENSION = [...ASCENSION_TUNE];
+const OLD_RED = { ...RED_TUNE };
 const OLD_TRIAL = [...TRIAL_TUNE];
 
 /**
@@ -107,14 +114,44 @@ function firstRate(d: Dungeon) {
   return c / n;
 }
 
+/**
+ * What a grade's typical party is, and what each Gate's usual day asks of the hunters who weigh its days, which everything
+ * after is fought with. Neither reads a tuning, so they are measured afresh every run and only change with the game.
+ */
+const USUAL_DAYS = 32;
+for (const g of RANKS) GRADE_USUAL[g] = measureGrade(g, Array.from({ length: 40 }, (_, h) => typicalHunter(LEVELS[g][1], g, `usual|${g}|${h * 37}`)));
+for (const d of [...ALL_DUNGEONS, HOLLOW_THRONE]) {
+  delete GATE_USUAL[d.id];
+  let at = 0;
+  // From the Gate's own tuning, then from the mean so far: a day is weighed from the usual, so the usual is found the same way.
+  for (let i = 0; i < USUAL_DAYS; i++) at += (Math.log(strengthOf(d, dayKey(Date.UTC(2026, 0, 3 + i * 7, 12)), i ? Math.exp(at / i) : GATE_TUNE[d.id] ?? 1)));
+  GATE_USUAL[d.id] = Math.round(Math.exp(at / USUAL_DAYS) * 100) / 100;
+}
+
 const out: Record<string, number> = {};
 for (const d of [...ALL_DUNGEONS, HOLLOW_THRONE]) {
   const throne = d === HOLLOW_THRONE;
   const level = throne ? THRONE.level : LEVELS[d.rank as Rank][1];
-  const aim = throne ? { both: false, target: THRONE.target } : d.id === ASSOC.first.gate ? { both: false, target: FIRST_AIM } : GATE_AIM[d.rank as Rank];
-  const kept = tune(OLD_GATE[d.id], (v) => { GATE_TUNE[d.id] = v; }, () => (d.rank === 'E' ? firstRate(d) : aim.both ? (rate(d, level) + rate(d, level, true)) / 2 : rate(d, level)), aim.target, 0.2, 5);
+  const aim = throne ? THRONE.target : d.id === ASSOC.first.gate ? FIRST_AIM : GATE_AIM[d.rank as Rank];
+  const kept = tune(OLD_GATE[d.id], (v) => { GATE_TUNE[d.id] = v; }, () => (d.rank === 'E' ? firstRate(d) : rate(d, level)), aim, 0.2, 5);
   out[d.id] = GATE_TUNE[d.id];
   console.log(d.id, d.rank, out[d.id], `typical ${(rate(d, level) * 100).toFixed(0)}%, kept up ${(rate(d, level, true) * 100).toFixed(0)}%${d.rank === 'E' ? `, new ${(firstRate(d) * 100).toFixed(0)}%` : ''}`, how(kept), d.name);
+}
+// Red Gates: one strength to a grade, on top of each Gate's own.
+for (const g of RANKS.filter((r) => RANKS.indexOf(r) >= RANKS.indexOf(RED_FROM))) {
+  const gates = ALL_DUNGEONS.filter((d) => d.rank === g);
+  const each = Math.max(2, Math.round(48 / gates.length));
+  const aim = RED_AIM[g]!;
+  const redRate = () => {
+    let c = 0, n = 0;
+    for (const d of gates) for (let h = 0; h < each; h++) {
+      const p = project(aim.by(LEVELS[g][aim.at], g, `red|${d.id}|${h}`), d, RUNS, Date.UTC(2026, 4, 1 + h * 11, 12), [], true);
+      c += p.cleared; n += p.runs;
+    }
+    return c / n;
+  };
+  const kept = tune(OLD_RED[g], (v) => { RED_TUNE[g] = v; }, redRate, aim.rate, 1, 3);
+  console.log('RED', g, RED_TUNE[g], (redRate() * 100).toFixed(0) + '%', how(kept));
 }
 /** A block of the Spire, tried by hunters of the level it is built for, each in a different week. */
 function spireRate(b: number, level: number, shape?: Dungeon) {
@@ -199,14 +236,19 @@ for (let L = 0; L < ASCENSION_RULED; L++) {
   console.log('TRIAL proving', L, TRIAL_TUNE[L], (trialRate(L) * 100).toFixed(0) + '%', how(kept));
 }
 
-const body = Object.entries(out).map(([k, v]) => `  '${k}': ${v},`).join('\n');
+const rows = (o: Record<string, unknown>) => Object.entries(o).map(([k, v]) => `  '${k}': ${JSON.stringify(v)},`).join('\n');
 writeFileSync(TUNE_FILE,
-  `// Per-gate difficulty multipliers on enemy health and attack, written by \`npm run calibrate\`.\n// Each is set between a typical hunter in the middle of the gate's grade and one who keeps up (GATE_AIM in scripts/calibrate.ts).\nexport const GATE_TUNE: Record<string, number> = {\n${body}\n};\n`
+  `// Per-gate difficulty multipliers on enemy health and attack, written by \`npm run calibrate\`.\n// Each is set by a typical hunter in the middle of the gate's grade (GATE_AIM in scripts/calibrate.ts).\nexport const GATE_TUNE: Record<string, number> = {\n${rows(out)}\n};\n`
+  + `// What a Gate's usual day asks of the hunters who weigh its days, and each grade's typical party (\`core/weigh.ts\`).\n`
+  + `export const GATE_USUAL: Record<string, number> = {\n${rows(GATE_USUAL)}\n};\n`
+  + `export const GRADE_USUAL: Record<string, { hp: number; atk: number; sent: number; sentHp: number; sentAtk: number }> = {\n${rows(GRADE_USUAL)}\n};\n`
   + `// The Spire, written by the same run. A block takes the shape of one gate a week: BLOCK_TUNE sets each gate's\n// creatures so a block of them at the middle of their grade is cleared about as often, and SPIRE_TUNE then\n// sets block b so a hunter of the level of its middle floor does.\n`
   + `export const BLOCK_TUNE: Record<string, number> = {\n${Object.entries(BLOCK_TUNE).map(([k, v]) => `  '${k}': ${v},`).join('\n')}\n};\n`
   + `export const SPIRE_TUNE: number[] = [${SPIRE_TUNE.join(', ')}];\n`
   + `// Ascension: how much stronger every foe is at each level from 1 up, so a hunter who keeps up clears its target, each above the last.\n`
   + `export const ASCENSION_TUNE: number[] = [${ASCENSION_TUNE.join(', ')}];\n`
+  + `// Red Gates: how much stronger every foe is, by grade, so a hunter who keeps up clears them at \`RED_AIM\` (scripts/calibrate.ts).\n`
+  + `export const RED_TUNE: Record<string, number> = {\n${rows(RED_TUNE)}\n};\n`
   + `// The Trial at each level from 0 up: tuned so a hunter who keeps up wins it about half the time.\n`
   + `export const TRIAL_TUNE: number[] = [${TRIAL_TUNE.join(', ')}];\n`);
 

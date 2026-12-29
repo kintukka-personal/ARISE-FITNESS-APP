@@ -32,7 +32,7 @@ import * as association from '@/core/association';
 import { SysAlert } from '@/ui/frame';
 import { Portrait } from '@/ui/portraits';
 import { buzz, flash, reducedMotion } from '@/ui/feedback';
-import { Glyph, Shard } from '@/ui/icons';
+import { Glyph, Icon, Shard, THROW_GLYPH } from '@/ui/icons';
 import { drinkFlow, openStatus } from './Inventory';
 import { openEquipment, openItem } from './Gear';
 import { openSkills } from './Skills';
@@ -146,7 +146,7 @@ function NextStep({ s }: { s: Save }) {
   if (!next) return null;
   return (
     <button type="button" class="nextstep" onClick={() => { sfx.tap(); next.go(); }}>
-      <Glyph name={next.g} /><span>{next.t}</span><b class="num">{next.n}</b><Glyph name="chevron" />
+      <Icon name={next.g} /><span>{next.t}</span><b class="num">{next.n}</b><Glyph name="chevron" />
     </button>
   );
 }
@@ -233,7 +233,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
       const up = f.rankTo > f.rankFrom;
       return (
         <div class="alerts">
-          <SysAlert delay={250} class={`famalert ${up ? 'is-up' : ''}`} icon={<Glyph name="Weapon" />}
+          <SysAlert delay={250} class={`famalert ${up ? 'is-up' : ''}`} icon={<Icon name="Weapon" />}
             aside={<span class="fampips" aria-label={`Familiarity ${f.rankTo} of ${forge.FAMILIARITY_MAX}`}>{Array.from({ length: forge.FAMILIARITY_MAX }, (_, i) => <i key={i} class={i < f.rankTo ? 'is-on' : ''} />)}</span>}
             sub={up ? undefined : <>Familiarity points <span class="grant num">+{f.to - f.from}</span></>}>
             <strong>[{gear.gearDef(f.defId)?.name}]</strong> {up ? <>Familiarity: {f.rankFrom} → <span class="grant">{f.rankTo}</span></> : <>Familiarity {f.rankTo}</>}
@@ -254,7 +254,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
         ) : (
           <>
           <header class="report__head rhead">
-            <span class="rhead__gate"><RankPlate rank={d.rank} size={22} /><span class="label">{d.name}</span></span>
+            <span class="rhead__gate"><RankPlate rank={d.rank} size={22} /><span class="label">{d.name}</span>{r.red && <span class="rhead__red">Red Gate</span>}</span>
             <h2>{title}</h2>
             <i class="rhead__rule" aria-hidden="true" />
             {r.outcome === 'defeated' && fell && <p class="rhead__fell">Defeated by <b>{fell}</b></p>}
@@ -333,8 +333,8 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
         )}
         {(r.learned || r.kit) && (
           <div class="alerts">
-            {r.learned && <SysAlert delay={120} icon={<Glyph name={skillGlyph(r.learned)} />} sub="Equipped.">You have learned <strong>[Skill: {r.learned}]</strong>.</SysAlert>}
-            {r.kit && Object.entries(r.kit).map(([id, n]) => <SysAlert key={id} delay={180} icon={<Glyph name="flash" />}>You have acquired <strong>[Item: {THROWABLES.find((k) => k.id === id)?.name ?? 'Potion'}]</strong> <span class="grant num">×{n}</span></SysAlert>)}
+            {r.learned && <SysAlert delay={120} icon={<Icon name={skillGlyph(r.learned)} />} sub="Equipped.">You have learned <strong>[Skill: {r.learned}]</strong>.</SysAlert>}
+            {r.kit && Object.entries(r.kit).map(([id, n]) => <SysAlert key={id} delay={180} icon={<Icon name={THROW_GLYPH[id] ?? 'flash'} />}>You have acquired <strong>[Item: {THROWABLES.find((k) => k.id === id)?.name ?? 'Potion'}]</strong> <span class="grant num">×{n}</span></SysAlert>)}
           </div>
         )}
         {/* What grew a little: said in one row, and opened by whoever wants it. A Familiarity rank reached stands on its own, above. */}
@@ -345,7 +345,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
             {(r.seals.length > 0 || r.drops > 0) && (
               <div class="alerts">
                 {r.seals.length > 0 && <SysAlert delay={150} icon={<Glyph name="lock" />}><strong>[Seals]</strong> {r.seals.map((id) => SEALS[id].name).join(', ')}{r.outcome === 'defeated' ? '. Carried out: nothing is paid.' : '. Their pay is in what the run left.'}</SysAlert>}
-                {r.drops > 0 && <SysAlert delay={200} icon={<Glyph name="bone" />}><strong>[Special drops]</strong> <span class="grant num">{r.drops}</span> {r.drops === 1 ? 'creature' : 'creatures'} defeated the way their condition asks.</SysAlert>}
+                {r.drops > 0 && <SysAlert delay={200} icon={<Icon name="bone" />}><strong>[Special drops]</strong> <span class="grant num">{r.drops}</span> {r.drops === 1 ? 'creature' : 'creatures'} defeated the way their condition asks.</SysAlert>}
               </div>
             )}
             {!famUp && famRow}
@@ -356,7 +356,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
           <div class="alerts">
             {r.chosen && (
               <SysAlert kind="gates" delay={450} class="is-chosen"
-                icon={r.chosen.item ? <GearArt item={r.chosen.item} size={38} /> : <Glyph name="crown" />}
+                icon={r.chosen.item ? <GearArt item={r.chosen.item} size={38} /> : <Icon name="crown" />}
                 onTap={r.chosen.item ? () => openItem(r.chosen!.item!.id) : undefined}
                 label={r.chosen.item ? `You have acquired ${gear.defOf(r.chosen.item)?.name}. Open its card.` : undefined}
                 aside={r.chosen.item ? null : <span class="num">Mana Shards <span class="grant">+{r.chosen.shards}</span></span>}

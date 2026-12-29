@@ -1139,6 +1139,9 @@ here is built yet; each part below is its own pull request, ending with `npm run
 
 ### The Gate clock and Red Gates
 
+*Its last stage has been called a Dungeon Break since hordes were built; a Red Gate is now one the hunter chooses ("Hordes
+and Red Gates").*
+
 Walking back through cleared rooms is free and instant (`raid.moveTo`), so once a room is cleared
 the plan is a menu. Every crawler the research studied makes moving cost something, and the one that
 didn't was judged to have no tension (docs/research/labyrinth-crawlers.md).
@@ -4142,9 +4145,129 @@ Average change by grade: E +99.4%, D +20.4%, C +8.9%, B +7.4%, A -8.8%, S -2.1%
 | Ascension 3 | 0.67 | 0.68 | +1.5% harder |
 | Ascension 9 | 0.34 | 0.35 | +2.9% harder |
 
+## The hunter sculpted, the bag given a purpose, windows of one size — built
+
+Three of the owner's calls: the figure on the Inventory and Equipment was bad; the Item Bag opened on the same pieces the
+hunter was wearing, so nobody could say what it was for; and the Exchange's window changed size with its tab.
+
+- **One art for all gear.** The hunter and fifteen kinds of piece are sculpted in code (`scripts/art/sculpt.cpp`, signed
+  distance fields, ray-marched) and baked at all six rarities by `scripts/art/render.py` into `src/assets/gear/`: a layer
+  for the figure and a cell on one sheet for the icon, so the sword in the bag is the sword in the hand. Leather and iron
+  at E and D, plate at C and B, black plate and a cape at A and S, edged in the rarity's colour. 760 KB in all, no
+  outside art. `ui/gearpic.tsx` draws both (`GearPic`, `HunterFigure`); a design is mapped to its kind by `picOf`.
+- **The Item Bag** (`screens/Bag.tsx`) holds what is carried and not worn, in four tabs by use: Gear, Supplies, Materials,
+  Sets. Supplies are new to it: every potion, throwable and Survey carried, what it does, where it is used, and Drink,
+  Ready or Buy on the row. Each spare piece is a row with Equip on it. An empty bag says so.
+- **Equipment** leads with the hunter at the size of the screen's half, the slots' pictures either side.
+- **Windows of one size** (`styles/gear.css`): every sheet has one height; what is docked stays docked. System windows are
+  laid out whole before they type (`Typed`, `ui/overlays.tsx`). The visual tour measures every window it photographs and
+  fails on one of another height (`resized`, `e2e/lib.mjs`).
+
 ## What stays out
 
 - Anything that needs the player to exercise. That is the fitness app's job.
 - Energy, stamina timers, or anything else that sells time.
 - Gacha: equipment and Shadows come from Gates, the Exchange and extraction, at stated odds.
 - A server. The game stays on the device and works offline.
+
+## Fairer odds: the day, the party, the first level of a grade — built
+
+Three weak spots: a hunter who keeps up barely lost from B-Rank up, the first level of a grade was a steep jump, and one
+Gate's odds swung from sure to lost with the day. What a Gate's creatures fight at besides their tuning is now
+`core/weigh.ts`.
+
+- **Steadier parties.** From D-Rank, the Association sends one hunter a grade up, a Brute or a Guardian in front, and the
+  rest of the Gate's grade; at S-Rank all are S. Which strangers a day drew was the largest part of the swing.
+- **The day's weight** (`evenOf`). Six fixed typical hunters walk the day's draw, and its creatures are leaned toward the
+  Gate's usual. It reads the Gate and the day alone.
+- **The answer** (`answerOf`). Creatures hit harder against a party stronger than the grade, softer against a weaker one,
+  never with more HP. The brief prints it. It bends (`ANSWER.bend`): answered in a straight line, a Shadow squad raised
+  won no more often than a new one.
+
+Same script and hunters both sides, 8 typical hunters a Gate, 8 days, 10 runs:
+
+| Grade | Floor / middle / top, before | After | Keeps up | Day sd, middle | Gate-days under 25%, middle |
+|---|---|---|---|---|---|
+| D | 43 / 60 / 71 | 64 / 71 / 77 | 86 → 84 | 32 → 13 | 28.5% → 7.2% |
+| C | 37 / 59 / 79 | 58 / 74 / 81 | 94 → 94 | 33 → 12 | 28.1% → 2.5% |
+| B | 57 / 66 / 79 | 75 / 76 / 85 | 98 → 94 | 32 → 13 | 22.8% → 4.4% |
+| A | 51 / 63 / 73 | 71 / 71 / 75 | 99 → 94 | 27 → 15 | 23.4% → 8.6% |
+| S | 45 / 54 / 77 | 67 / 69 / 76 | 99 → 93 | 20 → 17 | 34.1% → 19.5% |
+
+- **Tunings moved:** all 57 Gates, harder on average: E +0.4%, D +21.7%, C +14.5%, B +17.3%, A +13.9%, S +6.4%. 54 of 56
+  Spire blocks: E -2.3%, D +33.0%, C +8.9%, B +14.5%, A +20.2%, S +8.5%. 18 of 20 Spire floors, -25.4% (16-20) to +14.6%
+  (31-35). All 10 Ascension levels 25-30% easier, since the answer does part of that work. 9 of 10 Trials 34-43% harder.
+- **Campaign, 120 days:** one evening a day D2 C7 B18 A30 S56 N107, 96% cleared, 11 carried out. Three sessions a day D1 C2
+  B5 A11 S25 N54, 99% cleared.
+- **Still open: a hunter who plays the campaign outgrows B, A and S.** The campaign's own hunters, at the day they reach a
+  grade, clear 98% of its Gates at B, 99% at A and 100% at S (100% at each before). They arrive 1.4 to 2 times as strong
+  as the grade's typical party. More Attack cannot close that without taking back every upgrade: a straight answer 1.6
+  times as strong left a raised squad below a new one. What would is harder play that pays, as Ascension is from S-Rank
+  (finding #1, and its cost under "Opened at S-Rank").
+- **S-Rank still swings the most:** three Gates and small parties of strong hunters. A day under 25% comes one time in five
+  for a typical hunter there.
+
+## Hordes, Red Gates and every icon repainted — built
+
+The owner's calls: two foes against a party of nine was underwhelming, so fill the rooms, with whole rooms of very weak
+creatures that overwhelm a hunter who can hit only one; add harder Gates from B-Rank; and list, review and repaint every
+icon in the game.
+
+- **Weak creatures** (`data/horde.ts`, `core/horde.ts`, plans of `labyrinth7`). A fight keeps the creatures it had and is
+  filled with lower-grade ones, 2-3 in all at E up to 8-12 at S. One falls to about one hit. They act together, once a
+  round, so a fight with eleven foes takes no longer to watch than one with four. Anything that reaches several lands on
+  two of them for each target, so a skill that reaches three clears six.
+- **Hordes.** A room of nothing else, 4 at E, up to 12 at A and S, sometimes with a leader. From D-Rank one waits on the
+  road to the boss. In a horde they act right behind the hunter in round one: the hunter's first move decides how many are
+  left to strike.
+- **What they pay.** Nothing: no parts, drops, Shadow XP or Familiarity, and they count toward no quest, or a horde would fill a day's
+  Daily Quest in one room. The hunter's own record of creatures defeated does count them.
+- **Red Gates** (`data/red.ts`, `core/red.ts`). One switch on a brief of B-Rank or higher. The same Gate and map, every
+  creature stronger by its grade's share, for half as many shards, alloys and parts again, a fifth more XP and twice the odds of a piece
+  found whole. This is the answer to "a hunter who plays the campaign outgrows B, A and S" in the section on fairer odds:
+  harder play that pays, chosen a Gate at a time, with nothing taken from a hunter who does not want it.
+- **Dungeon Break.** The Gate past its clock was called a Red Gate. That name went to the kind a hunter chooses, as in the
+  source, and the clock's last stage took the genre's own word.
+- **On screen.** The field stands up to twelve in lines, the weak in smaller lines of their own, none off the screen
+  (`linesOf`, `ui/battle.tsx`). A horde on the plan is its own room, a crowd in green with its count.
+- **The icons.** 500 of them, listed in `docs/ICONS.md` with what each is drawn from. Goods are sculpted; moves, creatures
+  and marks are open-licensed silhouettes lit as relief and painted by meaning; plain signs beside words are one drawn set.
+  Before and after: [before](icons/before.webp), [after](icons/after.webp).
+
+- **Tunings moved:** 49 of 57 Gates, E -0.7%, D +4.4%, C -0.5%, B -1.0%, A -0.5%, S +1.1%, the largest Dominion of the
+  Hell Sovereign +13.9%. 46 of 56 Spire blocks: E -0.1%, D -2.2%, C -0.4%, B -1.2%, A -1.3%, S +3.7%. 17 of 20 Spire
+  floors, -3.0% to +3.9%. Ascension 1-8 3-5% harder, 9 and 10 1.5% easier. 8 of 10 Trials 2-5% easier. New: Red Gates
+  ×1.35 at B, ×1.32 at A, ×1.92 at S.
+
+Same script and hunters both sides. A usual fight and a horde are a typical hunter's at the grade's middle level:
+
+| Grade | Clear rate, floor / middle / top, before | After | Keeps up | Foes in a usual fight | Its rounds | A horde's foes | Its rounds |
+|---|---|---|---|---|---|---|---|
+| E | 86 / 92 / 97 | 86 / 92 / 97 | 99 → 100 | 2.0 → 2.5 | 2.6 → 2.7 | off the road only | |
+| D | 64 / 71 / 77 | 66 / 73 / 78 | 84 → 85 | 2.8 → 4.3 | 3.9 → 4.0 | 6.5 | 2.6 |
+| C | 58 / 74 / 81 | 64 / 76 / 83 | 94 → 95 | 3.0 → 5.9 | 2.7 → 3.0 | 8.0 | 1.7 |
+| B | 75 / 76 / 85 | 75 / 75 / 83 | 94 → 93 | 3.1 → 7.4 | 3.5 → 3.8 | 9.5 | 2.0 |
+| A | 71 / 71 / 75 | 75 / 73 / 78 | 94 → 96 | 3.1 → 9.4 | 3.7 → 4.0 | 11.0 | 2.0 |
+| S | 67 / 69 / 76 | 72 / 72 / 83 | 93 → 95 | 3.2 → 10.0 | 3.7 → 3.9 | 10.9 | 2.1 |
+
+- **Crowds and reach.** Left with single-target skills alone, a hunter's party loses 12-27% of its HP to a horde in 2.2-3.9
+  rounds; with skills that reach several, 4-11% in 1.5-2.5.
+- **Red Gates on arrival.** Five campaign hunters on the day they reach the grade clear 73% at B, 74% at A and 77% at S,
+  ranging 60-91, 34-99 and 60-98. A typical hunter clears 5%, 6% and none: they are for whoever has outgrown the board.
+- **Days to each rank** stay within a tenth of what they were, but for C at three sessions a day, under a day sooner.
+- **Still open:** Perception has no skill that reaches several until C-Rank, and Agility and Perception never have one that
+  reaches every foe. From C a horde is light for a typical party (5-8% of its HP).
+
+## Labels go flat, pictures stay pictures — built
+
+The owner's call, on the Shadows screen: icons that matter less, traits and orders among them, stood out as much as the
+creatures. Every painted icon was sorted by one question: is it a thing the hunter owns, fights, fields, uses or is paid?
+Then it is a picture. If it only says what something is or where a tab leads, it is `Sign`: the same shape, flat and white.
+
+- **Flat now:** role bonuses, families, habits, passives, statuses, Standing Orders,
+  HP, MP and Fatigue, a foe's next move, special drops, the bottom bar, every tab, window head and Guide topic.
+- **Stats stay painted**, on every screen and the skill tree: tried flat, and the owner missed the link between a
+  stat's colour and its Path's skills. Power's swords are red everywhere, by the same call.
+- **Still painted:** creatures, hunters, skills and actions, blessings, rooms on the plan, goods, materials, rewards, gear,
+  Seals, medals and grades.
+- A status keeps its tag's red or green, since that says harm or help. 76 pictures left the sheets, 350 KB with them.

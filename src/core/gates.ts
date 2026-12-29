@@ -149,7 +149,7 @@ export interface Ally {
 export const INSTRUCTOR_RESTRAINT = 0.08;
 
 /** Where in their grade's band the Association's hunters sit. They are support; you are the one being watched. */
-export const ALLY_TUNE = { center: 0.35, spread: 0.4, tierUp: [75, 19, 5, 1] };
+export const ALLY_TUNE = { center: 0.35, spread: 0.4 };
 
 export function hunter(id: string, rank: Rank, spread = ALLY_TUNE.spread, center = ALLY_TUNE.center): Ally {
   const r = rng('arise|hunter|' + id);
@@ -165,9 +165,7 @@ export function hunter(id: string, rank: Rank, spread = ALLY_TUNE.spread, center
   return { id, name, rank, role: role.key, base };
 }
 
-/** Odds that an ally is drawn one, two or three grades above the gate. */
-const tierUp = () => ALLY_TUNE.tierUp.map((w, up) => ({ up, w }));
-/** Whether a hunter may be sent into an E-Rank Gate: near the middle of what their grade sends, and a lead who holds the front. */
+/** Whether a hunter may be sent into a Gate: near the middle of what their grade sends, and a lead who holds the front. */
 function steady(a: Ally, lead: boolean) {
   const [lo, hi] = BANDS[a.rank];
   const at = (STATS.reduce((n, k) => n + a.base[k], 0) - lo) / (hi - lo);
@@ -180,9 +178,9 @@ export const PARTY_MAX = 3;
 /**
  * The hunters sent in with you: fixed per gate per day, drawn at your grade
  * (or the gate's, if that is lower). Reaching above your grade means going
- * in with people who are not ready for it either. An E-Rank Gate is led by one D-Rank hunter who stands in
- * front, a Brute or a Guardian, and has no other above its grade: a C-Rank hunter counts for four of an E-Rank one, so
- * which strangers a day drew decided a new hunter's Gate more than the Gate did (`steady`).
+ * in with people who are not ready for it either. A party is led by one hunter a grade up who stands in
+ * front, a Brute or a Guardian, and the rest are of the grade: a hunter two grades up counts for four of the grade's, so
+ * which strangers a day drew decided a Gate more than the Gate did (`steady`).
  */
 export function allies(d: Dungeon, day = dayKey(), yours: Rank = d.rank as Rank): Ally[] {
   if (isPractice(d)) {
@@ -195,17 +193,14 @@ export function allies(d: Dungeon, day = dayKey(), yours: Rank = d.rank as Rank)
   const n = PARTY_MIN + Math.floor(r() * (PARTY_MAX - PARTY_MIN + 1));
   const at = Math.min(rankIdx(d.rank), rankIdx(yours));
   const out: Ally[] = [];
-  let under = 0;
   // Reaching above your grade, the Association sends one escort of the gate's own grade.
   if (rankIdx(d.rank) > at) out.push({ ...hunter(`HTR-${d.rank}-ESC-${d.id}-${day}`, d.rank as Rank), note: 'Escort' });
   for (let i = out.length; i < n; i++) {
-    let step = weighted(tierUp(), r()).up;
-    if (d.rank === 'E') step = i === 0 ? 1 : 0;
-    if (at > 0 && under < 1 && r() < 0.25) { step = -1; under++; }
-    const grade = RANKS[Math.max(0, Math.min(5, at + step))];
+    const lead = i === 0;
+    const grade = RANKS[Math.min(5, at + (lead ? 1 : 0))];
     const draw = () => `HTR-${grade}-${String(1 + Math.floor(r() * 900)).padStart(3, '0')}`;
     let id = draw();
-    while (d.rank === 'E' && !steady(hunter(id, grade), i === 0)) id = draw();
+    while (!steady(hunter(id, grade), lead)) id = draw();
     if (out.some((a) => a.id === id)) continue;
     out.push(hunter(id, grade));
   }

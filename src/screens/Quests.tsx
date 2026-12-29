@@ -41,7 +41,7 @@ import { useSave } from '@/store';
 import { Btn, Facts, useNow } from '@/ui/components';
 import { ContractsWindow, QuestGoal, QuestWindow, Ring } from '@/ui/contracts';
 import { Field, SysFrame, type FrameKind } from '@/ui/frame';
-import { Glyph, Sigil } from '@/ui/icons';
+import { Glyph, Icon, Sigil } from '@/ui/icons';
 import { HoldButton, openSheet, toast } from '@/ui/overlays';
 import { openBrief } from './Gates';
 
@@ -299,8 +299,8 @@ function RankBody() {
         <span class="label questinfo__head">Rewards</span>
         <ul class="rclgains">
           <li><Glyph name="plus" /><b class="num">+{q.points}</b><small>Ability Points</small></li>
-          <li><Glyph name="spark" /><b class="num">+{q.skills.points}</b><small>Skill Points</small></li>
-          <li data-rarity={q.blueprints.rank}><Glyph name="blueprint" /><b class="num">+{q.blueprints.n}</b><small>{RARITY[q.blueprints.rank].name} blueprints</small></li>
+          <li><Icon name="star" /><b class="num">+{q.skills.points}</b><small>Skill Points</small></li>
+          <li data-rarity={q.blueprints.rank}><Icon name="blueprint" /><b class="num">+{q.blueprints.n}</b><small>{RARITY[q.blueprints.rank].name} blueprints</small></li>
         </ul>
         {changes.length > 0 && (
           <dl class="rclchanges">
@@ -505,7 +505,7 @@ function ChosenRow({ s, day }: { s: Save; day: string }) {
   const open = board(s, day).some((x) => x.id === gate.id);
   return (
     <QuestRow id="chosen" name={`Chosen: ${w.name}`} count={open ? '0/1' : 'Closed'}
-      art={<Glyph name="crown" />}
+      art={<Icon name="crown" />}
       sub={open ? <>{gate.name}, from Ascension {w.level}</> : `${gate.name} is closed until tomorrow.`}
       p={null} tone="gold"
       onOpen={() => openQuest(ChosenBody, 'gold')} />
@@ -548,7 +548,7 @@ function SecretRow({ s }: { s: Save }) {
   const last = held[0];
   return (
     <QuestRow id="secret" name="Secret Quests" count={`${held.length}/${MISSIONS.length}`} done={!sealed}
-      art={<Glyph name="eye" />}
+      art={<Icon name="eye" />}
       sub={last ? <>Latest: {last.name}</> : 'None done yet.'}
       p={held.length / MISSIONS.length}
       onOpen={() => openQuest(SecretBody)} />

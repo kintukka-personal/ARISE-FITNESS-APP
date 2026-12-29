@@ -21,7 +21,9 @@ import type { RaidResult } from '@/core/raid';
 import * as system from '@/ui/system';
 import { skillLine } from './Skills';
 import { SysAlert, SysFrame } from '@/ui/frame';
-import { Glyph } from '@/ui/icons';
+import { Art } from '@/ui/art';
+import { Glyph, Icon, Sign, PowerMark } from '@/ui/icons';
+import { moveGlyph } from '@/ui/moves';
 import { FamilyGlyph, Insignia, ShadowEmblem } from '@/ui/emblems';
 import { Portrait } from '@/ui/portraits';
 import { familyTip, KIN_TIER, KinHex, KinTracker, ROLE_TIER, roleTip } from '@/ui/kin';
@@ -50,12 +52,12 @@ export function Shadows() {
   return (
     <div class="stack shadowhome">
       {news.length > 0 && (
-        <p class="shadownews" role="status"><Glyph name="shadows" /><span>{joined ? <><b>{joined}</b> has joined your army.</> : `${news.length} Shadows have joined your army.`}</span></p>
+        <p class="shadownews" role="status"><Sign name="shadows" /><span>{joined ? <><b>{joined}</b> has joined your army.</> : `${news.length} Shadows have joined your army.`}</span></p>
       )}
       <ArmyStage news={news} />
       <OrdersBand />
-      <button type="button" class="linerow is-shadow" data-hub="shadowgear" onClick={() => { sfx.tap(); openSheet({ title: 'Shadows: Equipment', system: { icon: <Glyph name="Weapon" />, kind: 'shadow' }, render: () => <ShadowArmoury /> }); }}>
-        <Glyph name="Weapon" />
+      <button type="button" class="linerow is-shadow" data-hub="shadowgear" onClick={() => { sfx.tap(); openSheet({ title: 'Shadows: Equipment', system: { icon: <Sign name="Weapon" />, kind: 'shadow' }, render: () => <ShadowArmoury /> }); }}>
+        <Sign name="Weapon" />
         <span class="linerow__text"><b>Shadow Equipment</b><small>{pieces ? `Held: ${pieces}` : 'None held'}</small></span>
         <Glyph name="chevron" class="linerow__go" />
       </button>
@@ -70,7 +72,7 @@ const ranked = (s: Save) => {
 };
 
 /** A Shadow's short name, for a slot: the name bestowed, or its creature's without `Shadow`. */
-const shortName = (sh: Shadow) => sh.name || (enemyById(sh.enemyId)?.shadow ?? '').replace(/^Shadow /, '');
+const shortName = (sh: Shadow) => sh.name || (enemyById(sh.enemyId)?.shadow ?? '').replace(/^Shadow (of )?/, '');
 
 /**
  * Where each Shadow of the squad stands on the stage, after the Army of Shadows of Solo Leveling: Arise:
@@ -116,7 +118,7 @@ function ArmyStage({ news }: { news: string[] }) {
         <span class="armystage__beam" aria-hidden="true" />
         <span class="armystage__head">
           <span class="armystage__title"><small>Squad</small><b class="num">{squad.length}/{n}</b></span>
-          <span class="armystage__power"><small>Power</small><b class="num"><Glyph name="power" />{powerText(shadows.squadPower(s))}</b></span>
+          <span class="armystage__power"><small>Power</small><b class="num"><PowerMark />{powerText(shadows.squadPower(s))}</b></span>
         </span>
         <span class="armystage__ghosts" aria-hidden="true">
           {reserve.slice(0, RESERVE_SHOWN).map((sh, i) => (
@@ -195,7 +197,7 @@ function OrdersBand() {
       <div class="ordersband__set" role="radiogroup" aria-label="Standing orders">
         {TACTICS.map((x) => (
           <button key={x.key} type="button" role="radio" aria-checked={x.key === t} class={`ordersband__one ${x.key === t ? 'is-on' : ''}`} onClick={() => set(x.key)}>
-            <Glyph name={TACTIC_GLYPH[x.key]} />
+            <Sign name={TACTIC_GLYPH[x.key]} />
             <small>{x.name}</small>
           </button>
         ))}
@@ -237,7 +239,7 @@ function sortArmy(s: Save, by: Sort): Shadow[] {
 
 /** ARMY: the squad that walks into the next Gate, and every Shadow bound, a row each, made into the squad from here. */
 export function openArmy(news: string[] = []) {
-  openSheet({ title: 'Army', system: { icon: <Glyph name="shadows" />, kind: 'shadow' }, render: () => <ArmySheet news={news} /> });
+  openSheet({ title: 'Army', system: { icon: <Sign name="shadows" />, kind: 'shadow' }, render: () => <ArmySheet news={news} /> });
 }
 
 function ArmySheet({ news }: { news: string[] }) {
@@ -329,7 +331,7 @@ function ArmySheet({ news }: { news: string[] }) {
           </button>
           <span class="roster__views">
             {(['list', 'grid'] as const).map((k) => (
-              <button key={k} type="button" aria-label={k === 'list' ? 'List' : 'Grid'} aria-pressed={view === k} class={`roster__view ${view === k ? 'is-on' : ''}`} onClick={() => look(k)}><Glyph name={k} /></button>
+              <button key={k} type="button" aria-label={k === 'list' ? 'List' : 'Grid'} aria-pressed={view === k} class={`roster__view ${view === k ? 'is-on' : ''}`} onClick={() => look(k)}><Icon name={k} /></button>
             ))}
           </span>
         </div>
@@ -435,19 +437,12 @@ function RosterCard({ sh, i, on, ready, fresh, drag, lifted }: { sh: Shadow; i: 
 }
 
 /** Shadow Essence's mark: a drop of the dark, in violet. */
-export function EssenceMark({ size = 14 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 24 24" width={size} height={size} class="essence" aria-hidden="true">
-      <path d="M12 2.5c3.6 4.6 6.4 8.3 6.4 11.6a6.4 6.4 0 1 1-12.8 0C5.6 10.8 8.4 7.1 12 2.5z" />
-      <path d="M9.4 14.6a2.8 2.8 0 0 0 2.6 2.8" class="essence__glint" />
-    </svg>
-  );
-}
+export const EssenceMark = ({ size = 14 }: { size?: number }) => <Art sheet="goods" name="essence" size={Math.round(size * 1.35)} class="essence" />;
 
 // ------------------------------------------------------------------ orders
 
 /** Each standing order's mark: an eye for their own judgement, a skull for the kill, the hunter, and the bolt of what spreads. */
-const TACTIC_GLYPH: Record<Tactic, string> = { default: 'eye', finish: 'skull', protect: 'profile', spread: 'bolt' };
+const TACTIC_GLYPH: Record<Tactic, string> = { default: 'eye', finish: 'skull', protect: 'shield', spread: 'bolt' };
 const tacticName = (t: Tactic | undefined) => TACTICS.find((x) => x.key === t)?.name ?? TACTICS[0].name;
 
 // ------------------------------------------------------------------ the card
@@ -853,7 +848,7 @@ function Kit({ sh, e }: { sh: Shadow; e: Enemy }) {
           const on = known.includes(n);
           return (
             <div key={n} class={`sp-skill ${on ? '' : 'is-sealed'}`}>
-              <span class="sp-skill__ico"><Glyph name={!on ? 'lock' : a?.type === 'magic' ? 'bolt' : 'fist'} /></span>
+              <span class="sp-skill__ico"><Icon name={!on ? 'lock' : moveGlyph(n, a)} /></span>
               <span class="sp-skill__body">
                 <b>[Skill: {n}]</b>
                 <small>{on ? (a ? <KeyedTips text={skillLine(a)} tone="shadow" /> : '-- --') : `${shadows.SHADOW_RANKS[shadows.SECOND_AT].name} Rank`}</small>

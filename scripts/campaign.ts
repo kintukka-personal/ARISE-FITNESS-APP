@@ -29,6 +29,7 @@ import { claimAll } from '@/core/quests';
 import { autoLearn } from '@/core/skilltree';
 import { licensedRank } from '@/core/licence';
 import * as raid from '@/core/raid';
+import * as red from '@/core/red';
 import * as sealing from '@/core/seals';
 import { sealEmber } from '@/data/seals';
 import { defaults } from '@/core/save';
@@ -71,6 +72,8 @@ interface Tally {
   forged: number; rerolls: number; recycled: number; blueprints: number; found: number;
   /** Runs walked into under Seals, Feats met for the first time, and creatures felled the way their condition asks. */
   sealed: number; feats: number; drops: number;
+  /** By grade: the runs a Gate could be taken red, those it was, and those cleared. */
+  red: Partial<Record<Rank, { of: number; took: number; cleared: number }>>;
   /** Of those, bosses felled while Broken, and runs under a Seal that pays a blueprint (Dry, Never Alone). */
   bossDrops: number; sealEmber: number;
   /** Engraved pieces found, powers cut into worn pieces from the Codex, and the Ember that took. */
@@ -84,7 +87,7 @@ interface Tally {
 }
 const TALLY: Tally = {
   runs: 0, cleared: 0, defeated: 0, sips: 0, spire: 0, chosen: 0, masterworks: 0, contracts: 0, bonusDays: 0, shardsIn: 0, shardsOut: 0,
-  upgrades: 0, bought: 0, assoc: 0, forged: 0, rerolls: 0, recycled: 0, blueprints: 0, found: 0, sealed: 0, feats: 0, drops: 0, bossDrops: 0, sealEmber: 0,
+  upgrades: 0, bought: 0, assoc: 0, forged: 0, rerolls: 0, recycled: 0, blueprints: 0, found: 0, sealed: 0, red: {}, feats: 0, drops: 0, bossDrops: 0, sealEmber: 0,
   engravedFound: 0, engraved: 0, engraveEmber: 0, rifts: 0, riftCleared: 0, riftScore: 0, riftEmber: 0, tempered: 0, temperEmber: 0,
   graded: 0, bronze: 0, silver: 0, gold: 0, parEmber: 0,
 };
@@ -235,6 +238,8 @@ function pickGate(s: Save, day: string, now: number): Dungeon | null {
  */
 const SAFE = 0.75;
 const PUSH = 0.5;
+/** What a hunter who reads the brief takes a Gate red at. */
+const RED = 0.7;
 function pickLevel(s: Save, d: Dungeon, now: number, floor = 0) {
   const a = s.ascension;
   const grade = licensedRank(s);
@@ -274,10 +279,15 @@ function play(s: Save, d: Dungeon, now: number, r: () => number, t: Tally, floor
   // It reads the brief as the brief is: 24 runs.
   const seals = offer.length && raid.project(s, d, 24, now, offer).rate >= SAFE ? offer : [];
   if (seals.length) t.sealed++;
-  const run = raid.begin(s, d, now, seals);
+  // And the Gate red while that brief reads seven in ten or better, under the Seals taken.
+  const hot = red.canRed(s, d) && raid.project(s, d, 24, now, seals, true).rate >= RED;
+  const grade = d.rank as Rank;
+  if (red.canRed(s, d)) (t.red[grade] ??= { of: 0, took: 0, cleared: 0 }).of++;
+  const run = raid.begin(s, d, now, seals, hot);
   const { won } = walk(s, d, now);
   // Auto walks the System's road to the boss; it never withdraws.
   const outcome = won ? 'cleared' : 'defeated';
+  if (hot) { t.red[grade]!.took++; if (won) t.red[grade]!.cleared++; }
   const res = raid.finish(s, d, run, outcome, now);
   // A hunter who keeps up claims each rank the moment its level is reached, and promotes each Shadow the moment the Essence pays for it.
   claimAll(s);
@@ -389,6 +399,7 @@ function campaign(p: Profile) {
   console.log(`  shards     ${t.shardsIn} earned, ${t.shardsOut} spent (${t.bought} blueprints bought, ${t.upgrades} upgrade steps), ${s.wallet.shards} left`);
   console.log(`  forge      ${s.blueprints.length} blueprints known (${t.blueprints} from Gates), ${t.forged} forged, ${t.rerolls} forged again, ${t.recycled} recycled, ${t.found} found whole`);
   console.log(`  extras     ${t.sealed} runs under Seals, ${t.feats} Feats met for the first time, ${t.drops} condition drops (${t.bossDrops} bosses felled while Broken), ${t.sealEmber} Ember from Seals`);
+  console.log(`  red Gates  ${Object.entries(t.red).map(([g, x]) => `${g} taken ${x!.took} of ${x!.of}, ${Math.round((x!.cleared / Math.max(1, x!.took)) * 100)}% cleared`).join('; ') || 'none'}; ${(s.gates.red ?? []).length} Gates cleared red`);
   console.log(`  engravings ${t.engravedFound} engraved pieces found, ${engr.codex(s).length}/${engr.ENGRAVINGS.length} in the Codex, ${t.engraved} cut for ${t.engraveEmber} Ember; live: ${engr.live(s).map((id) => engr.engravingById(id)!.name).join(', ') || 'none'}`);
   console.log(`  materials  ${Object.entries(s.materials).filter(([, n]) => n).map(([k, n]) => `${forge.materialById(k)?.name ?? k} ${n}`).join(', ')}`);
   console.log(`  Spire      best floor ${s.spire.top}, ${s.spire.seasons} weeks paid`);

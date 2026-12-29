@@ -45,9 +45,14 @@ import type { SealId } from '@/data/seals';
 import { BOSS_CONDITION, CONDITION, DROP, FAMILY_CONDITION, type ConditionId } from '@/data/drops';
 import { sealEmber } from '@/data/seals';
 import { FEAT_PAY, type FeatId } from '@/data/feats';
+import { FODDER } from '@/data/horde';
+import { RED_PAY } from '@/data/red';
 import * as feats from './feats';
+import { fodderSpec } from './horde';
+import * as red from './red';
 import * as par from './par';
 import * as ranks from './ranks';
+import * as weigh from './weigh';
 import * as hunters from './hunters';
 import type { Row } from '@/data/ranks';
 import type { MedalId } from '@/data/par';
@@ -157,10 +162,11 @@ function readUnit(u: Unit): Readout {
 /**
  * A creature as this Gate fields it, read as the party window reads a member, for the enemies window: built by the
  * fight's own `foeUnits`, alone in a chamber as the boss, the Gatekeeper or one of the rest, at the Gate's tuning, the
- * Ascension level and the Seals taken, the clock still unspent. Where it stands, and how its hits reach, ride with it.
+ * Ascension level and the Seals taken, on the day and against the party `w` gives (a projection's `even` and `answer`),
+ * the clock still unspent. Where it stands, and how its hits reach, ride with it.
  */
-export function foeReadout(d: Dungeon, id: string, as: 'boss' | 'elite' | 'mob', level = 0, seals: readonly SealId[] = []): Readout & { row: Row; ranged: boolean } {
-  const u = foeUnits({ label: '', foes: [id], boss: as === 'boss', elite: as === 'elite' }, d, 0, level, 1, seals)[0];
+export function foeReadout(d: Dungeon, id: string, as: 'boss' | 'elite' | 'mob', level = 0, seals: readonly SealId[] = [], w: Weight = {}): Readout & { row: Row; ranged: boolean } {
+  const u = foeUnits({ label: '', foes: [id], boss: as === 'boss', elite: as === 'elite' }, d, 0, level, 1, seals, w)[0];
   return { ...readUnit(u), row: u.row, ranged: u.ranged };
 }
 
@@ -190,6 +196,8 @@ export interface RosterRow {
   grade?: string;
   /** A foe's creature, its condition drop, and whether it is the chamber's boss. */
   ref?: string; cond?: ConditionId; boss?: boolean;
+  /** Fodder (`data/horde.ts`), and whether it leads the horde. */
+  fodder?: true; leader?: true;
 }
 
 export interface ChamberResult {
@@ -202,7 +210,9 @@ export interface ChamberResult {
   /** Everyone as the chamber opened, for the replay to start from. */
   roster: RosterRow[];
   felled: string[];
-  kills: Record<string, { kills: number; bosses: number }>;
+  /** The fodder defeated, by id, counted apart from `felled`: it leaves nothing. */
+  fodder?: string[];
+  kills: Record<string, { kills: number; bosses: number; fodder?: number }>;
   /** The creatures felled the way their condition asks, by id. */
   drops: { ref: string; boss: boolean }[];
 }
@@ -222,16 +232,37 @@ function chargeOf(e: Enemy, d: Dungeon, head: boolean): Pick<UnitSpec, 'charge'>
   return e.heavy ? { charge: { hunts: true, always: true } } : {};
 }
 
-function foeUnits(c: Chamber, d: Dungeon, index: number, level = 0, might = 1, seals: readonly SealId[] = []): Unit[] {
+/** What a run's creatures fight at besides their Gate's tuning, fixed as it walked in (`core/weigh.ts`). */
+export interface Weight {
+  /** The day's weight: a share of their HP and their hits, 1 on the Gate's usual day. */
+  even?: number;
+  /** What they answer a strong party with: a share more on every hit, and never on their HP. */
+  answer?: number;
+  /** Taken red (`data/red.ts`): every creature stronger by its grade's share. */
+  red?: boolean;
+  /** A strength to fight at in place of the Gate's own, for the reference's runs. */
+  tune?: number;
+}
+
+/** What an open run's creatures fight at, as it walked in: a run opened before either keeps neither. */
+export const weightOf = (run: OpenRaid): Weight => ({ even: run.even, answer: run.answer, red: run.red });
+
+function foeUnits(c: Chamber, d: Dungeon, index: number, level = 0, might = 1, seals: readonly SealId[] = [], w: Weight = {}): Unit[] {
   // The run's Seals: Heavier Air makes every creature stronger, Wardens Wake wakes the Gatekeeper, Swollen swells every creature.
   const pace = PACE[d.rank] ?? PACE.C;
   const k = (EXPECTED_PARTY[d.rank] ?? 4) / 3 * sealing.hpShare(seals) * pace.hp;
-  const t = tuneOf(d) * asc.ascensionTune(level) * sealing.foeShare(seals) * (c.elite ? asc.eliteShare(level) * sealing.eliteShare(seals) : 1) * might;
+  const t = (w.tune ?? tuneOf(d)) * (w.even ?? 1) * (w.red ? red.redShare(d) : 1) * asc.ascensionTune(level) * sealing.foeShare(seals) * (c.elite ? asc.eliteShare(level) * sealing.eliteShare(seals) : 1) * might;
+  const usual = c.foes.length - (c.fodder ?? 0);
   const units = c.foes.map((id, j) => {
     const e = enemyById(id)!;
+    if (j >= usual) {
+      // Fodder: its share of the Gate's usual creature, with no behaviour, no passive and no wind-up.
+      const f = fodderSpec(d, e, !!c.horde, !!c.leader && j === usual);
+      return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', imm: e.imm, res: e.res, ...f, hpMult: k * t * f.hpMult!, atkMult: t * (1 + (w.answer ?? 0)) * f.atkMult!, tag: 'foe', ref: e.id, grade: String(e.rank), fodder: true, rushes: !!c.horde, ...ranks.byRole(e.role, false) });
+    }
     // Its behaviours: its role's, its family's from C-Rank, and a wind-up for the chamber's boss or Gatekeeper.
     const head = j === 0 && (c.boss || c.elite || !!c.champion);
-    return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', base: e.base, kit: e.kit, passives: e.passive ? [e.passive] : [], imm: e.imm, res: e.res, hpMult: k * t * ((c.boss || c.champion) && (j === 0 || !c.retinue) ? BOSS_HP * pace.boss : 1), atkMult: t, tag: 'foe', ref: e.id, tricks: tricksOf(e, head), grade: String(e.rank), ...chargeOf(e, d, head), ...ranks.byRole(e.role, (c.boss || !!c.champion) && j === 0) });
+    return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', base: e.base, kit: e.kit, passives: e.passive ? [e.passive] : [], imm: e.imm, res: e.res, hpMult: k * t * ((c.boss || c.champion) && (j === 0 || !c.retinue) ? BOSS_HP * pace.boss : 1), atkMult: t * (1 + (w.answer ?? 0)), tag: 'foe', ref: e.id, tricks: tricksOf(e, head), grade: String(e.rank), ...chargeOf(e, d, head), ...ranks.byRole(e.role, (c.boss || !!c.champion) && j === 0) });
   });
   const seen: Record<string, number> = {};
   for (const u of units) seen[u.name] = (seen[u.name] ?? 0) + 1;
@@ -256,7 +287,7 @@ export interface ChamberFight {
   result(): ChamberResult;
 }
 
-export interface ChamberOpts {
+export interface ChamberOpts extends Weight {
   /** The hunter fights their own turns. Otherwise the auto policy fights them, and nothing waits. */
   manual?: boolean;
   tactic?: Tactic;
@@ -276,22 +307,23 @@ export interface ChamberOpts {
 
 /** Open one chamber, `index` steps into the gate. Mutates the party's units (health, statuses) as it is fought. */
 export function openChamber(d: Dungeon, seed: string, index: number, party: Unit[], c: Chamber, opts: ChamberOpts = {}): ChamberFight {
-  const foes = foeUnits(c, d, index, opts.ascension ?? 0, opts.might ?? 1, opts.seals ?? []);
+  const foes = foeUnits(c, d, index, opts.ascension ?? 0, opts.might ?? 1, opts.seals ?? [], opts);
   const roster: RosterRow[] = [...party, ...foes].map((u) => {
     const boss = u.side === 'e' && c.boss && u === foes[0];
-    const cond = u.side === 'e' && u.ref ? conditionOf(u.ref, boss) ?? undefined : undefined;
-    return { uid: u.uid, name: u.name, side: u.side, tag: u.tag, mx: u.maxHp, hp: Math.max(0, Math.round(u.hp)), status: Object.keys(u.status), turns: Object.fromEntries(Object.entries(u.status).filter(([st]) => counts(st))), tricks: u.tricks.size ? [...u.tricks] : undefined, row: u.row, ...(u.side === 'e' ? { grade: u.grade, ref: u.ref, ...(boss ? { boss } : {}) } : {}), ...(cond ? { cond } : {}) };
+    const cond = u.side === 'e' && u.ref && !u.fodder ? conditionOf(u.ref, boss) ?? undefined : undefined;
+    return { uid: u.uid, name: u.name, side: u.side, tag: u.tag, mx: u.maxHp, hp: Math.max(0, Math.round(u.hp)), status: Object.keys(u.status), turns: Object.fromEntries(Object.entries(u.status).filter(([st]) => counts(st))), tricks: u.tricks.size ? [...u.tricks] : undefined, row: u.row, ...(u.side === 'e' ? { grade: u.grade, ref: u.ref, ...(boss ? { boss } : {}), ...(u.fodder ? { fodder: true as const } : {}), ...(c.leader && u === foes[foes.length - (c.fodder ?? 0)] ? { leader: true as const } : {}) } : {}), ...(cond ? { cond } : {}) };
   });
   const kills: ChamberResult['kills'] = {};
   const felled: string[] = [];
+  const fodder: string[] = [];
   const drops: ChamberResult['drops'] = [];
   const log: Ev[] = [];
   const g = battle(party, foes, rng(`arise|raid|${seed}|${index}`), enemyActions(d), (killer, victim) => {
-    if (victim.side === 'e' && victim.ref) felled.push(victim.ref);
+    if (victim.side === 'e' && victim.ref) (victim.fodder ? fodder : felled).push(victim.ref);
     if (victim.side !== 'e') return;
     // Felled the way its condition asks: read as it falls, however it was felled.
     const boss = c.boss && victim === foes[0];
-    const want = victim.ref ? conditionOf(victim.ref, boss) : null;
+    const want = victim.ref && !victim.fodder ? conditionOf(victim.ref, boss) : null;
     if (want && victim.ref) {
       const k = CONDITION[want];
       const round = log.reduce((n, e) => (e.t === 'round' ? n + 1 : n), 0);
@@ -303,7 +335,8 @@ export function openChamber(d: Dungeon, seed: string, index: number, party: Unit
     for (const u of helped) {
       if ((u.tag !== 'shadow' && u.tag !== 'ally') || !u.ref) continue;
       const t = (kills[u.ref] ??= { kills: 0, bosses: 0 });
-      t.kills++;
+      if (victim.fodder) t.fodder = (t.fodder ?? 0) + 1;
+      else t.kills++;
       if (c.boss && victim === foes[0]) t.bosses++;
     }
   }, log, { hero: opts.manual ? party[0]?.uid : undefined, tactic: opts.tactic, potions: opts.potions, throws: opts.throws });
@@ -327,15 +360,15 @@ export function openChamber(d: Dungeon, seed: string, index: number, party: Unit
           else if (u.tag === 'hero') u.hp = Math.round(u.maxHp * REVIVE);
         }
       }
-      done = { index, label: c.label, boss: c.boss, won: res.won, rounds: res.rounds, log: res.log, roster, felled, kills, drops };
+      done = { index, label: c.label, boss: c.boss, won: res.won, rounds: res.rounds, log: res.log, roster, felled, fodder, kills, drops };
       return done;
     },
   };
 }
 
 /** Fight one chamber to the end on the auto policy. Mutates the party's units (health, statuses). */
-export function runChamber(d: Dungeon, seed: string, index: number, party: Unit[], c: Chamber, tactic: Tactic = 'default', level = 0, seals: readonly SealId[] = []): ChamberResult {
-  return openChamber(d, seed, index, party, c, { tactic, ascension: level, seals }).result();
+export function runChamber(d: Dungeon, seed: string, index: number, party: Unit[], c: Chamber, tactic: Tactic = 'default', level = 0, seals: readonly SealId[] = [], w: Weight = {}): ChamberResult {
+  return openChamber(d, seed, index, party, c, { ...w, tactic, ascension: level, seals }).result();
 }
 
 /** The fight a node holds at an Ascension level: from Never Alone up, a boss stands with one of its gate's creatures. */
@@ -347,7 +380,10 @@ export function chamberAt(d: Dungeon, x: MapNode, level = 0, walker: number | nu
     c = { ...c, label: w.name, foes: [w.id] };
   }
   if (!c.boss || !(asc.bossGuarded(level) || sealing.bossGuarded(seals)) || !d.mobs.length) return c;
-  return { ...c, foes: [...c.foes, d.mobs[x.n % d.mobs.length]] };
+  // It stands before the fodder, which gives way where the room is full.
+  const usual = c.foes.length - (c.fodder ?? 0);
+  const fodder = c.foes.slice(usual, FODDER.cap - 1);
+  return { ...c, foes: [...c.foes.slice(0, usual), d.mobs[x.n % d.mobs.length], ...fodder], ...(c.fodder ? { fodder: fodder.length } : {}) };
 }
 
 export const snapshot = (party: Unit[]) => party.map((u) => ({ hp: Math.max(0, u.hp), status: { ...u.status } }));
@@ -485,7 +521,7 @@ export function systemChoice(x: MapNode, run?: blessings.Held & { party?: UnitSp
 // ------------------------------------------------------------------ the run, in the save
 
 /** Enter a gate: build the party as it walks in, charge fatigue, open the run. Mutates. */
-export function begin(s: Save, d: Dungeon, now = Date.now(), seals: readonly SealId[] = []): OpenRaid {
+export function begin(s: Save, d: Dungeon, now = Date.now(), seals: readonly SealId[] = [], asRed = false): OpenRaid {
   const day = dayKey(now);
   // Only Seals the Gate offers today are taken; with none asked for, the offer need not be drawn. A Rift
   // takes its own modifiers, whatever is asked.
@@ -503,6 +539,11 @@ export function begin(s: Save, d: Dungeon, now = Date.now(), seals: readonly Sea
   // charged after, for the runs to come, so the fight is the one the projection and calibration played.
   const specs = partySpecs(s, d, day, undefined, now, level, taken);
   if (!isPractice(d)) vitals.addRaidFatigue(s, d.rank, now, fatigueShare(s, level));
+  // The day's weight, and what the Gate answers this party with, are fixed as it walks in, as its Ascension is.
+  const even = weigh.evenOf(d, day);
+  const hot = asRed && red.canRed(s, d);
+  // A Red Gate asks more of everyone alike: it answers nobody on top.
+  const answer = hot ? 0 : weigh.answerOf(s, d, now, level, specs);
   const party = buildParty(specs);
   const hero = party[0];
   const frac = vitals.read(s, now).hp / Math.max(1, vitals.maxima(s).hp);
@@ -526,6 +567,9 @@ export function begin(s: Save, d: Dungeon, now = Date.now(), seals: readonly Sea
     ...(toss ? { throw: toss } : {}),
     ...(taken.length ? { seals: [...taken] } : {}),
     ...(charted ? { charted: true } : {}),
+    ...(even !== 1 ? { even } : {}),
+    ...(answer ? { answer } : {}),
+    ...(hot ? { red: true as const } : {}),
     tally: { downs: 0, lowest: 1, rounds: 0, par: 0 },
   };
   return s.gates.raid;
@@ -1133,7 +1177,7 @@ export function resume(s: Save, d: Dungeon, run: OpenRaid, now = Date.now()) {
   // The satchel has already paid for the potions this chamber's orders drank, and the bag for what they threw.
   const potions = sealing.potionsAllowed(sealing.of(run)) ? shop.held(s, 'hp') + orders.filter((o) => o?.use === 'Potion').length : 0;
   const throws = Object.fromEntries(THROWABLES.filter((t) => !run.throw || t.id === run.throw).map((t) => [t.id, shop.held(s, t.id) + orders.filter((o) => o?.use === throwOrder(t.id)).length]));
-  const ch = openChamber(d, run.seed, x.n, party, chamberAt(asOpened(d, run.layout ?? 'layers'), x, asc.levelOf(run), run.chosen ?? null, sealing.of(run)), { manual: true, tactic: run.tactic ?? 'default', potions, throws, orders, ascension: asc.levelOf(run), might: mightOf(d, run), seals: sealing.of(run) });
+  const ch = openChamber(d, run.seed, x.n, party, chamberAt(asOpened(d, run.layout ?? 'layers'), x, asc.levelOf(run), run.chosen ?? null, sealing.of(run)), { manual: true, tactic: run.tactic ?? 'default', potions, throws, orders, ascension: asc.levelOf(run), might: mightOf(d, run), seals: sealing.of(run), ...weightOf(run) });
   return { party, ch, node: x };
 }
 
@@ -1175,6 +1219,7 @@ export function record(s: Save, d: Dungeon, run: OpenRaid, party: Unit[], ch: Ch
   run.at += 1;
   run.orders = [];
   run.felled.push(...ch.felled);
+  if (ch.fodder?.length) run.fodder = [...(run.fodder ?? []), ...ch.fodder];
   if (ch.drops.length) run.drops = [...(run.drops ?? []), ...ch.drops];
   // A fight won brings its par; a run opened before par was counted keeps none.
   const counting = !run.tally || run.tally.par !== undefined;
@@ -1184,12 +1229,13 @@ export function record(s: Save, d: Dungeon, run: OpenRaid, party: Unit[], ch: Ch
   if (ch.won) {
     run.won += 1;
     const share = x?.kind === 'fight' ? (x.deep ? FIGHT_PURSE.deep : FIGHT_PURSE.fight) * paceOf(d, mapOf(d, run)) : x?.kind === 'elite' ? FIGHT_PURSE.elite : 0;
-    if (share && !isPractice(d)) run.purse = (run.purse ?? 0) + shop.gateShards(d.rank, share);
+    if (share && !isPractice(d)) run.purse = (run.purse ?? 0) + shop.gateShards(d.rank, share * (run.red ? RED_PAY.shards : 1));
   } else run.lost = true;
   for (const [id, k] of Object.entries(ch.kills)) {
     const t = (run.kills[id] ??= { kills: 0, bosses: 0 });
     t.kills += k.kills;
     t.bosses += k.bosses;
+    if (k.fodder) t.fodder = (t.fodder ?? 0) + k.fodder;
   }
   settleParty(s, d, run, party, now);
 }
@@ -1225,6 +1271,8 @@ export const reachesLeft = (l: Lingering) => (l.bound ? 0 : Math.max(0, shadows.
 export interface RaidResult {
   outcome: Outcome;
   dungeonId: string;
+  /** Fought as a Red Gate. */
+  red?: true;
   /** Everything the run paid in shards, the clear's share and what it banked on the way. */
   shards: number;
   /** Of those, what fights and finds banked on the way. */
@@ -1340,8 +1388,11 @@ function spoils(s: Save, d: Dungeon, run: OpenRaid, r: () => number, fights: num
   // A creature felled the way its condition asks leaves its family's part twice over; a boss, a blueprint below.
   for (const x of extra.drops) if (!x.boss) parts.push({ [forge.partId(FAMILY_PART[enemyById(x.ref)?.family ?? ''] ?? 'hide')]: DROP.part });
   const trophy = cleared ? forge.trophyAt(d) : null;
+  const hot = run.red ? RED_PAY : { materials: 1, blueprint: 1, whole: 1 };
+  // A Red Gate leaves more alloy and more parts; a trophy and Ember are what they are.
+  const left = forge.addUp({ [forge.alloyId(rank)]: alloy + (g === 0 ? low : 0) }, g > 0 ? { [forge.alloyId(lower)]: low } : {}, ...parts);
   const mats = forge.addUp(
-    { [forge.alloyId(rank)]: alloy + (g === 0 ? low : 0) }, g > 0 ? { [forge.alloyId(lower)]: low } : {}, ...parts,
+    Object.fromEntries(Object.entries(left).map(([id, n]) => [id, Math.round(n * hot.materials)])),
     trophy ? { [trophy]: 1 } : {}, cleared && level > 0 ? { [forge.EMBER.id]: Math.ceil(DROPS.ember * level) } : {},
     sealed ? { [forge.EMBER.id]: sealed } : {},
   );
@@ -1357,18 +1408,18 @@ function spoils(s: Save, d: Dungeon, run: OpenRaid, r: () => number, fights: num
     // A first clear leaves one only sometimes: a set's own at its home Gate, else the Gate's. A later clear
     // rolls for a set's and for the Gate's, each at its own odds.
     const sets = homeSets(d).filter((x) => forge.setBlueprintsLeft(s, x.id).length);
-    const firstFind = first && r() < BLUEPRINTS.first;
+    const firstFind = first && r() < BLUEPRINTS.first * hot.blueprint;
     let setPaid = false;
-    if (sets.length && (firstFind || (!first && r() < BLUEPRINTS.home))) {
+    if (sets.length && (firstFind || (!first && r() < BLUEPRINTS.home * hot.blueprint))) {
       const set = sets[Math.floor(r() * sets.length)];
       leave(setPieces(set.id)[0]?.rank as Rank ?? rank, forge.setBlueprintsLeft(s, set.id));
       setPaid = true;
     }
-    if ((firstFind && !setPaid) || (!first && r() < BLUEPRINTS.clear)) leave(up());
+    if ((firstFind && !setPaid) || (!first && r() < BLUEPRINTS.clear * hot.blueprint)) leave(up());
   }
-  for (let i = 0; i < elites; i++) if (r() < BLUEPRINTS.elite) leave(up());
+  for (let i = 0; i < elites; i++) if (r() < BLUEPRINTS.elite * hot.blueprint) leave(up());
   // Each vault opened leaves a blueprint at its odds: an A- or S-Rank Gate can hold two.
-  for (let k = 0; k < vault; k++) if (r() < BLUEPRINTS.vault) leave(rank);
+  for (let k = 0; k < vault; k++) if (r() < BLUEPRINTS.vault * hot.blueprint) leave(rank);
   // A boss felled the way its condition asks leaves a blueprint at its odds; each Feat met for the first time,
   // the Gate's alloy, but for the one Feat on some Gates that pays a blueprint.
   for (const x of extra.drops) if (x.boss && r() < DROP.bossBlueprint) leave(rank);
@@ -1386,7 +1437,7 @@ function spoils(s: Save, d: Dungeon, run: OpenRaid, r: () => number, fights: num
   }
   // A piece found whole, rarely.
   const forged: string[] = [];
-  if (cleared && r() < FORGED.clear) {
+  if (cleared && r() < FORGED.clear * hot.whole) {
     const pool = ofRank(rank);
     const id = pool[Math.floor(r() * pool.length)]?.id;
     if (id) forged.push(id);
@@ -1418,11 +1469,13 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   // Ascension pays more for the gate itself, at the level the run was entered at.
   const level = asc.levelOf(run);
   const pay = asc.payShare(level);
+  // A Red Gate pays its share more for everything the Gate itself does.
+  const hotShards = run.red ? RED_PAY.shards : 1, hotXp = run.red ? RED_PAY.xp : 1;
   const share = outcome === 'cleared' ? 1 : outcome === 'withdrawn' ? withdrawShare(run.at, depth) : FAIL_SHARE;
   const firstClear = outcome === 'cleared' && !tower && !s.gates.cleared.includes(home.id);
   const banked = kept && !practice ? shop.earn(s, run.purse ?? 0) : 0;
-  const shards = (practice ? 0 : shop.earn(s, shop.gateShards(d.rank, share * pay))) + banked;
-  const bounty = firstClear && !practice ? shop.earn(s, shop.gateShards(d.rank, 2 * pay)) : 0;
+  const shards = (practice ? 0 : shop.earn(s, shop.gateShards(d.rank, share * pay * hotShards))) + banked;
+  const bounty = firstClear && !practice ? shop.earn(s, shop.gateShards(d.rank, 2 * pay * hotShards)) : 0;
   // Read the grade before the experience lands: a level-up must not decide whether this was a
   // reach, or redraw the allies who were actually in the party.
   const reach = outcome === 'cleared' && rankIdx(d.rank) > rankIdx(licensedRank(s));
@@ -1435,7 +1488,7 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   const firstShadow = shadows.firstToCome(s);
   const fights = steps.filter((x) => x.kind === 'fight').length;
   const elites = steps.filter((x) => x.kind === 'elite').length;
-  // The contracts count what the run did, and their experience lands with the gate's.
+  // The contracts count what the run did, and their experience lands with the gate's. Fodder counts toward none of them.
   const deal = practice ? contracts.nothing() : contracts.count(s, {
     rank: d.rank, cleared: outcome === 'cleared', fatigue: run.fatigue ?? 0, felled: run.felled,
     shadowKills: run.squad.reduce((n, id) => n + (run.kills[id]?.kills ?? 0), 0),
@@ -1443,7 +1496,7 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
     offroad: (run.path ?? []).some((id, i) => (m.tower ? id !== road[i] : !road.includes(id))),
   }, dayKey(now));
   const gateXp = GATE_XP[d.rank as Rank] ?? 0;
-  const xpDue = (practice ? (outcome === 'cleared' ? practiceAward(s) : 0) : Math.round(gateXp * share * pay) + (firstClear ? Math.round(gateXp * pay) : 0)) + deal.xp;
+  const xpDue = (practice ? (outcome === 'cleared' ? practiceAward(s) : 0) : Math.round(gateXp * share * pay * hotXp) + (firstClear ? Math.round(gateXp * pay * hotXp) : 0)) + deal.xp;
   const xp = xpDue > 0 ? grantXP(s, xpDue) : null;
 
   // Carried out, the party leaves with nothing it found; walking out, it keeps everything.
@@ -1543,7 +1596,8 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
       if (outcome === 'cleared') s.gates.together[a.id] = (s.gates.together[a.id] ?? 0) + 1;
     }
     hunters.log(s, allies.map((a) => a.id), run.kills, run.day, outcome);
-    for (const id of run.felled) {
+    // The hunter's own record counts every creature defeated, fodder too.
+    for (const id of [...run.felled, ...(run.fodder ?? [])]) {
       const fam = enemyById(id)?.family;
       if (fam) s.stats.killsByFamily[fam] = (s.stats.killsByFamily[fam] ?? 0) + 1;
     }
@@ -1578,6 +1632,7 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   if (outcome === 'cleared' && !tower) {
     if (!s.gates.cleared.includes(home.id)) s.gates.cleared.push(home.id);
     if (!rifted) seal(s, d, dayKey(now));
+    if (run.red && !(s.gates.red ?? []).includes(home.id)) s.gates.red = [...(s.gates.red ?? []), home.id];
   }
   const carried = outcome === 'defeated' && !practice ? vitals.wipe(s, d.rank, firstDefeat, now) : null;
   // A Rift is scored as it ends, a line at a time, and the day's attempt is written with it.
@@ -1599,7 +1654,7 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   s.log.unshift({ day: dayKey(now), kind: 'gate', name: `${d.name}, ${outcome}`, xp: xp?.gained ?? 0 });
   s.log.length = Math.min(s.log.length, LOG_MAX);
   return {
-    outcome, dungeonId: d.id, shards, banked, bounty, xp, loot, shadowLoot, mats, blueprints: left.blueprints, familiarity, lingering,
+    outcome, dungeonId: d.id, ...(run.red ? { red: true as const } : {}), shards, banked, bounty, xp, loot, shadowLoot, mats, blueprints: left.blueprints, familiarity, lingering,
     steps: run.at, depth, rooms: m.tower ? null : m.nodes.length - 1, contracts: deal, spire: climb, grew, ready, assoc: job, ascended, chosen,
     heroHp: out.hp, heroMax: out.hpMax, carried, learned, kit, allies: allies.map((a) => a.name),
     seals: extra.seals.slice(), feats: { asked, met, fresh, pay: featPay(fresh, bpFeat, left.feat) }, drops: kept ? extra.drops.length : 0,
@@ -1637,12 +1692,64 @@ export function extract(s: Save, l: Lingering, roll: number, now = Date.now()): 
 
 // ------------------------------------------------------------------ projection
 
+/** What the System walks a Gate's road with, headlessly: the brief's projection, and the reference's (`weigh.evenOf`). */
+export interface SystemRun {
+  d: Dungeon; m: GateMap; walk: ReturnType<typeof systemWalk>; specs: UnitSpec[];
+  lean?: Carried['lean']; levels?: Record<string, number>; tactic?: Tactic; level?: number; seals?: readonly SealId[]; walker?: number | null;
+  /** The share of HP the hunter walks in with. */
+  frac?: number;
+  even?: number; answer?: number; tune?: number; red?: boolean;
+}
+
+/** One run of the System's road through a Gate, start to end or to the fight it loses. */
+export function systemRun(c: SystemRun, seed: string) {
+  const { d, m, specs, level = 0, seals = [] } = c;
+  // What the System's run carries: the blessings it takes, and the skills it hones.
+  const held: Carried & { party: UnitSpec[]; honed: string[] } = { seed, lean: c.lean, blessings: [], tiers: {}, honed: [], levels: c.levels, party: specs };
+  let party = buildParty(specs);
+  // A rest as the System uses it: Heal while the hunter is low, Hone while they are not.
+  const restNow = () => {
+    const pick = systemRestPick(party[0].hp / party[0].maxHp, held, level, seals);
+    if (pick.kind === 'heal') rest(party, level, seals);
+    else if (pick.kind === 'steady') steady(party);
+    else { held.honed = [...held.honed, pick.skill]; party = rebless(party, specs, held); }
+  };
+  party[0].hp = Math.max(1, Math.round(party[0].maxHp * (c.frac ?? 1)));
+  let won = true;
+  let tally: RunTally = { downs: 0, lowest: 1 };
+  const fights: { kind: string; won: boolean; rounds: number }[] = [];
+  for (const step of c.walk) {
+    // A rest it found, used where the System uses it: at once on a floor above the boss's, before the boss on its own.
+    if ('rest' in step) { restNow(); continue; }
+    const x = m.byId[step.enter];
+    if (isFight(x)) {
+      const ch = openChamber(d, seed, x.n, party, chamberAt(d, x, level, c.walker ?? null, seals), { tactic: c.tactic, ascension: level, seals, even: c.even, answer: c.answer, tune: c.tune, red: c.red }).result();
+      tally = feats.count(tally, ch, x.kind === 'elite');
+      won = ch.won;
+      fights.push({ kind: x.kind, won, rounds: ch.rounds });
+      if (!won) break;
+      tally.par = (tally.par ?? 0) + par.parOf(d.rank, x.kind);
+    } else if (x.kind === 'rest') {
+      // Up a tower, a rest is taken as it is reached; in a Gate, the walk says when.
+      if (m.tower) restNow();
+    } else if (x.kind === 'shrine' || x.kind === 'font') {
+      const offer = blessings.offerFor(held, x);
+      const pick = offer.picks[blessings.systemPick(offer, held)];
+      if (pick) { blessings.take(held, pick); party = rebless(party, specs, held); }
+    } else {
+      const e = eventAt(x)?.choices[systemChoice(x, undefined, specs[0])];
+      if (e) touch(party, rng(`proj|choice|${seed}|${x.id}`)() < oddsOf(e, specs[0], level) ? e.win : e.lose ?? e.win);
+    }
+  }
+  return { won, hero: party[0], tally, fights };
+}
+
 /**
  * The brief's verdict: walk the System's road through today's map headlessly
  * and count. No hand-tuned ladder to drift out of date; the engine answers for
  * itself, about the road it shows.
  */
-export function project(s: Save, d: Dungeon, runs = 24, now = Date.now(), seals: readonly SealId[] = []) {
+export function project(s: Save, d: Dungeon, runs = 24, now = Date.now(), seals: readonly SealId[] = [], asRed = false) {
   const day = dayKey(now);
   // The run would be entered at the level chosen (a Trial, at its own): the projection plays every rule it brings, and every Seal taken.
   const level = asc.entryLevel(s, d, isPractice(d));
@@ -1669,47 +1776,16 @@ export function project(s: Save, d: Dungeon, runs = 24, now = Date.now(), seals:
   const rounds: number[] = [];
   const medals: Record<MedalId, number> = { gold: 0, silver: 0, bronze: 0 };
   const perFight: Record<string, { n: number; rounds: number }> = {};
+  // Taken red, it answers nobody, as `begin` has it.
+  const hot = asRed && red.canRed(s, d);
+  const ctx: SystemRun = { d, m, walk, specs, lean, levels, tactic: s.gates.tactic, level, seals: taken, walker, frac, even: weigh.evenOf(d, day), answer: hot ? 0 : weigh.answerOf(s, d, now, level, specs), red: hot };
   for (let i = 0; i < runs; i++) {
-    const seed = `proj|${d.id}|${day}|${i}`;
-    // What the System's run carries: the blessings it takes, and the skills it hones.
-    const held: Carried & { party: UnitSpec[]; honed: string[] } = { seed, lean, blessings: [], tiers: {}, honed: [], levels, party: specs };
-    let party = buildParty(specs);
-    // A rest as the System uses it: Heal while the hunter is low, Hone while they are not.
-    const restNow = () => {
-      const pick = systemRestPick(party[0].hp / party[0].maxHp, held, level, taken);
-      if (pick.kind === 'heal') rest(party, level, taken);
-      else if (pick.kind === 'steady') steady(party);
-      else { held.honed = [...held.honed, pick.skill]; party = rebless(party, specs, held); }
-    };
-    party[0].hp = Math.max(1, Math.round(party[0].maxHp * frac));
-    let won = true;
-    let tally: RunTally = { downs: 0, lowest: 1 };
-    for (const step of walk) {
-      // A rest it found, used where the System uses it: at once on a floor above the boss's, before the boss on its own.
-      if ('rest' in step) { restNow(); continue; }
-      const x = m.byId[step.enter];
-      if (isFight(x)) {
-        if (x.kind === 'boss') reached++;
-        const ch = runChamber(d, seed, x.n, party, chamberAt(d, x, level, walker, taken), s.gates.tactic, level, taken);
-        tally = feats.count(tally, ch, x.kind === 'elite');
-        won = ch.won;
-        if (won) {
-          tally.par = (tally.par ?? 0) + par.parOf(d.rank, x.kind);
-          const k = (perFight[x.kind] ??= { n: 0, rounds: 0 });
-          k.n++; k.rounds += ch.rounds;
-        }
-        if (!won) break;
-      } else if (x.kind === 'rest') {
-        // Up a tower, a rest is taken as it is reached; in a Gate, the walk says when.
-        if (m.tower) restNow();
-      } else if (x.kind === 'shrine' || x.kind === 'font') {
-        const offer = blessings.offerFor(held, x);
-        const pick = offer.picks[blessings.systemPick(offer, held)];
-        if (pick) { blessings.take(held, pick); party = rebless(party, specs, held); }
-      } else {
-        const c = eventAt(x)?.choices[systemChoice(x, undefined, specs[0])];
-        if (c) touch(party, rng(`proj|choice|${seed}|${x.id}`)() < oddsOf(c, specs[0], level) ? c.win : c.lose ?? c.win);
-      }
+    const { won, hero, tally, fights } = systemRun(ctx, `proj|${d.id}|${day}|${i}`);
+    for (const f of fights) {
+      if (f.kind === 'boss') reached++;
+      if (!f.won) continue;
+      const k = (perFight[f.kind] ??= { n: 0, rounds: 0 });
+      k.n++; k.rounds += f.rounds;
     }
     if (won) {
       clears++;
@@ -1719,10 +1795,12 @@ export function project(s: Save, d: Dungeon, runs = 24, now = Date.now(), seals:
       // The System's road never clears every room, so Thorough is never the System's.
       for (const id of feats.judge(asked, tally, false)) featsMet[id]++;
     }
-    if (!won && party[0].hp <= 0) heroDown++;
+    if (!won && hero.hp <= 0) heroDown++;
   }
     rounds.sort((a, b) => a - b);
   return {
+    // What the day weighs and what the Gate answers this party with (`core/weigh.ts`), as the run would keep them.
+    even: ctx.even ?? 1, answer: ctx.answer ?? 0, red: hot,
     runs, cleared: clears, rate: clears / runs, heroDown, reachedBoss: reached, road: road.map((x) => x.id), feats: featsMet,
     // Par on the System's road, the rounds its middle clear took, how often it reached each medal, and the rounds
     // each kind of fight it won took (`npm run parstats` sets the pars from them).

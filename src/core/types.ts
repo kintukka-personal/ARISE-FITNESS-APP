@@ -194,7 +194,10 @@ export interface OpenRaid {
   carried: { hp: number; status: Record<string, number> }[];
   won: number;
   felled: string[];
-  kills: Record<string, { kills: number; bosses: number }>;
+  /** The fodder defeated (`data/horde.ts`), by id: counted in the hunter's own record, and nowhere else: no Daily Quest, no Association job, no pay. */
+  fodder?: string[];
+  /** Those each ally helped defeat, by its id: `fodder` of them counted apart, since they pay a Shadow no XP. */
+  kills: Record<string, { kills: number; bosses: number; fodder?: number }>;
   startHp: number;
   bossFaced: boolean;
   /** Everyone as they walked in, fixed for the whole run so a chamber always replays the same. */
@@ -210,7 +213,7 @@ export interface OpenRaid {
   map: string;
   path: string[];
   /** How the map is drawn: a Gate's labyrinth floors. Runs opened before them walk the smaller floors (`floors`), one floor of rooms (`rooms`), or the tower they began on (none). */
-  layout?: 'labyrinth6' | 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
+  layout?: 'labyrinth7' | 'labyrinth6' | 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
   /** The map has been charted by a Gate Survey: its hidden passages open with no noticing. */
   charted?: boolean;
   /** The toll doors paid for, by `map.pairKey`: open for good. */
@@ -246,6 +249,14 @@ export interface OpenRaid {
   ascension?: number;
   /** The level of the Chosen met in the boss's place, if one held the gate and the run was entered high enough. */
   chosen?: number | null;
+  /**
+   * The day's weight on the Gate's creatures, and the share more they hit for, both fixed as the run walked in
+   * (`core/weigh.ts`). Unset, none: a run opened before them, a tower, or the Practice Gate.
+   */
+  even?: number;
+  answer?: number;
+  /** Taken red (`data/red.ts`), fixed as the run walked in: its creatures stronger, its pay higher. */
+  red?: true;
   /**
    * The Gate's budget of moves, fixed as the run walked in (`clock.budgetOf`). Unset, the run has no clock:
    * a tower, the Practice Gate, or a run opened before the clock.
@@ -422,6 +433,8 @@ export interface Save {
   tracked: string[];
 
   gates: {
+    /** Every Gate cleared red at least once, by id. */
+    red?: string[];
     clears: number;
     fails: number;
     withdrawn: number;

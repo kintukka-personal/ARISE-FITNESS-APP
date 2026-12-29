@@ -6,7 +6,7 @@
 import { boonById, TIERS } from '@/data/blessings';
 import { pathOf } from '@/data/tree';
 import { describe } from '@/core/blessings';
-import { Glyph, STAT_ICON } from './icons';
+import { Icon } from './icons';
 import { Keyed } from './keyed';
 import type { TipText } from './tip';
 import { Facts } from './components';
@@ -52,11 +52,10 @@ export function BoonCard({ id, tier, from, onPick }: { id: string; tier: number;
   const b = boonById(id);
   const said = describe(id, tier);
   if (!b) return null;
-  const marks = b.paths.map((k) => STAT_ICON[k] ?? 'star');
   const body = (
     <>
-      <span class={`boonc__seal ${marks.length > 1 ? 'is-duo' : ''}`} aria-hidden="true">
-        {marks.map((g, i) => <Glyph key={i} name={g} />)}
+      <span class={`boonc__seal ${b.paths.length > 1 ? 'is-duo' : ''}`} aria-hidden="true">
+        <Icon name={`bn-${id}`} />
       </span>
       <span class="boonc__body">
         <span class="boonc__head"><b class="boonc__name">{said.name}</b><TierPips tier={tier} from={from} /></span>
@@ -73,19 +72,19 @@ export function BoonCard({ id, tier, from, onPick }: { id: string; tier: number;
 }
 
 /**
- * A blessing the run holds, as the run strip shows it: its Path's mark in a diamond and its tier's numeral,
+ * A blessing the run holds, as the run strip shows it: its mark in a diamond and its tier's numeral,
  * nothing more. A tap tells its name and what it does, in the tip the fight's words open (`tell`).
  */
 export function BoonChip({ id, tier, tell }: { id: string; tier: number; tell: (el: Element, title: string, lines: string[], more?: Partial<TipText>) => void }) {
   const said = describe(id, tier);
   const b = boonById(id);
   const title = `${said.name}${b ? ` ${TIERS[tier - 1]}` : ''}`;
-  const marks = (b?.paths ?? ['']).map((k, i) => <Glyph key={i} name={STAT_ICON[k] ?? 'star'} />);
-  // Its tooltip leads with its Path's mark, as a habit's leads with the habit's.
-  const mark = <span class="tip__mark tip__mark--boon">{marks}</span>;
+  const art = <Icon name={b ? `bn-${id}` : 'star'} />;
+  // Its tooltip leads with its mark, as a habit's leads with the habit's.
+  const mark = <span class="tip__mark tip__mark--boon">{art}</span>;
   return (
     <button type="button" class="boon" aria-label={`${title}: ${said.text}`} onClick={(e) => tell(e.currentTarget, title, [said.text], { mark, kind: 'Blessing' })}>
-      <span class="boon__mark" aria-hidden="true">{marks}</span>
+      <span class="boon__mark" aria-hidden="true">{art}</span>
       {b && <b class="boon__tier" aria-hidden="true">{TIERS[tier - 1]}</b>}
     </button>
   );

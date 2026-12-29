@@ -100,7 +100,7 @@ export interface AssocMove { from: number; to: number; need: number }
 
 /**
  * Count a run toward the job in hand: a clear of its Gate, or its creature or boss felled, anywhere.
- * Kills count however the run ended; a clear only when it cleared. A Chosen standing in the boss's
+ * Kills count however the run ended, fodder's never; a clear only when it cleared. A Chosen standing in the boss's
  * place in the job's Gate is that boss, for a boss job: a clear there fells it (as `walkers.fell`
  * has it), so the job is never shut out while the Chosen holds the Gate. Returns the move, or null. Mutates.
  */

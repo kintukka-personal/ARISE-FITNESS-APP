@@ -8,7 +8,7 @@ import { useSave } from '@/store';
 import { Btn } from '@/ui/components';
 import { askName } from '@/ui/ask';
 import { confirm, openSheet, sys, toast } from '@/ui/overlays';
-import { Glyph } from '@/ui/icons';
+import { Glyph, Sign } from '@/ui/icons';
 import { openRecords, unread } from './Records';
 import { openGuide } from './Guide';
 
@@ -38,14 +38,14 @@ function Settings() {
     <div class="stack settings">
       {/* The Guide first, as a card: every rule, with its numbers read from the engine. */}
       <button type="button" class="setguide" onClick={() => { sfx.tap(); openGuide(); }}>
-        <span class="setguide__mark"><Glyph name="book" /></span>
+        <span class="setguide__mark"><Sign name="book" /></span>
         <span class="setguide__text"><b>How Arise Works</b><small>The Guide: every rule, with its numbers.</small></span>
         <Glyph name="chevron" class="setguide__go" />
       </button>
 
       {s.story.length > 0 && (
         <button type="button" class="setguide" onClick={() => { sfx.tap(); openRecords(); }}>
-          <span class="setguide__mark"><Glyph name="crown" /></span>
+          <span class="setguide__mark"><Sign name="crown" /></span>
           <span class="setguide__text"><b>Records</b><small>{unread(s) ? `New: ${unread(s)}` : 'Everything said to you so far.'}</small></span>
           <Glyph name="chevron" class="setguide__go" />
         </button>
@@ -101,10 +101,24 @@ function Settings() {
         </div>
         {store.backup() && <Btn kind="ghost" block onClick={restoreBackup}>Restore Previous Save</Btn>}
       </section>
+      <Btn kind="ghost" block onClick={openCredits}>Credits</Btn>
       <Btn kind="danger" block onClick={erase}>Erase Everything</Btn>
       <small class="muted center settings__foot"><span>Arise v{__APP_VERSION__}</span><span>Instructor Ryn Valcorde</span><span>All data is stored on this device.</span></small>
     </div>
   );
+}
+
+/** Whose outlines the icons were made from: their licence asks for their names (docs/ICONS.md). */
+const ICON_AUTHORS = ['Lorc', 'Delapouite', 'John Colburn', 'Felbrigg', 'John Redman', 'Carl Olsen', 'Sbed', 'PriorBlue', 'Willdabeast', 'Viscious Speed', 'Lord Berandas', 'Irongamer', 'HeavenlyDog', 'Lucas', 'Faithtoken', 'Skoll', 'Andy Meneely', 'Cathelineau', 'Kier Heyl', 'Aussiesim', 'Sparker', 'Zeromancer', 'Rihlsul', 'Quoting', 'Guard13007', 'DarkZaitzev', 'SpencerDub', 'GeneralAce135', 'Zajkonur', 'Catsu', 'Starseeker', 'Pepijn Poolman', 'Pierre Leducq', 'Caro Asercion'];
+function openCredits() {
+  openSheet({ title: 'Credits', system: { icon: null }, render: () => (
+    <div class="stack credits">
+      <section class="setsec"><header class="exsec__head"><span class="label">Painted icons</span><i aria-hidden="true" /></header>
+        <p class="muted">Made for Arise from outlines at game-icons.net, licensed CC BY 3.0 (creativecommons.org/licenses/by/3.0). Changed: sculpted, coloured, lit and combined.</p>
+        <p>{ICON_AUTHORS.join(', ')}.</p></section>
+      <section class="setsec"><header class="exsec__head"><span class="label">Plain icons</span><i aria-hidden="true" /></header>
+        <p class="muted">Phosphor Icons, MIT licence. Copyright 2020-2024 Phosphor Icons.</p></section>
+    </div>) });
 }
 
 function exportSave() {

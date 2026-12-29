@@ -412,9 +412,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .art[data-rarity='A'] { --rc: var(--rank-A); background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--rc) 34%, transparent), transparent 64%), linear-gradient(160deg, #241a08, #0b0904); }
 .art[data-rarity='A']::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 35%, rgba(255, 240, 200, 0.28) 50%, transparent 65%); }
 .art[data-rarity='S'] { --rc: var(--rank-S); color: #fff; background: radial-gradient(circle at 50% 55%, rgba(255, 120, 150, 0.45), transparent 66%), linear-gradient(160deg, #2a0814, #0b0408); box-shadow: inset 0 0 0 1px #ffd0dc; }
-.art__rays { position: absolute; inset: -40%; display: none; background: repeating-conic-gradient(from 0deg, rgba(255, 200, 215, 0.2) 0 8deg, transparent 8deg 22deg); }
-.art[data-rarity='S'] .art__rays { display: block; }
-.art__glyph { position: relative; width: 56%; height: 56%; opacity: 0.85; }
 /* A piece's score on its art, as the item bag's foot sets it: white and bold, on a dark backing so it reads on any rarity. */
 .art__score { position: absolute; left: 9px; top: 3px; z-index: 2; padding: 1px 3px; border-radius: 2px; background: var(--lift); font-size: 0.75rem; font-weight: 800; line-height: 1.1; color: #fff; }
 .art__tag { position: absolute; right: 4px; top: 2px; font-size: 0.8rem; }
@@ -460,28 +457,16 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .alerts > .hint { margin: 0; text-align: center; }
 
 /* The family glyphs, the insignia and the Shadow badge (ui/emblems.tsx). */
-.famglyph path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .insignia path { fill: currentColor; }
 .emblem { display: block; overflow: visible; }
 .emblem__shield { fill: rgba(16, 8, 36, 0.92); stroke: var(--arcane); stroke-width: 1; stroke-linejoin: round; }
-.emblem__glyph { fill: none; stroke: #f1e9ff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-.emblem__echo { fill: none; stroke: var(--arcane); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.6; }
 .emblem__insignia { fill: #c9a6ff; }
 /* A Shadow's badge carrying its creature's portrait: the dark it became, rimmed in violet, its eyes lit, a violet echo
    behind it, as Solo Leveling draws a shadow soldier. */
-.emblem__body path { fill: #0e0720; stroke: #b48cff; stroke-width: 0.9; stroke-linejoin: round; }
-.emblem__eyes path { fill: #efe4ff; filter: drop-shadow(0 0 1.2px #c9a6ff) drop-shadow(0 0 2.4px var(--arcane)); }
-.emblem__ghost path { fill: var(--arcane); opacity: 0.32; }
-
 /* A creature's portrait (ui/portraits.tsx; `cface`, apart from the coach's `portrait`): its body in the colour it is set in, its eyes lit. */
 .cface { display: block; flex: none; overflow: visible; }
-.cface__body path { fill: currentColor; }
-.cface.is-foe .cface__eyes path { fill: #ff3355; filter: drop-shadow(0 0 1px #ff3355); }
 .cface.is-red { color: #ff5d75; }
-.cface.is-red .cface__eyes path { fill: #fff4cf; filter: drop-shadow(0 0 1.2px #ffd36b); }
-.cface.is-shadow .cface__body path { fill: #0e0720; stroke: #b48cff; stroke-width: 0.7; stroke-linejoin: round; }
 .cface.is-shadow { filter: drop-shadow(0 0 3px var(--arcane-glow)); }
-.cface.is-shadow .cface__eyes path { fill: #efe4ff; filter: drop-shadow(0 0 1.5px var(--arcane)); }
 /* Two tools (a help and the close) take twice the room, so the title never runs under them. */
 .syshead.is-card .syshead__icon { padding: 0; min-width: 0; }
 /* A header box with something at its far right, in a fixed spot whatever the title's length (a hunter's favourite star). */

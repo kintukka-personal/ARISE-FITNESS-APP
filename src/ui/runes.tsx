@@ -17,6 +17,7 @@
  * cannot be mistaken for the colours that carry meaning (docs/VOICE.md, "Colour and emphasis").
  */
 import type { EngraveGroup, Engraving, EngravingId } from '@/data/engravings';
+import { Art } from './art';
 
 export type RuneState = 'sealed' | 'kept' | 'attuned' | 'dormant';
 
@@ -59,8 +60,8 @@ export const RUNE: Record<EngravingId, { hue: string; glyph: string }> = {
   plant: { hue: '#3fe39a', glyph: 'M12 21V5M12 11.5c-4.2 0-6.2-2.2-6.5-5.8 4 .2 6.2 2.2 6.5 5.8zM12 16c4.2 0 6.2-2.2 6.5-5.8-4 .2-6.2 2.2-6.5 5.8zM8.5 21h7' },
 };
 
-/** Each kind's stone, on a 48-unit grid: its outline, and the faint facets a gem is cut with. */
-const STONE: Record<EngraveGroup, { body: string; facets?: string; glyph: string }> = {
+/** Each kind's stone, on a 48-unit grid: its outline, drawn while its socket is empty, and where a glyph is cut on it. */
+const STONE: Record<EngraveGroup, { body: string; glyph: string }> = {
   weapon: {
     body: 'M24 3.5c3 1.5 7.5 5 10 9 2.8 4.5 4 12.5 2.6 19-1.2 5.5-5.6 10.9-10.6 12.7-4.4 1.4-9.6-.6-12.6-4.6-3.2-4.2-3.8-11.6-2.8-18 1-6.6 4-12 8.4-15.6 1.6-1.4 3.4-2.6 5-2.5z',
     glyph: 'translate(11.4 12) scale(1.02)',
@@ -71,18 +72,9 @@ const STONE: Record<EngraveGroup, { body: string; facets?: string; glyph: string
   },
   jewellery: {
     body: 'M18 4.5h12L41.5 15v16.5l-11 12h-13l-11-12V15z',
-    facets: 'M19.6 10.5h8.8l7 6.6V29l-7 7.5h-8.8l-7-7.5V17.1zM18 4.5l1.6 6M30 4.5l-1.6 6M41.5 15l-6.1 2.1M41.5 31.5l-6.1-2.5M30.5 43.5l-2.1-7M17.5 43.5l2.1-7M6.5 31.5l6.1-2.5M6.5 15l6.1 2.1',
     glyph: 'translate(12 11.8)',
   },
 };
-
-/** A few flecks in the stone, the same for an engraving every time it is drawn. */
-function flecks(id: string): { x: number; y: number; r: number; d: boolean }[] {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
-  const next = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) % 1000) / 1000;
-  return Array.from({ length: 6 }, () => ({ x: 14 + next() * 20, y: 12 + next() * 24, r: 0.35 + next() * 0.55, d: next() > 0.5 }));
-}
 
 /** The glyph's strokes alone, for a mark too small for its stone (a tile's corner, a find). */
 export function RuneGlyph({ e, size = 16, dim = false }: { e: Engraving; size?: number; dim?: boolean }) {
@@ -108,12 +100,8 @@ export function Runestone({ e, size = 48, state = 'kept', drawn = false }: { e: 
           <i /><i /><i /><i />
         </span>
       )}
+      <Art sheet="goods" name={`stone-${e.group}`} class="rune__stone" />
       <svg viewBox="0 0 48 48" width={size} height={size}>
-        <ellipse class="rune__shade" cx="24" cy="44.5" rx="14" ry="2.6" />
-        <path class="rune__body" d={st.body} />
-        <path class="rune__face" d={st.body} transform="translate(1.2 1) scale(0.9)" />
-        {st.facets && <path class="rune__facets" d={st.facets} />}
-        {flecks(e.id).map((f, i) => <circle key={i} class={f.d ? 'rune__fleck is-dark' : 'rune__fleck'} cx={f.x} cy={f.y} r={f.r} />)}
         <g transform={st.glyph}>
           <path class="rune__groove" d={r.glyph} transform="translate(0.45 0.65)" />
           <path class="rune__cut" d={r.glyph} pathLength={100} />

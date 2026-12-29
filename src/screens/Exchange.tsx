@@ -17,7 +17,7 @@ import { ShopArt, type ShopArtId } from '@/ui/shopart';
 import { MatArt } from '@/ui/forge';
 import { Btn, Facts, GearArt, Section, Shards, useNow } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Shard } from '@/ui/icons';
+import { Glyph, Shard, Sign } from '@/ui/icons';
 import { ask } from '@/ui/ask';
 import { openSheet, sys, toast } from '@/ui/overlays';
 import { drinkFlow } from './Inventory';
@@ -33,15 +33,15 @@ const rarerThanWorn = (s: Save, defId: string) => {
   return !!d && gear.SLOTS.filter((x) => x.accepts === d.slot).some((x) => { const it = gear.equippedIn(s, x.key); return !it || at(gear.defOf(it)?.rank ?? 'E') < at(d.rank); });
 };
 
-export function openExchange() {
+export function openExchange(tab: Tab = 'bp') {
   if (!store.get().seen.includes('shop-visited')) store.update((x) => { x.seen.push('shop-visited'); });
-  openSheet({ title: 'Exchange', system: { icon: null }, render: () => <Exchange /> });
+  openSheet({ title: 'Exchange', system: { icon: null }, render: () => <Exchange initial={tab} /> });
 }
 
 /** Not enough Mana Shards for it: the System's refusal, with the count. */
 const short = (price: number) => sys(system.refuse([`Not enough Mana Shards. (${store.get().wallet.shards}/${price})`], 'gear'));
 
-type Tab = 'bp' | 'mats' | 'potions' | 'gates';
+export type Tab = 'bp' | 'mats' | 'potions' | 'gates';
 
 /** The shop's four counters, as the reference shops set their tabs across the top: each its mark, its name and what it holds. */
 const TABS: { key: Tab; name: string; glyph: string }[] = [
@@ -117,7 +117,7 @@ function GoodDock({ g, short: isShort, onClose }: { g: Good; short: boolean; onC
   );
 }
 
-function Exchange() {
+function Exchange({ initial }: { initial: Tab }) {
   const s = useSave();
   useNow();
   const offers = shop.shelf(s);
@@ -228,7 +228,7 @@ function Exchange() {
     buzz([14, 30, 22]);
     toast(`${SURVEY.name} bought. ${shop.held(store.get(), 'survey')} held.`, 'xp');
   };
-  const [tab, setTab] = useState<Tab>('bp');
+  const [tab, setTab] = useState<Tab>(initial);
   const [pick, setPick] = useState<string | null>(null);
   const goods: Good[] = [
     ...offers.map((o): Good => {
@@ -236,7 +236,7 @@ function Exchange() {
       const props = [...STATS.filter((k) => d.core[k]), ...(d.rolls ?? []).map((r) => gear.rollName(r.stat))];
       return {
         key: `bp-${o.index}`, tab: 'bp', rank: d.rank, name: d.name,
-        art: <span class="shopbp"><GearArt defId={o.defId} size={50} plain /><Glyph name="blueprint" class="shopbp__mark" /></span>,
+        art: <span class="shopbp"><GearArt defId={o.defId} size={50} plain /><Sign name="blueprint" class="shopbp__mark" /></span>,
         kind: `${gear.RARITY[d.rank].name} ${d.slot}${d.set ? `, ${d.set} set` : ''}`,
         gives: 'Blueprint',
         note: <>
@@ -315,7 +315,7 @@ function Exchange() {
           return (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} class={`extab ${tab === t.key ? 'is-on' : ''}`}
               onClick={() => { sfx.tap(); setTab(t.key); setPick(null); }}>
-              <Glyph name={t.glyph} />
+              <Sign name={t.glyph} />
               <span>{t.name}</span>
               {t.key === 'bp' && ups > 0 && <b class="extab__up num" aria-label={`${ups} upgrades`}>▲ {ups}</b>}
             </button>

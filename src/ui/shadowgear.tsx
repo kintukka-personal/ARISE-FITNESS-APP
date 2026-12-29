@@ -14,19 +14,23 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Empty, RankPlate } from './components';
 import { buzz } from './feedback';
+import { GearPic, type PicKind } from './gearpic';
 import { Glyph } from './icons';
 import { openSheet } from './overlays';
 
 /** What a piece adds, as its card writes it: `STR +8   AGI +4`. */
 export const statsText = (it: ShadowItem) => STATS.filter((k) => it.stats[k]).map((k) => `${k} +${it.stats[k]}`);
 
-/** A piece's art: its slot's glyph in its grade's light, edged in the Shadows' violet. */
+/** What each slot is drawn as. */
+const PIC: Record<shadowgear.ShadowSlot, PicKind> = { weapon: 'sword', offhand: 'shield', armour: 'chest', accessory: 'amulet' };
+
+/** A piece's art in its grade's light, edged in the Shadows' violet; an empty slot, its glyph. */
 export function ShadowGearArt({ it, slot, size = 48 }: { it?: ShadowItem; slot?: shadowgear.ShadowSlot; size?: number }) {
   const def = shadowgear.slotDef(it?.slot ?? slot ?? 'weapon');
   return (
     <span class={`sgart ${it ? 'is-on' : 'is-empty'}`} data-rarity={it?.rank} style={`--s: ${size}px`} aria-hidden="true">
       <span class="sgart__glow" />
-      <Glyph name={def.glyph} class="sgart__glyph" />
+      {it ? <GearPic kind={PIC[def.key]} rank={it.rank} /> : <Glyph name={def.glyph} class="sgart__glyph" />}
     </span>
   );
 }

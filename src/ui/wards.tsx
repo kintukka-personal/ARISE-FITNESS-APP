@@ -6,7 +6,7 @@
  * same way (`screens/Shadows.tsx`).
  */
 import { RESIST_STATUS, STATUS, STATUS_TEXT } from '@/core/combat';
-import { STATUS_MARK, StatusMark } from './effects';
+import { hasStatusMark, StatusMark } from './effects';
 import { InfoTag } from './infotag';
 import { keyedClass, keyedParts } from './keyed';
 import type { TipText } from './tip';
@@ -20,7 +20,7 @@ export function wardTip(st: string, kind: WardKind, tone: TipText['tone'] = 'gat
     title: st,
     kind,
     tone,
-    mark: STATUS_MARK[st] ? <span class="tip__mark tip__status"><StatusMark name={st} /></span> : undefined,
+    mark: hasStatusMark(st) ? <span class="tip__mark tip__status"><StatusMark name={st} /></span> : undefined,
     lines: [
       kind === 'Immune' ? `${st} never lands on it, whatever inflicts it.` : `Against ${st}, it has Status Save +${RESIST_STATUS}.`,
       ...(does ? [`${st}: ${does}.`] : []),
@@ -35,7 +35,7 @@ export function WardWords({ names, kind, tone }: { names: readonly string[]; kin
       {names.map((st, i) => (
         <span key={st} class="bstatus is-ward">
           <InfoTag class="wardword" tip={wardTip(st, kind, tone)}>
-            {STATUS_MARK[st] && <span class="tag__mark"><StatusMark name={st} /></span>}{st}
+            {hasStatusMark(st) && <span class="tag__mark"><StatusMark name={st} /></span>}{st}
           </InfoTag>
           {i < names.length - 1 ? ',' : ''}
         </span>
@@ -50,7 +50,7 @@ export function statusTip(st: string, tone: TipText['tone'] = 'gate'): TipText {
     title: st,
     kind: 'Status',
     tone,
-    mark: STATUS_MARK[st] ? <span class={`tip__mark tip__status ${STATUS[st]?.good ? 'is-good' : ''}`}><StatusMark name={st} /></span> : undefined,
+    mark: hasStatusMark(st) ? <span class={`tip__mark tip__status ${STATUS[st]?.good ? 'is-good' : ''}`}><StatusMark name={st} /></span> : undefined,
     lines: STATUS_TEXT[st] ? [`${STATUS_TEXT[st]}.`] : [],
   };
 }

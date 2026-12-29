@@ -34,15 +34,11 @@
 .foe:nth-child(3) .cface { animation-delay: -2.2s; }
 @keyframes foeIdle { 50% { transform: translateY(-3.5%) scale(1.015); } }
 .bf .cface.is-red { color: #14060c; }
-.bf .foe .cface__body path { fill: #150a13; stroke: #ff8a9c; stroke-width: 0.34; stroke-linejoin: round; paint-order: stroke; }
-.bf .foe.is-boss .cface__body path { stroke: #ffc46b; }
-.bf .foe .cface__eyes path { fill: #ffe9b0; filter: drop-shadow(0 0 0.7px #ff3a4c) drop-shadow(0 0 1.6px #ff3a4c); }
 .foe__body::before { content: ''; position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 70, 90, 0.36), transparent); }
 .foe.is-boss .foe__body::before { inset: -12%; background: radial-gradient(closest-side, rgba(255, 120, 50, 0.46), transparent); }
 .foe__ground { position: absolute; left: 14%; right: 14%; bottom: 16px; height: 13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent); }
 .foe.is-aimed .foe__ground { background: radial-gradient(closest-side, transparent 58%, var(--blood) 62%, rgba(255, 77, 109, 0.28) 78%, transparent); height: 17%; left: 4%; right: 4%; }
 .foe.is-aimed .foe__body { transform: scale(1.05); }
-.foe.is-aimed .cface__body path { stroke: #fff; stroke-width: 0.45; }
 .foe.is-far .foe__body { filter: brightness(0.62); }
 .foe.is-down { opacity: 0; pointer-events: none; }
 .bf:not(.is-turn) .foe__intent { opacity: 0.55; }
@@ -111,9 +107,6 @@
 .ally--shadow .ally__face { place-items: center; border-color: rgba(155, 107, 255, 0.7); background: linear-gradient(170deg, rgba(104, 60, 200, 0.55), rgba(14, 6, 34, 0.95) 75%); }
 .ally--shadow .cface { width: 84%; height: 84%; }
 .hface { display: block; }
-.hface__body path { fill: #0b1526; stroke: #a9cdf2; stroke-width: 0.5; stroke-linejoin: round; }
-.hface.is-you .hface__body path { stroke: #8be6ff; }
-.hface__lit path { fill: #dff6ff; filter: drop-shadow(0 0 1.2px var(--mana)); }
 .ally__name { width: 100%; margin-top: 3px; overflow: hidden; font-size: 0.75rem; font-weight: 700; line-height: 1.25; text-align: center; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 4px #000; }
 .ally .hpb { width: 100%; height: 6px; }
 .ally__hp { margin-top: 2px; color: var(--ink-2); font-size: 0.72rem; font-weight: 700; line-height: 1.1; }
@@ -217,3 +210,23 @@
 .act.is-met:not(.is-off) { box-shadow: inset 0 0 0 1.5px #7fb6ff, 0 0 18px rgba(127, 182, 255, 0.35); }
 .act.is-met .act__ko { background: #7fb6ff; color: #06122a; }
 .act.is-small .act__ko { top: -12px; font-size: 0.66rem; line-height: 16px; }
+
+/* A room with the weak in it (`data/horde.ts`): every line takes the height the field gives it (`linesOf`, ui/battle.tsx). */
+.bf__row.is-packed:nth-child(n) { flex-wrap: nowrap; gap: 0.6cqw; margin-bottom: 0; }
+.bf__row.is-packed .foe:nth-child(n) { width: min(calc(94cqw / var(--n)), calc(var(--fh) * 1.12)); }
+.bf__row.is-crowd { gap: 0; }
+.bf__row.is-crowd .foe:nth-child(n) { width: min(calc(96cqw / var(--n)), max(44px, calc(var(--fh) * 1.12))); }
+.bf__row.is-crowd .foe.is-leader:nth-child(n) { --fh2: calc(var(--fh) * 1.4); width: calc(var(--fh) * 1.4); z-index: 1; }
+.foe.is-leader .foe__body { width: calc(var(--fh) * 1.25); margin-top: calc(var(--fh) * -0.38); }
+.foe.is-fodder .foe__body { width: min(calc(var(--fh) * 0.96), 100%); }
+.foe.is-leader.is-fodder .foe__body { width: calc(var(--fh) * 1.25); }
+.foe.is-fodder .foe__bar { width: 74%; padding-top: 1px; }
+.foe.is-fodder .hpb { height: 5px; }
+.foe.is-fodder .foe__ground { bottom: 5px; }
+.foe.is-fodder .foe__body::before { opacity: 0.55; }
+.foe.is-fodder .foe__marks { position: absolute; z-index: 2; left: 0; right: 0; bottom: 8px; min-height: 0; margin: 0; pointer-events: none; }
+.foe.is-fodder .stp { width: 15px; height: 15px; }
+.foe.is-fodder .stp__turns { display: none; }
+.foe.is-fodder .foe__intent { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); max-width: none; margin-bottom: -4px; z-index: 5; }
+.foe.is-fodder.is-aimed { z-index: 4; }
+.foe.is-fodder .foe__hit::after { content: ''; position: absolute; inset: 0 -1px; }

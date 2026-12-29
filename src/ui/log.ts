@@ -5,7 +5,11 @@
  */
 import { throwable, type Ev } from '@/core/combat';
 
-export type Beat = { kind: 'round' | 'act' | 'drain' | 'aura'; ev: Ev[] };
+/** A `volley` is the weak creatures striking together (`data/horde.ts`): one beat, however many they are. */
+export type Beat = { kind: 'round' | 'act' | 'drain' | 'aura' | 'volley'; ev: Ev[] };
+
+/** Whether an event is still the volley's own: one of its creatures striking, or losing its turn. */
+const inVolley = (b: Beat, e: Ev) => b.kind === 'volley' && b.ev[0].t === 'volley' && (e.t === 'hit' || e.t === 'miss' || e.t === 'stun') && b.ev[0].us.includes(e.a);
 
 export function toBeats(log: Ev[]): Beat[] {
   const out: Beat[] = [];
@@ -13,6 +17,8 @@ export function toBeats(log: Ev[]): Beat[] {
   const push = (b: Beat) => { out.push(b); cur = b; };
   for (const e of log) {
     if (e.t === 'round') push({ kind: 'round', ev: [e] });
+    else if (e.t === 'volley') push({ kind: 'volley', ev: [e] });
+    else if (cur && inVolley(cur, e)) (cur as Beat).ev.push(e);
     else if (e.t === 'hit' || e.t === 'miss') {
       const c = cur as Beat | null;
       const head = c?.ev[0];
@@ -38,13 +44,21 @@ export function lines(b: Beat, name: (uid: string) => string, drop: (uid: string
   const hits = b.ev.filter((e): e is Extract<Ev, { t: 'hit' }> => e.t === 'hit');
   const first = b.ev[0];
   if (first.t === 'round') return [{ text: `Round ${first.n}`, tone: 'round' }];
-  if (hits.length) {
+  if (first.t === 'volley') {
+    // One line for all of them: what each of the party lost, and how many missed.
+    const lost = new Map<string, number>();
+    for (const h of hits) lost.set(h.v, (lost.get(h.v) ?? 0) + h.dmg);
+    const missed = b.ev.filter((e) => e.t === 'miss').length;
+    const n = new Set(b.ev.flatMap((e) => (e.t === 'hit' || e.t === 'miss' ? [e.a] : []))).size;
+    if (n) out.push({ text: `◆ ${n} ${n === 1 ? 'creature strikes' : 'creatures strike'}${lost.size ? ` → ${[...lost].map(([v, d]) => `${name(v)} -${d}`).join(', ')}` : ''}.${missed ? ` Missed: ${missed}.` : ''}`, tone: lost.size ? 'foe' : 'muted' });
+  } else if (hits.length) {
     const h = hits[0];
     const crit = hits.some((x) => x.crit);
     const targets = hits.map((x) => `${name(x.v)} -${x.dmg}${x.crit ? ' (Critical)' : ''}`).join(', ');
     out.push({ text: `${crit ? '✦' : '◆'} ${name(h.a)}: ${h.ab} → ${targets}`, tone: side(h.a) });
   }
   for (const e of b.ev) {
+    if (e.t === 'miss' && b.kind === 'volley') continue;
     if (e.t === 'miss') out.push({ text: `○ ${name(e.a)}: ${e.ab} → ${name(e.v)}. Missed.`, tone: 'muted' });
     else if (e.t === 'support') out.push({ text: `✦ ${name(e.a)}: ${e.ab}.${e.s === undefined ? ' Allies rallied.' : e.s ? ` Allies: [Effect: ${e.s}].` : ''}`, tone: side(e.a) });
     else if (e.t === 'cast') out.push({ text: e.k === 'taunt' ? `✦ ${name(e.a)}: ${e.ab}. Foes turned: ${e.n ?? 0}.` : `✦ ${name(e.a)}: ${e.ab}.`, tone: side(e.a) });
