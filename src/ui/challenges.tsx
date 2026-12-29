@@ -6,7 +6,7 @@
  * its box, face down, turned over and opened from the row. A row it did not meet stands dim from the start. A struck
  * star or medal keeps a glint crossing it.
  */
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { sfx } from '@/audio/audio';
 import * as forge from '@/core/forge';
@@ -16,6 +16,7 @@ import { FEATS } from '@/data/feats';
 import { EMBER } from '@/data/forge';
 import { Facts } from './components';
 import { buzz, reducedMotion } from './feedback';
+import { Art } from './art';
 import { MatArt } from './forge';
 import type { Loot, useReveal } from './loot';
 import { LootCell } from './loot';
@@ -26,9 +27,6 @@ const FIRST = 650;
 const BEAT = 720;
 /** Sparks thrown from a star or medal as it is struck. */
 const SPARKS = 8;
-
-/** A five-pointed star, drawn to fill: the Feat's mark. */
-const STAR = 'M12 2L14.65 9.16L22.27 9.46L16.28 14.19L18.35 21.54L12 17.3L5.65 21.54L7.72 14.19L1.73 9.46L9.35 9.16z';
 
 /** The blueprints the Feats paid, in their rows' order: these turn over in the Challenges, not among the Spoils. */
 export function featFinds(r: RaidResult): Loot[] {
@@ -117,24 +115,7 @@ function Paid({ pay, children }: { pay: FeatPay; children?: ComponentChildren })
 }
 
 /** The Feat's star: an outline until it is struck, then gold, a glint crossing it every few seconds. */
-function FeatStar({ on }: { on: boolean }) {
-  const id = useId();
-  return (
-    <svg class={`fstar ${on ? 'is-on' : 'is-off'}`} viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
-      <defs>
-        <linearGradient id={`${id}-g`} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0" stop-color="#fff4c9" />
-          <stop offset="0.42" stop-color="#ffcb5c" />
-          <stop offset="1" stop-color="#c4801a" />
-        </linearGradient>
-        <clipPath id={`${id}-c`}><path d={STAR} /></clipPath>
-      </defs>
-      {/* The gold is set inline: the outline's fill in the stylesheet would beat an attribute. */}
-      <path class="fstar__body" d={STAR} style={on ? { fill: `url(#${id}-g)` } : undefined} />
-      {on && <g clip-path={`url(#${id}-c)`}><rect class="shine" x="-6" y="-6" width="5" height="36" /></g>}
-    </svg>
-  );
-}
+const FeatStar = ({ on }: { on: boolean }) => <Art name="feat" size={34} class={`fstar ${on ? 'is-on is-shine' : 'is-off'}`} />;
 
 /** The strike: a flash, a ring going out and sparks thrown round, once, as the row lights. */
 function Burst() {

@@ -123,7 +123,7 @@ the table above gives it, so a player can tell who is talking before reading a w
 
 | Speaker | Frame |
 |---|---|
-| **The System** | The anime's window, below. Every System window, and every System surface on a screen: the Daily Quests, the Shadows screen's stage and orders, the Status sheet, Skills, Equipment, Inventory, the Exchange, the Gates board, the Army, the brief, item, Shadow and hunter cards, Quest Info, Quest Rewards, the notices after a run. Settings and the Guide take it too, at the owner's call |
+| **The System** | The anime's window, below. Every System window, and every System surface on a screen: the Daily Quests, the Shadows screen's stage and orders, the Status sheet, Skills, Equipment, Inventory, the Exchange, the Gates board, the Army, the brief, item, Shadow and hunter cards, Quest Info, Quest Rewards, the notices after a run. Settings, its Credits and the Guide take it too, at the owner's call |
 | **Valcorde** | His channel, below: his voice box on a screen, his windows, his tours and his card in the intro |
 | **The interface** | Its own windows (confirmations, tutorials) and the controls round the screens (the nav, the vitals, the docks): plain dark surfaces in Rajdhani, no lit edge |
 | **Other voices** | The red `danger` frame. Nothing else uses it |
@@ -918,7 +918,8 @@ does. The shelf sells blueprints, not gear: gear is forged.
 mark and how many lines it holds; a topic opened is its page, `All topics` at its head to go back. A search
 lists every line that holds the words under its topic, the words lit, or `Nothing in the Guide holds those
 words.` **Settings** opens on `How Arise Works` / `The Guide: every rule, with its numbers.`; its storage
-reads `Persistent` or `Best-effort` as a light over the line it has always had.
+reads `Persistent` or `Best-effort` as a light over the line it has always had. **Credits**, opened from it, names
+whose outlines the icons were made from and under what licence, and nothing else.
 
 **A run's results.** A title card: the Gate's plate and name small (`E-Rank` plate, `Rustwater Drain`), the
 outcome large in its colour on one line (`Gate Cleared`, `Floor 30 Cleared` green, `Withdrawn` orange, `Carried Out`

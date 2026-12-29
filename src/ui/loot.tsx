@@ -15,7 +15,7 @@ import { sfx } from '@/audio/audio';
 import * as gear from '@/core/gear';
 import type { Item } from '@/core/types';
 import { GearArt } from './components';
-import { Glyph } from './icons';
+import { Icon } from './icons';
 import { buzz, reducedMotion } from './feedback';
 
 /** How long loot of each grade gathers itself before it turns over, in ms, and how it lands in the hand. */
@@ -108,7 +108,7 @@ export function LootCell({ loot, i, state, onTap, onOpen, small }: { loot: Loot;
           {state === 'open' && (rank === 'A' || rank === 'S') && <><i class="aura__orbit" /><i class="aura__orbit aura__orbit--2" /></>}
         </span>
         {state === 'open' ? ('item' in loot ? <GearArt item={loot.item} size={small ? 32 : 56} /> : <GearArt defId={loot.defId} size={small ? 32 : 56} />) : <span class="flip__back">?</span>}
-        {state === 'open' && bp && <span class="haul__bp" aria-hidden="true"><Glyph name="blueprint" /></span>}
+        {state === 'open' && bp && <span class="haul__bp" aria-hidden="true"><Icon name="blueprint" /></span>}
         {state === 'open' && engraving && <span class="haul__engr" style={`--rh: ${RUNE[engraving.id].hue}`} aria-hidden="true"><RuneGlyph e={engraving} size={14} /></span>}
       </span>
       {!small && <small>{state === 'open' ? <>{bp && <b class="haul__bpname">Blueprint</b>}{engraving && <b class="haul__engrname">{engraving.name}</b>}{def?.name}</> : ''}</small>}

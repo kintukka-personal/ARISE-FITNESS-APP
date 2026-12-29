@@ -463,22 +463,10 @@ button.dmap__floor { cursor: pointer; }
 /* A cache or a vault, shut until tapped: it rattles, then opens, and what it held rises in under it. */
 button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .cacheemblem.is-shut { animation: emblemIn 460ms var(--ease) both, cacheCall 2.4s 600ms ease-in-out infinite; }
-.cacheemblem.is-shut .cachesvg { animation: cacheBob 2.4s 600ms ease-in-out infinite; }
+.cacheemblem.is-shut .cachebox { animation: cacheBob 2.4s 600ms ease-in-out infinite; }
 .cacheemblem.is-shut:active { transform: scale(0.96); }
-.cachesvg { width: 64px; height: 64px; overflow: visible; fill: currentColor; }
-.cachesvg__beam { fill: color-mix(in srgb, var(--nk) 45%, transparent); opacity: 0; transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); }
-.cachesvg__glow { fill: color-mix(in srgb, var(--nk) 40%, #fff); opacity: 0; }
-.cachesvg__lid { transform-box: fill-box; transform-origin: 0% 100%; }
-.cachesvg__inside { fill: color-mix(in srgb, var(--nk) 55%, #fff); opacity: 0; }
-.cachesvg__dial { fill: #0a0806; transform-box: fill-box; transform-origin: 50% 50%; }
-.cachesvg__door { transform-box: fill-box; transform-origin: 0% 50%; }
-.cacheemblem.is-opening .cachesvg { animation: cacheRattle 420ms ease-in-out both; }
-.cacheemblem.is-opening .cachesvg__dial { animation: cacheDial 600ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.cacheemblem.is-opening .cachebox { animation: cacheRattle 420ms ease-in-out both; }
 .cacheemblem.is-open { animation: cacheFlash 900ms ease-out both; }
-.cacheemblem.is-open .cachesvg__lid { animation: cacheLid 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-.cacheemblem.is-open .cachesvg__door { animation: cacheDoor 520ms cubic-bezier(0.2, 1.2, 0.4, 1) both; }
-.cacheemblem.is-open .cachesvg__beam { animation: cacheBeam 700ms 80ms ease-out both; }
-.cacheemblem.is-open .cachesvg__glow, .cacheemblem.is-open .cachesvg__inside { animation: cacheGlow 500ms 60ms ease-out both; }
 .nodepanel.is-open .nodepanel__head::before { animation-duration: 14s; filter: brightness(1.7); transition: filter 600ms; }
 .nodepanel__hint { margin: 0; color: var(--ink-3); font-size: 0.86rem; letter-spacing: 0.04em; text-align: center; }
 .nodepanel__finds { display: flex; flex-direction: column; gap: 12px; animation: findsRise 420ms 140ms var(--ease) both; }
@@ -494,20 +482,11 @@ button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-hig
 @keyframes cacheBob { 0%, 100% { transform: none; } 50% { transform: translateY(-4px); } }
 @keyframes cacheRattle { 0%, 100% { transform: none; } 15% { transform: rotate(-8deg) translateX(-1px); } 35% { transform: rotate(7deg) translateX(1px); }
   55% { transform: rotate(-6deg); } 75% { transform: rotate(4deg); } 90% { transform: rotate(-2deg) scale(1.04); } }
-@keyframes cacheDial { from { transform: none; } to { transform: rotate(540deg); } }
-@keyframes cacheLid { 0% { transform: none; } 60% { transform: translate(-0.6px, -5px) rotate(-22deg); } 100% { transform: translate(-0.4px, -4.2px) rotate(-16deg); } }
-@keyframes cacheDoor { from { transform: none; } to { transform: scaleX(0.2) skewY(-12deg); } }
-@keyframes cacheBeam { 0% { opacity: 0; transform: scaleY(0); } 40% { opacity: 0.85; } 100% { opacity: 0.5; transform: scaleY(1); } }
-@keyframes cacheGlow { from { opacity: 0; } to { opacity: 0.95; } }
 @keyframes cacheFlash { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--nk) 70%, transparent), 0 0 90px var(--nk-glow); }
   100% { box-shadow: 0 0 0 26px transparent, 0 0 30px var(--nk-glow); } }
 @keyframes findsRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .cacheemblem.is-shut, .cacheemblem.is-shut::before, .cacheemblem.is-shut .cachesvg, .cacheemblem.is-opening .cachesvg, .cacheemblem.is-open, .nodepanel__hint, .nodepanel__finds, .nodepanel__spoils, .nodepanel.is-open > .btn { animation: none; }
-  .cacheemblem.is-open .cachesvg__lid { animation: none; transform: translate(-0.4px, -4.2px) rotate(-16deg); }
-  .cacheemblem.is-open .cachesvg__door { animation: none; transform: scaleX(0.2) skewY(-12deg); }
-  .cacheemblem.is-open .cachesvg__beam { animation: none; opacity: 0.5; transform: none; }
-  .cacheemblem.is-open .cachesvg__glow, .cacheemblem.is-open .cachesvg__inside { animation: none; opacity: 0.95; }
+  .cacheemblem.is-shut, .cacheemblem.is-shut::before, .cacheemblem.is-shut .cachebox, .cacheemblem.is-opening .cachebox, .cacheemblem.is-open, .nodepanel__hint, .nodepanel__finds, .nodepanel__spoils, .nodepanel.is-open > .btn { animation: none; }
 }
 /* A choice is a row the hunter acts on: what they do over its odds, a bar filled to them, and a chevron. */
 .choice-row { display: grid; grid-template-columns: minmax(0, 1fr) 16px; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--nk, var(--ember)) 45%, transparent);
@@ -615,7 +594,7 @@ button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-hig
 .st-slot.is-empty { justify-content: center; border-style: dashed; }
 .st-slot__n { position: absolute; left: 4px; top: 3px; color: var(--ink-3); font-size: 0.72rem; }
 .st-slot__icon { display: grid; place-items: center; width: 24px; height: 24px; color: var(--mana); }
-.st-slot__icon .st-icon, .st-slot__icon .ico { width: 20px; height: 20px; }
+ .st-slot__icon .ico { width: 20px; height: 20px; }
 .st-loadout.is-swap .st-slot { border-color: var(--gold); }
 .st-loadout.is-swap .label { color: var(--gold); }
 
@@ -662,7 +641,7 @@ button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-hig
 .st-node--passive:not(.st-node--fork) .st-node__shape { width: 56px; height: 58px; }
 .st-node--stat { --clip: circle(46% at 50% 50%); }
 .st-node--stat .st-node__shape { width: 44px; height: 44px; margin: 5px 0; }
-.st-icon, .st-node__shape .ico { width: 22px; height: 22px; }
+ .st-node__shape .ico { width: 22px; height: 22px; }
 .st-node__name { max-width: calc(100% + 12px); padding: 1px 2px; border-radius: 3px; background: rgba(3, 9, 22, 0.92); color: color-mix(in srgb, var(--sys-ink) 55%, transparent); font-size: 0.72rem; font-weight: 600; line-height: 1.2; text-align: center; overflow-wrap: normal; hyphens: manual; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .st-node__lv { position: absolute; top: 38px; left: 50%; translate: 12px 0; z-index: 2; padding: 0 4px; border: 1px solid var(--ring); background: var(--void); color: var(--icon); font-size: 0.72rem; line-height: 1.35; }
 .st-node--stat .st-node__lv { top: 34px; translate: 10px 0; }
@@ -1091,11 +1070,7 @@ button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-hig
 
 /* A Seal in wax: grey and dull while open, red and lit once pressed. */
 .sealart { flex: none; overflow: visible; color: #3a3f4a; transition: color 260ms, filter 260ms; }
-.sealart__wax { fill: currentColor; stroke: rgba(255, 255, 255, 0.12); stroke-width: 0.5; }
-.sealart__rim { fill: none; stroke: rgba(0, 0, 0, 0.38); stroke-width: 1.1; }
-.sealart__key { fill: rgba(0, 0, 0, 0.42); }
 .sealart.is-on { color: #c2121f; }
-.sealart.is-on .sealart__wax { stroke: rgba(255, 160, 160, 0.45); }
 /* Objectives and Rewards: a small label over their lines, on the glass. A box is for what the hunter acts on. */
 .bbox { position: relative; display: grid; gap: 7px; padding: 2px 2px 0; }
 .bbox__head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 0.75rem; color: color-mix(in srgb, var(--sys-ink) 58%, transparent); }
@@ -1627,7 +1602,7 @@ button.sp-head__state.is-full { opacity: 0.6; }
 .slotrow__score .is-down { color: #ff6b77; }
 .sysframe .slotrow .btn--sm { min-height: 40px; padding: 0 12px; }
 @media (prefers-reduced-motion: reduce) {
-  .piecehero::after, .piecehero__art, .piecehero__art::before, .figure__scan, .paperdoll__aura, .matart__glow { animation: none; }
+  .piecehero::after, .piecehero__art, .piecehero__art::before, .figure__scan, .paperdoll__aura { animation: none; }
 }
 
 /* Awakening: a Shadow's stars, lit for those taken, and its panel once it is Ascendant. */
@@ -1650,10 +1625,7 @@ button.sp-head__state.is-full { opacity: 0.6; }
 .matart[data-rarity='E'] { --mc: var(--rank-E); } .matart[data-rarity='D'] { --mc: var(--rank-D); } .matart[data-rarity='C'] { --mc: var(--rank-C); }
 .matart[data-rarity='B'] { --mc: var(--rank-B); } .matart[data-rarity='A'] { --mc: var(--rank-A); } .matart[data-rarity='S'] { --mc: var(--rank-S); }
 .matart.is-hide { --mc: #d39a62; } .matart.is-bone { --mc: #e6dcc2; } .matart.is-core { --mc: #8ab8ff; }
-.matart.is-trophy { --mc: #e0a35a; } .matart.is-ember { --mc: #ff7a3d; }
-.matart__glow { position: absolute; inset: 0; background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--mc) 32%, transparent), transparent 62%); }
-.matart__glyph { position: relative; width: 58%; height: 58%; }
-.matchip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border: 1px solid var(--sys-hair); background: var(--lift); font-size: 0.8rem; }
+.matart.is-trophy { --mc: #e0a35a; } .matart.is-ember { --mc: #ff7a3d; }.matchip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border: 1px solid var(--sys-hair); background: var(--lift); font-size: 0.8rem; }
 .matchip__name { color: color-mix(in srgb, var(--sys-ink) 80%, transparent); }
 .matchip b { font-size: 0.8rem; }
 .matlist { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2333,8 +2305,6 @@ button.sp-rank.infotag { display: inline-flex; align-items: center; gap: 6px; pa
 .rband > .exsec__head small { font-weight: 600; }
 /* The Feat's star: an outline until struck, then gold, breathing its light, a glint crossing it. */
 .fstar { position: relative; z-index: 1; overflow: visible; }
-.fstar__body { fill: color-mix(in srgb, var(--sys-ink) 5%, transparent); stroke: color-mix(in srgb, var(--sys-ink) 30%, transparent); stroke-width: 1.1; stroke-linejoin: round; }
-.fstar.is-on .fstar__body { stroke: #fff2c4; stroke-width: 0.7; }
 .fstar.is-on { filter: drop-shadow(0 0 5px var(--gold-glow)); animation: starStrike 640ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes starStrike { 0% { transform: scale(2.4) rotate(-40deg); opacity: 0; } 55% { transform: scale(0.88) rotate(6deg); opacity: 1; } 100% { transform: none; } }
 /* A glint across a struck star or medal, every few seconds. */
@@ -2539,28 +2509,18 @@ button.sp-rank.infotag { display: inline-flex; align-items: center; gap: 6px; pa
 /* An engraving's mark (ui/runes.tsx): a carved stone of its kind, its glyph lit in its own colour. */
 .rune { --rh: var(--win); position: relative; display: inline-grid; place-items: center; flex: none; width: var(--s); height: var(--s); isolation: isolate; }
 .rune > svg { position: relative; z-index: 1; overflow: visible; }
-.rune__shade { fill: rgba(0, 0, 0, 0.5); }
-.rune__body { fill: color-mix(in srgb, var(--rh) 8%, #0b0f17); stroke: color-mix(in srgb, var(--rh) 34%, #2a3343); stroke-width: 0.8; }
-.rune__face { fill: color-mix(in srgb, var(--rh) 13%, #1c2330); }
-.rune__facets { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 0.55; }
-.rune__fleck { fill: rgba(255, 255, 255, 0.08); }
-.rune__fleck.is-dark { fill: rgba(0, 0, 0, 0.4); }
 .rune__groove { fill: none; stroke: rgba(0, 0, 0, 0.8); stroke-width: 3.1; stroke-linecap: round; stroke-linejoin: round; }
 .rune__cut { fill: none; stroke: var(--rh); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1px var(--rh)) drop-shadow(0 0 2.6px color-mix(in srgb, var(--rh) 80%, transparent)); }
 .rune__core { fill: none; stroke: color-mix(in srgb, var(--rh) 30%, #fff); stroke-width: 0.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.9; }
 .rune.is-big .rune__cut { stroke-width: 1.9; }
 /* Sealed: a power not kept. The stone is grey and the glyph only a groove, its shape there to be read. */
 .rune.is-sealed { --rh: #7d8798; }
-.rune.is-sealed .rune__body { fill: #0c1018; stroke: rgba(150, 165, 190, 0.22); }
-.rune.is-sealed .rune__face { fill: #171c26; }
 .rune.is-sealed .rune__cut { stroke: rgba(160, 178, 205, 0.3); filter: none; }
 .rune.is-sealed .rune__core { display: none; }
 /* Dormant: kept and worn, but another piece of its kind holds the attuned one. */
 .rune.is-dormant .rune__cut { stroke: color-mix(in srgb, var(--rh) 42%, #3a4252); filter: none; }
 .rune.is-dormant .rune__core { display: none; }
-/* Attuned: in play. An aura about the stone, its edge lit, motes rising. */
-.rune.is-attuned .rune__body { stroke: color-mix(in srgb, var(--rh) 75%, #fff); stroke-width: 0.9; }
-.rune.is-attuned::before { content: ''; position: absolute; z-index: 0; inset: -24%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--rh) 42%, transparent), color-mix(in srgb, var(--rh) 14%, transparent) 58%, transparent); }
+/* Attuned: in play. An aura about the stone, its edge lit, motes rising. */.rune.is-attuned::before { content: ''; position: absolute; z-index: 0; inset: -24%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--rh) 42%, transparent), color-mix(in srgb, var(--rh) 14%, transparent) 58%, transparent); }
 .rune__motes { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .rune__motes i { position: absolute; bottom: 24%; left: 30%; width: 3px; height: 3px; border-radius: 50%; background: color-mix(in srgb, var(--rh) 60%, #fff); box-shadow: 0 0 6px var(--rh); opacity: 0; }
 .rune__motes i:nth-child(2) { left: 62%; animation-delay: 0.8s; animation-duration: 3.6s; }
@@ -2733,9 +2693,6 @@ button.sp-rank.infotag { display: inline-flex; align-items: center; gap: 6px; pa
 }
 
 /* A seal's sign, embossed where the keyhole was. */
-.sealart__sign { fill: rgba(0, 0, 0, 0.5); }
-.sealart.is-on .sealart__sign { fill: rgba(40, 0, 4, 0.62); }
-
 /* A run's modifiers, a row to each: its seal with its sign, its name over its rule. */
 .modrows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .modrow { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--sys-ink) 10%, transparent); animation: qaIn 320ms var(--ease) both; animation-delay: calc(var(--i) * 80ms); }
@@ -2873,15 +2830,7 @@ button.sp-rank.infotag { display: inline-flex; align-items: center; gap: 6px; pa
 .medal.is-bronze { --mc: #d9925a; }
 .medal.is-silver { --mc: #d3dbe8; }
 .medal.is-gold { --mc: var(--gold); }
-.medal__rim { fill: color-mix(in srgb, var(--mc) 62%, #120a02); stroke: var(--mc); stroke-width: 0.5; }
-.medal__face { fill: var(--mc); }
-.medal__ring { fill: none; stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.55; }
-.medal__mark { fill: color-mix(in srgb, var(--mc) 30%, #120a02); }
 .medal.is-on { filter: drop-shadow(0 0 3px color-mix(in srgb, var(--mc) 55%, transparent)); }
-.medal.is-off .medal__rim { fill: none; stroke: color-mix(in srgb, var(--sys-ink) 34%, transparent); stroke-width: 0.6; stroke-dasharray: 1.4 1.1; }
-.medal.is-off .medal__face { fill: color-mix(in srgb, var(--sys-ink) 5%, transparent); }
-.medal.is-off .medal__ring { stroke: color-mix(in srgb, var(--sys-ink) 18%, transparent); }
-.medal.is-off .medal__mark { fill: color-mix(in srgb, var(--sys-ink) 30%, transparent); }
 /* The medal a Gate holds, on its row of the board. */
 .gtag.is-par { --tc: color-mix(in srgb, var(--sys-ink) 55%, transparent); padding: 1px 4px; }
 .gtag.is-par.is-bronze { --tc: #d9925a; }

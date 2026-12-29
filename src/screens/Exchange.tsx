@@ -17,7 +17,7 @@ import { ShopArt, type ShopArtId } from '@/ui/shopart';
 import { MatArt } from '@/ui/forge';
 import { Btn, Facts, GearArt, Section, Shards, useNow } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Shard } from '@/ui/icons';
+import { Glyph, Icon, Shard } from '@/ui/icons';
 import { ask } from '@/ui/ask';
 import { openSheet, sys, toast } from '@/ui/overlays';
 import { drinkFlow } from './Inventory';
@@ -236,7 +236,7 @@ function Exchange({ initial }: { initial: Tab }) {
       const props = [...STATS.filter((k) => d.core[k]), ...(d.rolls ?? []).map((r) => gear.rollName(r.stat))];
       return {
         key: `bp-${o.index}`, tab: 'bp', rank: d.rank, name: d.name,
-        art: <span class="shopbp"><GearArt defId={o.defId} size={50} plain /><Glyph name="blueprint" class="shopbp__mark" /></span>,
+        art: <span class="shopbp"><GearArt defId={o.defId} size={50} plain /><Icon name="blueprint" class="shopbp__mark" /></span>,
         kind: `${gear.RARITY[d.rank].name} ${d.slot}${d.set ? `, ${d.set} set` : ''}`,
         gives: 'Blueprint',
         note: <>
@@ -315,7 +315,7 @@ function Exchange({ initial }: { initial: Tab }) {
           return (
             <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} class={`extab ${tab === t.key ? 'is-on' : ''}`}
               onClick={() => { sfx.tap(); setTab(t.key); setPick(null); }}>
-              <Glyph name={t.glyph} />
+              <Icon name={t.glyph} />
               <span>{t.name}</span>
               {t.key === 'bp' && ups > 0 && <b class="extab__up num" aria-label={`${ups} upgrades`}>▲ {ups}</b>}
             </button>

@@ -29,7 +29,7 @@ import * as system from '@/ui/system';
 import { Btn, Empty, Facts, GearArt, IconBtn, RankPlate, Section, SetMark, Shards } from '@/ui/components';
 import { buzz, flash } from '@/ui/feedback';
 import { CostGrid, bundleText } from '@/ui/forge';
-import { Glyph, STAT_ICON } from '@/ui/icons';
+import { Glyph, Icon, STAT_ICON } from '@/ui/icons';
 import { openSheet, sys, toast } from '@/ui/overlays';
 import { GearPic, HunterFigure, picOf, type PicKind } from '@/ui/gearpic';
 import { licensedRank } from '@/core/licence';
@@ -324,14 +324,14 @@ function ItemCard({ id, close }: { id: string; close: () => void }) {
             const v = diff.core[k];
             return (
               <li key={k}>
-                <Glyph name={STAT_ICON[k]} />
+                <Icon name={STAT_ICON[k]} />
                 <span>{t}</span>
                 {other && v !== undefined && <small class={`num ${v > 0 ? 'is-up' : 'is-down'}`}>{v > 0 ? '▲' : '▼'} {signed(v)}</small>}
               </li>
             );
           })}
           {other && (STATS.filter((k) => !gear.coreOf(it)[k] && diff.core[k]) as Stat[]).map((k) => (
-            <li key={`x${k}`} class="is-lost"><Glyph name={STAT_ICON[k]} /><span>{k} +0</span><small class="num is-down">▼ {signed(diff.core[k]!)}</small></li>
+            <li key={`x${k}`} class="is-lost"><Icon name={STAT_ICON[k]} /><span>{k} +0</span><small class="num is-down">▼ {signed(diff.core[k]!)}</small></li>
           ))}
         </ul>
         {(d.rolls ?? []).length > 0 && (
@@ -397,7 +397,7 @@ function BlueprintCard({ d }: { d: GearDef }) {
       <span class="bpcard__sheet" aria-hidden="true"><i /><i /><i /><i /></span>
       <span class="bpcard__art" aria-hidden="true"><GearArt defId={d.id} size={50} /></span>
       <span class="bpcard__text">
-        <small class="label"><Glyph name="blueprint" />Blueprint</small>
+        <small class="label"><Icon name="blueprint" />Blueprint</small>
         <b>Forge another</b>
         <small><Facts items={[`${held} held`, <span key="m" class={ok ? 'grant' : 'muted'}>{ok ? 'Materials held' : 'Materials missing'}</span>]} /></small>
       </span>
@@ -572,7 +572,7 @@ function Equipment() {
       <Section title="Stats" right={perfect > 0 ? <span class="num">Perfect: {perfect}/{gear.SLOTS.length}</span> : undefined}>
         <div class="sysbox gearstats">
           <span class="gearstats__core">
-            {STATS.map((k) => <span key={k} class={core[k] ? '' : 'is-none'}><Glyph name={STAT_ICON[k]} /><small>{k}</small><b class="num">+{Math.round(core[k])}</b></span>)}
+            {STATS.map((k) => <span key={k} class={core[k] ? '' : 'is-none'}><Icon name={STAT_ICON[k]} /><small>{k}</small><b class="num">+{Math.round(core[k])}</b></span>)}
           </span>
           {props.length > 0 && (
             <>

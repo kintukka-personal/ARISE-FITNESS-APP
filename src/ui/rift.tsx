@@ -14,7 +14,7 @@ import { EMBER } from '@/data/forge';
 import { RIFT_NAME } from '@/data/rift';
 import type { SealId } from '@/data/seals';
 import { MatArt } from './forge';
-import { Glyph } from './icons';
+import { Icon } from './icons';
 import { SealArt } from './seals';
 import { Facts } from './components';
 
@@ -159,7 +159,7 @@ export function RiftResults({ d, r, title, line, xp, shards, ember, mods }: {
           const L = LINE[x.key];
           return (
             <li key={x.key} style={`--i: ${i}`}>
-              <span class="riftres__mark"><Glyph name={L.glyph} /></span>
+              <span class="riftres__mark"><Icon name={L.glyph} /></span>
               <span class="riftres__name">{L.name}</span>
               <span class="riftres__count num">{L.count ? L.count(x.n) : ''}</span>
               <b class="num">+{group(x.pts)}</b>

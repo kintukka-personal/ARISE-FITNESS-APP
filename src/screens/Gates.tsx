@@ -1,7 +1,7 @@
 /** The Gates: the board, and the way to each Gate's brief (`./Brief`). */
 import { powerText } from '@/ui/power';
 import { Scene } from '@/ui/battle';
-import { Portrait } from '@/ui/portraits';
+import { Portrait, Unknown } from '@/ui/portraits';
 import { VitalsStrip } from '@/ui/vitals';
 import { enterGate } from '@/app/flow';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -31,7 +31,7 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Facts, RankPlate, Shards, useNow, Voice } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph } from '@/ui/icons';
+import { Glyph, Icon } from '@/ui/icons';
 import { openSheet, sys, toast, tour } from '@/ui/overlays';
 import * as feats from '@/core/feats';
 import * as par from '@/core/par';
@@ -146,7 +146,7 @@ function GateCard({ s, d, near, mark, at }: { s: Save; d: Dungeon; near: boolean
     <article class={`gcard ${near ? 'is-near' : ''}`} data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>
       <button type="button" class="gcard__open" aria-label={`${d.name}, ${d.rank}-Rank: open its brief`} onClick={() => { sfx.tap(); openBrief(d); }}>
         {near && <Scene d={d} horizon={0.74} />}
-        <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true"><Portrait id={d.boss} tone="red" /></span>
+        <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true">{known ? <Portrait id={d.boss} tone="red" /> : <Unknown kind="boss" />}</span>
         <span class="gcard__top">
           <RankPlate rank={d.rank} size={38} />
           {mark ? <span class={`gmark is-${mark.toLowerCase()}`}>{MARK_TEXT[mark]}</span> : fresh ? <span class="gmark is-fresh">Never cleared</span> : null}
@@ -319,7 +319,7 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
         onClick={() => { sfx.tap(); if (locked) toast(`Your licence does not cover ${d.rank}-Rank yet.`, 'warn'); else openBrief(d); }}>
         <span class="gaterow__art">
           <Scene d={d} horizon={0.7} />
-          {locked ? <Glyph name="lock" /> : known ? <Portrait id={d.boss} tone="red" /> : null}
+          {locked ? <Glyph name="lock" /> : known ? <Portrait id={d.boss} tone="red" /> : <Unknown kind="boss" />}
           {cleared && !practice && <span class="gaterow__done" aria-label="Cleared"><Glyph name="check" /></span>}
         </span>
         <span class="gaterow__body">
@@ -344,7 +344,7 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
 function openAscension() {
   openSheet({
     // The level is the window's dial, so the head names the window only.
-    title: 'Ascension', system: { icon: <Glyph name="crown" />, kind: 'gold' },
+    title: 'Ascension', system: { icon: <Icon name="crown" />, kind: 'gold' },
     action: { label: 'How Ascension Works', icon: 'help', onClick: () => void ascensionTour() },
     render: () => <AscensionSheet />,
   });
@@ -388,7 +388,7 @@ function AscensionSheet() {
     <div class="stack ascension">
       {/* The dial, after Slay the Spire's Ascension select: the level large in gold, an arrow either side, its name, and what it does. */}
       <section class="ascdial" data-tour="asc-level" aria-label="Ascension level">
-        <span class="ascdial__crown" aria-hidden="true"><Glyph name="crown" /></span>
+        <span class="ascdial__crown" aria-hidden="true"><Icon name="crown" /></span>
         <div class="ascdial__row">
           <button type="button" class="ascdial__arrow" aria-label="One level down" disabled={a.level === 0} onClick={() => choose(a.level - 1)}><Glyph name="back" /></button>
           <b class="ascdial__level num" aria-live="polite">{a.level}</b>
@@ -502,7 +502,7 @@ function NextLevel() {
           <span class="num ascroad__count">{got}/{need}</span>
         </li>
         <li class={ready ? 'is-now' : proved ? 'is-wait' : 'is-later'}>
-          <span class="ascroad__seal"><Glyph name="crown" /></span>
+          <span class="ascroad__seal"><Icon name="crown" /></span>
           <span class="ascroad__text">
             <b>Win the Trial: {trial.trial} of the Chosen in a row.</b>
             <small>{!proved ? 'Opens when the Gates are cleared.' : ready ? 'Open. Once a day.' : 'Faced today. It opens again tomorrow.'}</small>
@@ -522,7 +522,7 @@ const MARK_GLYPH: Record<string, string> = { edge: 'power', bulwark: 'heart', wa
 function MarkSeal({ m, n, lit }: { m: Mark; n: number; lit?: number }) {
   return (
     <span class={`markseal ${n ? 'is-set' : ''} ${n >= MARK_MAX ? 'is-full' : ''}`} style={`--sets: ${n / MARK_MAX}`} aria-hidden="true">
-      <span class="markseal__gem"><Glyph name={MARK_GLYPH[m.id] ?? 'crown'} /></span>
+      <span class="markseal__gem"><Icon name={MARK_GLYPH[m.id] ?? 'crown'} /></span>
       <span class="markseal__pips">{Array.from({ length: MARK_MAX }, (_, i) => <i key={i} class={`${i < n ? 'is-on' : ''} ${lit === i ? 'is-new' : ''}`} />)}</span>
     </span>
   );

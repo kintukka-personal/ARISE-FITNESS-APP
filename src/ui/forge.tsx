@@ -11,21 +11,19 @@ import { group } from '@/core/util';
 import { sfx } from '@/audio/audio';
 import * as store from '@/store';
 import { buzz } from './feedback';
+import { Art } from './art';
 import { Glyph } from './icons';
 import { toast } from './overlays';
 
-const GLYPH: Record<string, string> = { alloy: 'ingot', part: 'hide', trophy: 'trophy', ember: 'ember' };
-const PART_GLYPH: Record<string, string> = { 'part-hide': 'hide', 'part-bone': 'bone', 'part-core': 'core' };
+/** The picture of a material: an alloy's by its rank, a part's own, the trophy, the Ember. */
+const goodOf = (id: string, m = forge.materialById(id)) => (m?.kind === 'part' ? id.replace('part-', '') : m?.kind === 'trophy' ? 'trophy' : m?.kind === 'ember' ? 'ember' : `alloy-${m?.rank ?? 'E'}`);
 
-/** A material's square: its kind's mark, an alloy in its rarity's colour. */
+/** A material, drawn. */
 export function MatArt({ id, size = 40 }: { id: string; size?: number }) {
   const m = forge.materialById(id);
-  const glyph = m?.kind === 'part' ? PART_GLYPH[id] ?? 'hide' : GLYPH[m?.kind ?? 'alloy'];
   return (
-    <span class={`matart is-${m?.kind ?? 'alloy'} ${PART_GLYPH[id] ? `is-${PART_GLYPH[id]}` : ''}`} data-rarity={m?.rank} style={{ width: `${size}px`, height: `${size}px` }}
-      title={m?.name} aria-hidden="true">
-      <span class="matart__glow" />
-      <Glyph name={glyph} class="matart__glyph" />
+    <span class={`matart is-${m?.kind ?? 'alloy'}`} data-rarity={m?.rank} style={{ width: `${size}px`, height: `${size}px` }} title={m?.name} aria-hidden="true">
+      <Art sheet="goods" name={goodOf(id, m)} class="matart__art" />
     </span>
   );
 }

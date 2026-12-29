@@ -47,7 +47,7 @@ import { openCreature } from './Brief';
 import { MapView } from '@/ui/map';
 import { ItemsMark } from '@/ui/items';
 import { buzz, flash } from '@/ui/feedback';
-import { Glyph, Shard, SKILL_GLYPH, STAT_ICON } from '@/ui/icons';
+import { Glyph, Icon, Shard, SKILL_GLYPH, STAT_ICON } from '@/ui/icons';
 import * as forge from '@/core/forge';
 import { bundleText, MatArt, ordered } from '@/ui/forge';
 import { LootCell, useReveal } from '@/ui/loot';
@@ -903,10 +903,10 @@ function NodePanel({ d, p, auto, onChoose, onGo, onWithdraw, onRest }: {
     <section class={`nodepanel nodepanel--${x.kind} ${cache ? `is-${stage}` : ''} ${x.shadow ? 'is-shade' : ''}`}>
       <header class="nodepanel__head">
         {/* The scene's art: the room's mark, vast and faint, behind light turning slowly round its emblem. */}
-        <span class="nodepanel__art" aria-hidden="true"><Glyph name={glyph} /></span>
+        <span class="nodepanel__art" aria-hidden="true"><Icon name={glyph} /></span>
         {cache
           ? <CacheEmblem kind={cache} stage={stage} onOpen={() => openCache(cache, setStage)} />
-          : <span class="nodepanel__emblem" aria-hidden="true"><Glyph name={glyph} /></span>}
+          : <span class="nodepanel__emblem" aria-hidden="true"><Icon name={glyph} /></span>}
         <b class="nodepanel__title">{ev?.title ?? nodeName(x, run)}</b>
         {/* What a cache or a vault held, centred under its emblem as it opens (the owner's call: not at the foot). */}
         {cache && !shut && (item || p.mats || p.shade) && (
@@ -1001,7 +1001,7 @@ function RestChoice({ s, run, onRest }: { s: ReturnType<typeof useSave>; run: No
           return (
             <button type="button" key={name} class={`choice-row restskill ${k >= skillMax(name) ? 'is-past' : ''}`} onClick={() => onRest({ kind: 'hone', skill: name })}
               aria-label={`Hone ${name}: ${lv(name, k)} to ${lv(name, k + HONE_LEVELS)}${now && then ? `, ×${now.mult} to ×${then.mult}` : ''}`}>
-              <span class="restskill__name"><Glyph name={SKILL_GLYPH[name] ?? 'bolt'} /><b>{name}</b></span>
+              <span class="restskill__name"><Icon name={SKILL_GLYPH[name] ?? 'bolt'} /><b>{name}</b></span>
               <span class="restskill__up num" aria-hidden="true">
                 <span class="restskill__lv">{lv(name, k)} → <span class="grant">{lv(name, k + HONE_LEVELS)}</span></span>
                 {now && then && now.mult !== then.mult && <span class="restskill__mult">×{now.mult} → <span class="grant">×{then.mult}</span></span>}
@@ -1022,7 +1022,7 @@ function RestChoice({ s, run, onRest }: { s: ReturnType<typeof useSave>; run: No
     <div class="restways" role="group" aria-label="Rest">
       {ways.map((w) => (
         <button type="button" key={w.key} class={`restway restway--${w.key}`} disabled={!!w.why} onClick={w.go} aria-label={`${w.name}: ${w.why ?? w.gives}`}>
-          <span class="restway__mark" aria-hidden="true"><Glyph name={w.glyph} /></span>
+          <span class="restway__mark" aria-hidden="true"><Icon name={w.glyph} /></span>
           <b>{w.name}</b>
           <small class={w.why ? 'warn' : ''}>{w.why ?? w.gives}</small>
         </button>

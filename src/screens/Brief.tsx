@@ -6,6 +6,7 @@
  * Seals pressed in place, the enemies as portraits, the party lined up, the Feats and Today's map in a row. The
  * way in is docked at its foot. A creature's card, the map and the bag open over it.
  */
+import { Art } from '@/ui/art';
 import { opens } from '@/core/opens';
 import { powerText } from '@/ui/power';
 import { leftBy } from '@/core/engravings';
@@ -46,9 +47,9 @@ import * as store from '@/store';
 import { createStore, useSave } from '@/store';
 import { Btn, Facts as Spaced, RankPlate, useNow } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Shard } from '@/ui/icons';
+import { Glyph, Icon } from '@/ui/icons';
 import { HabitMark } from '@/ui/effects';
-import { Portrait } from '@/ui/portraits';
+import { Portrait, Unknown } from '@/ui/portraits';
 import { PartyRow, partyPower } from './Party';
 import { EnemiesRow } from './Enemies';
 import { closeAllSheets, confirm, openSheet, toast } from '@/ui/overlays';
@@ -247,7 +248,7 @@ function Hero({ d }: { d: Dungeon }) {
   return (
     <header class={`bhero ${pending ? 'is-pending' : ''} ${taken.length ? 'is-sealed' : ''}`} data-tone={v.tone} data-tour="assess" style={`--rc: ${trial ? 'var(--gold)' : `var(--rank-${d.rank})`}`}>
       <Scene d={d} horizon={0.72} />
-      <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true"><Portrait id={d.boss} tone="red" /></span>
+      <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true">{known ? <Portrait id={d.boss} tone="red" /> : <Unknown kind="boss" />}</span>
       <span class="bhero__bag"><ItemsMark items={bagFor(s, d)} /></span>
       <div class="bhero__text">
         <h3 class="bhero__title"><small class="bhero__grade">{trial ? 'Trial of Ascension' : tower ? `${d.rank}-Rank floors` : rifted ? `${d.rank}-Rank Daily Rift` : `${d.rank}-Rank Gate`}</small> <span class="bhero__name">{trial ? `Ascension ${trialLevel(d) + 1}` : rifted ? dungeonById(d.shape ?? '')?.name ?? d.name : d.name}</span></h3>
@@ -280,7 +281,7 @@ function Chips({ d, level, taken, offer, fixed, proj }: { d: Dungeon; level: num
       <span class="bchip__mark" aria-hidden="true">{mark}</span><b>{name}</b><small>{value}</small>
     </button>
   );
-  const show = (title: string, icon: string, render: () => ComponentChildren) => () => openSheet({ title, system: { icon: <Glyph name={icon} />, kind: trial ? 'gold' : 'gates' }, render: () => <div class="stack brief" data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>{render()}</div> });
+  const show = (title: string, icon: string, render: () => ComponentChildren) => () => openSheet({ title, system: { icon: <Icon name={icon} />, kind: trial ? 'gold' : 'gates' }, render: () => <div class="stack brief" data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>{render()}</div> });
   return (
     <div class="bchips" role="group" aria-label="More on this Gate">
       {offer.length > 0 && chip('seals', <SealArt id={taken[0] ?? offer[0]} size={24} class={taken.length ? 'is-on' : ''} />, 'Seals', taken.length ? `Ember +${emberOf(taken, d)}` : 'Off',
@@ -288,8 +289,8 @@ function Chips({ d, level, taken, offer, fixed, proj }: { d: Dungeon; level: num
       {hasFeats && chip('feats', <Glyph name="star" />, 'Feats', `${met}/${FEATS_PER_GATE}`, show('Feats', 'star', () => <FeatList d={d} met={feats.metOn(s, home)} />), met === FEATS_PER_GATE ? 'is-gold' : '')}
       {hasFeats && opens(s, 'par') && proj.par.road > 0 && chip('par', <Medal id={best ?? 'bronze'} size={22} on={!!best} />, 'Par', best ? MEDAL_NAME[best] : 'No medal', show('Par', 'timer', () => <ParCard d={d} best={best} road={proj.par.road} mine={par.bestRounds(s, home)} />))}
       {rifted && chip('score', <Glyph name="up" />, 'Score', rift.best(s) ? group(rift.best(s)) : 'None yet', show('Score', 'up', () => <RiftScoring />))}
-      {chip('map', <Glyph name={known ? 'steps' : 'lock'} />, 'Map', known ? 'Open' : 'Unseen', () => { if (known) openMap(d, proj.road); else toast('The map shows once you have been inside.', 'warn'); })}
-      {chip('file', <Glyph name="blueprint" />, 'File', 'Rewards', show(d.name, 'gates', () => <>
+      {chip('map', <Icon name={known ? 'survey' : 'lock'} />, 'Map', known ? 'Open' : 'Unseen', () => { if (known) openMap(d, proj.road); else toast('The map shows once you have been inside.', 'warn'); })}
+      {chip('file', <Icon name="blueprint" />, 'File', 'Rewards', show(d.name, 'gates', () => <>
         <p class="bfile is-full">{trial ? `${d.trial} of the Chosen, in a row.` : d.theme}</p>
         {trial && <p class="bfile is-full">Rest: None. Withdrawal: Not possible. Allies: None.</p>}
         {level > 0 && <p class="basc"><Glyph name="crown" /><span>Ascension {level}: {ascension.rulesAt(level).map((r) => r.name).join(', ')}{ascension.beyond(level) ? `, Foe strength +${Math.round((BEYOND.growth ** ascension.beyond(level) - 1) * 100)}%` : ''}</span></p>}
@@ -431,16 +432,16 @@ function RewardTiles({ d, level, taken, few = false }: { d: Dungeon; level: numb
     <section class={`bbox ${few ? 'is-few' : ''}`} aria-label="Rewards">
       <span class="label bbox__head">Rewards{level > 0 && <small class="grant bbox__aside">Ascension {level}: pay +{Math.round((pay - 1) * 100)}%</small>}</span>
       <ul class="brewards">
-        {tile('xp', 'is-xp', <span class="breward__xp">XP</span>, practice ? `To Level ${PRACTICE_LEVEL}` : 'XP', `+${xp}`, `Gate clear: XP +${xp}`)}
-        {!practice && tile('shards', 'is-shard', <Shard size={26} />, 'Shards', `+${sh}`, `Gate clear: Mana Shards +${sh}`)}
-        {first && tile('bounty', 'is-bounty', <Shard size={26} />, 'First clear', `+${sh * 2}`, `Bounty: XP +${xp}, Mana Shards +${sh * 2}, one-time reward`)}
-        {trial && tile('victory', 'is-victory', <Glyph name="crown" />, `Ascension ${s.ascension.unlocked + 1} opens`)}
-        {tower && tile('week', 'is-victory', <Glyph name="spire" />, `Floor ${spire.lastFloor(spire.blockOf(d.floor ?? 1))}`, undefined, 'This week: a new best')}
+        {tile('xp', 'is-xp', <Art sheet="goods" name="xp" />, practice ? `To Level ${PRACTICE_LEVEL}` : 'XP', `+${xp}`, `Gate clear: XP +${xp}`)}
+        {!practice && tile('shards', 'is-shard', <Art sheet="goods" name="shard" />, 'Shards', `+${sh}`, `Gate clear: Mana Shards +${sh}`)}
+        {first && tile('bounty', 'is-bounty', <Art sheet="goods" name="shards" />, 'First clear', `+${sh * 2}`, `Bounty: XP +${xp}, Mana Shards +${sh * 2}, one-time reward`)}
+        {trial && tile('victory', 'is-victory', <Icon name="crown" />, `Ascension ${s.ascension.unlocked + 1} opens`)}
+        {tower && tile('week', 'is-victory', <Icon name="spire" />, `Floor ${spire.lastFloor(spire.blockOf(d.floor ?? 1))}`, undefined, 'This week: a new best')}
         {rifted && tile('ember', 'is-ember', <MatArt id={EMBER.id} size={30} />, 'Rift bonus', `+${RIFT_EMBER[d.rank as Rank]}`, `Rift bonus: Ember +${RIFT_EMBER[d.rank as Rank]}`)}
         {!rifted && taken.length > 0 && tile('ember', 'is-ember', <MatArt id={EMBER.id} size={30} />, 'Seal bonus', `+${ember}`, `Seal bonus: Ember +${ember}`)}
         {mats.map((id) => tile(id, `is-mat ${tracked.has(id) ? 'is-tracked' : ''}`, <><MatArt id={id} size={30} />{tracked.has(id) && <TrackMark class="breward__track" />}</>, forge.materialById(id)?.name ?? id))}
         {/* A blueprint is a chance, never a promise: a first clear's odds before the Gate is cleared, a clear's after. */}
-        {tile('print', 'is-print', practice ? <Glyph name="Ring" /> : <Glyph name="blueprint" />,
+        {tile('print', 'is-print', practice ? <Icon name="Ring" /> : <Icon name="blueprint" />,
           practice ? 'Ring' : sets.length ? `Blueprint: ${sets.map((x) => x.id).join(' or ')}` : 'Blueprint',
           practice ? '×1' : `${Math.round((first ? BLUEPRINTS.first : sets.length ? BLUEPRINTS.home : BLUEPRINTS.clear) * 100)}%`,
           practice ? undefined : `Blueprint: ${Math.round((first ? BLUEPRINTS.first : sets.length ? BLUEPRINTS.home : BLUEPRINTS.clear) * 100)}% on a clear`)}
@@ -521,7 +522,7 @@ function RiftScoring() {
     <section class="bbox brift" aria-label="Score">
       <span class="label bbox__head">Score{best > 0 && <small class="bbox__aside">Best <b class="num">{group(best)}</b></small>}</span>
       <ul class="brift__lines">
-        {lines.map(([g, k, v]) => <li key={k}><span class="riftres__mark"><Glyph name={g} /></span><span>{k}</span><b class="num">{v}</b></li>)}
+        {lines.map(([g, k, v]) => <li key={k}><span class="riftres__mark"><Icon name={g} /></span><span>{k}</span><b class="num">{v}</b></li>)}
       </ul>
       <small class="brift__note">Feats, pace and HP left count on a clear.</small>
     </section>
@@ -601,7 +602,7 @@ function openMap(d: Dungeon, road: string[]) {
   const trial = isTrial(d);
   openSheet({
     title: `Map: ${trial ? `Ascension ${trialLevel(d) + 1}` : d.name}`,
-    system: { icon: <Glyph name={trial ? 'crown' : spire.isSpire(d) ? 'spire' : 'steps'} />, kind: trial ? 'gold' : 'gates' },
+    system: { icon: <Icon name={trial ? 'crown' : spire.isSpire(d) ? 'spire' : 'survey'} />, kind: trial ? 'gold' : 'gates' },
     render: () => <MapSheet d={d} road={road} />,
   });
 }
@@ -674,7 +675,7 @@ function Objectives({ d, level, taken }: { d: Dungeon; level: number; taken: Sea
     <section class="bbox" aria-label="Objectives">
       <span class="label bbox__head">Objectives</span>
       <ul class="blist">
-        <Line cls="is-main" mark={<Glyph name={isTrial(d) ? 'crown' : 'roomBoss'} />}
+        <Line cls="is-main" mark={<Icon name={isTrial(d) ? 'crown' : 'roomBoss'} />}
           side={isTrial(d) ? <span class="num">{d.trial}</span> : met ? <span class="warn">{met.name}</span> : known ? <span class="warn">{boss.name}</span> : '?'}>
           {isTrial(d) ? 'Defeat the Chosen, one after another' : met ? 'Defeat the Chosen in the boss’s place' : 'Defeat the boss'}
         </Line>
@@ -711,7 +712,7 @@ function CreatureCard({ id, d }: { id: string; d: Dungeon }) {
   return (
     <div class="stack bcreature">
       <section class="bspot is-card">
-        <span class="bspot__art"><Portrait id={id} size={50} tone="red" /></span>
+        <span class="bspot__art"><Portrait id={id} size={112} tone="red" /></span>
         <span class="label">{boss ? 'Gate boss' : id === d.elite ? 'Gatekeeper' : 'Creature'}</span>
         <b class="bspot__name">{e.name}</b>
         <small class="bspot__line"><Spaced items={[`${e.rank}-Rank ${e.family}`, e.role, `Power ${powerText(powerOf(e.base))}`]} /></small>

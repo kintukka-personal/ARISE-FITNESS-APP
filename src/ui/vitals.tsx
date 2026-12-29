@@ -9,7 +9,7 @@ import * as shop from '@/core/shop';
 import type { Save } from '@/core/types';
 import * as vitals from '@/core/vitals';
 import { useSave } from '@/store';
-import { Glyph, Shard } from './icons';
+import { Glyph, Icon, Shard } from './icons';
 import { drinkFlow } from '@/screens/Inventory';
 
 /** The hunter's HP as a fight counts it: the share left, of the most their stats, class and gear give. */
@@ -32,7 +32,7 @@ export function VitalsStrip({ quick = false }: { quick?: boolean }) {
       <button type="button" class={`vital is-${tone}`} data-vital={id} disabled={!!idle}
         aria-label={`${name} ${share}. ${idle ? `${p.name}: ${idle}` : have ? `Drink a ${p.name}, ${have} held` : `Buy and drink a ${p.name}, ${p.price} shards`}`}
         onClick={() => { sfx.tap(); void drinkFlow(id, quick); }}>
-        <span class="vital__top"><Glyph name={glyph} /><b class="num">{text}</b>
+        <span class="vital__top"><Icon name={glyph} /><b class="num">{text}</b>
           {!idle && <span class={`vital__drink ${have ? 'is-held' : ''}`}>{have ? <><Glyph name="potion" />{have}</> : <><Glyph name="plus" /><Shard size={9} /></>}</span>}
         </span>
         <span class="vital__bar"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, share / 100))})` }} /></span>

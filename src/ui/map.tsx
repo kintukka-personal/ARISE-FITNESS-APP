@@ -12,7 +12,7 @@ import { HIDDEN, HIDDEN_IN_ROOMS, NODE, type NodeKind } from '@/data/nodes';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
-import { Glyph } from './icons';
+import { Glyph, Icon } from './icons';
 
 interface MapProps {
   m: GateMap;
@@ -158,7 +158,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
           if (fogged(x)) {
             return (
               <span key={x.id} class="gnode droom is-fog" style={style} title="Unseen" aria-label="Unseen room">
-                <Glyph name="unknown" />
+                <Icon name="unknown" />
               </span>
             );
           }
@@ -192,7 +192,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
                   {Array.from({ length: t.n }, (_, i) => <i key={i} class={i < t.strong ? 'is-strong' : ''} />)}
                 </span>
               )}
-              <Glyph name={glyph} />
+              <Icon name={glyph} />
               {!compact && !plain && <small>{spent ? 'Used' : path ?? name}</small>}
               {x.secret && <span class="droom__secret" aria-hidden="true" />}
             </>
@@ -257,8 +257,8 @@ function MapKey({ shown, fogs }: { shown: NodeKind[]; fogs: boolean }) {
       </button>
       {open && (
         <ul class="dmap__key" id="dmap-key" aria-label="Map key">
-          {shown.map((k) => <li key={k}><i class={`gnode--${k}`}><Glyph name={NODE[k].glyph} /></i>{NODE[k].name}</li>)}
-          {fogs && <li><i class="is-fog"><Glyph name="unknown" /></i>Unseen</li>}
+          {shown.map((k) => <li key={k}><i class={`gnode--${k}`}><Icon name={NODE[k].glyph} /></i>{NODE[k].name}</li>)}
+          {fogs && <li><i class="is-fog"><Icon name="unknown" /></i>Unseen</li>}
         </ul>
       )}
     </span>
@@ -298,7 +298,7 @@ function TowerView({ m, path = [], at = 0, options = [], road = [], onPick, comp
             const kind = NODE[looks];
             const next = options.includes(n.id);
             const state = done.has(n.id) ? 'is-done' : walked.has(n.id) ? 'is-here' : next ? 'is-next' : road.includes(n.id) ? 'is-road' : '';
-            const body = <><Glyph name={kind.glyph} /><small>{kind.name}</small></>;
+            const body = <><Icon name={kind.glyph} /><small>{kind.name}</small></>;
             return (
               <div class="gmap__cell" key={n.id}>
                 {next && onPick

@@ -248,6 +248,12 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
 - The hunter's figure and every piece of gear are one set of art, baked from `scripts/art/sculpt.cpp` by
   `python3 scripts/art/render.py` (name kinds to bake only those) into `src/assets/gear/`, and drawn by `ui/gearpic.tsx`
   (`GearPic`, `HunterFigure`). Never edit the baked files; change the sculpt, bake and commit what it writes.
+- The icons (`docs/ICONS.md` lists all of them): `scripts/art/icons.json` says what each is drawn from, `scripts/art/icons.py
+  [sheet …]` bakes the painted sheets into `src/assets/icons/`, `scripts/art/glyphs.py` writes the plain signs
+  (`src/ui/glyphdata.ts`), and `scripts/art/inventory.py` rewrites the list. A picture is `Art` (`ui/art.tsx`) or `Icon`, a sign
+  beside words is `Glyph` (`ui/icons.tsx`); a move's is `moveGlyph` (`ui/moves.ts`), read off its name. A new creature, skill,
+  passive, blessing, habit, status, Seal, family or material needs its own (`tests/portraits.test.ts`), and a new outline's author
+  goes in the Credits (`screens/Settings.tsx`).
 - Every sheet but a moment (`stage`) stands at one height, whatever it shows (`styles/gear.css`), and a System window is laid
   out whole before it types. Never let content size a window; the tour fails on one that does (`resized`).
 - The Item Bag (`screens/Bag.tsx`) lists only what is carried and not worn; what is worn is Equipment's.

@@ -9,7 +9,7 @@ import { licensedRank } from '@/core/licence';
 import { waitingAll } from '@/core/shadows';
 import { compact } from '@/core/util';
 import { useSave } from '@/store';
-import { Glyph, Shard, Sigil } from '@/ui/icons';
+import { Glyph, Icon, Shard, Sigil } from '@/ui/icons';
 import { go, isOpen, route, type Route } from './router';
 import { openExchange } from '@/screens/Exchange';
 import { openSettings } from '@/screens/Settings';
@@ -86,7 +86,7 @@ export function NavBar() {
           aria-current={r === t.key ? 'page' : undefined}
           aria-label={lock(t.key) ? `${t.label}, locked` : t.label}
           onClick={() => { sfx.tap(); go(t.key); }}>
-          <Glyph name={t.icon} />
+          <Icon name={t.icon} />
           {lock(t.key) && <Glyph name="lock" class="nav__lock" />}
           {badge(t.key) && <span class={`badge ${t.key === 'quests' ? '' : 'is-dot'}`}><span class={t.key === 'quests' ? '' : 'sr-only'}>{badge(t.key)}</span></span>}
           <span>{t.label}</span>

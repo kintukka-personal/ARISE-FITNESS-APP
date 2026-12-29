@@ -8,6 +8,7 @@ export async function run(ctx) {
   const { phone, settle, snap, close } = ctx;
   const page = await phone(fixture('veteran'));
   await page.locator('.topbar__cog').click(); await snap('settings', true);
+  await page.locator('.sheet.is-top .btn', { hasText: 'Credits' }).click(); await snap('credits', true); await close();
   // Settings opens on the Guide as a card, and the save's storage shows as a light.
   if (!(await page.locator('.sheet.is-top .setguide').count()) || !(await page.locator('.sheet.is-top .setsave__store').count())) throw new Error('SETTINGS LOST ITS GUIDE CARD OR ITS STORAGE LIGHT');
   await page.locator('.sheet.is-top >> text=How Arise Works').click(); await settle();

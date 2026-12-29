@@ -67,8 +67,8 @@ describe('the Gate clock', () => {
     }
   });
 
-  it('a run walked as the System walks spends exactly the System\'s moves', () => {
-    for (const d of gates.filter((_, i) => i % 3 === 0)) for (const day of days.slice(0, 3)) {
+  it.each(days.slice(0, 3))('a run walked as the System walks spends exactly the System\'s moves, day %s', (day) => {
+    for (const d of gates.filter((_, i) => i % 3 === 0)) {
       const s = defaults();
       const run = raid.begin(s, d, at(day));
       const m = raid.mapOf(d, run);
@@ -78,7 +78,7 @@ describe('the Gate clock', () => {
       expect(run.moves, `${d.id} ${day}`).toBe(systemMoves(m));
       expect(raid.clockOf(run)!.over).toBe(0);
     }
-    // It walks a third of the board over three days' maps: about 3 seconds here, and more on a busy CI runner.
+    // It walks a third of the board each of three days' maps: about a second a day here, and more on a busy CI runner.
   }, 20_000);
 
   it('charges the walk to a room and the step into it, and every corridor walked back', () => {

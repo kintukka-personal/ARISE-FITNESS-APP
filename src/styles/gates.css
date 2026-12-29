@@ -25,12 +25,8 @@
 .gcard__open::after, .bhero::after { content: ''; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, rgba(6, 9, 17, 0.86) 74%, #0b101d); }
 .gcard__boss { position: absolute; left: 50%; bottom: 21%; width: 47%; max-height: 62%; aspect-ratio: 1; transform: translateX(-50%); }
 .gcard__boss .cface { width: 100%; height: 100%; }
-.gcard__boss .cface__body path { fill: #120a12; stroke: #ff9a86; stroke-width: 0.3; stroke-linejoin: round; paint-order: stroke; }
-.gcard__boss .cface__eyes path { fill: #ffe9b0; filter: drop-shadow(0 0 0.8px #ff3a4c); }
 /* A boss not yet met is a shape in the haze. */
 .gcard__boss.is-unknown { opacity: 0.6; filter: blur(5px); }
-.gcard__boss.is-unknown .cface__body path { stroke: none; }
-.gcard__boss.is-unknown .cface__eyes { display: none; }
 .gcard__top { position: absolute; z-index: 1; top: 14px; left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; }
 .gmark { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 12px; background: rgba(6, 9, 18, 0.72); color: var(--ink); font: 700 0.8rem/1 var(--font); white-space: nowrap; }
 .gmark.is-association { background: #234a86; color: #e3eeff; }
@@ -86,7 +82,6 @@
 .gaterow:active { background: var(--lift-2); }
 .gaterow__art { position: relative; flex: none; display: grid; place-items: center; width: 62px; height: 62px; overflow: hidden; border-radius: 12px; }
 .gaterow__art .cface { position: relative; width: 40px; height: 40px; margin-top: 8px; }
-.gaterow__art .cface__body path { fill: #120a12; stroke: #ff9a86; stroke-width: 0.45; paint-order: stroke; }
 .gaterow__art > .ico { position: relative; width: 22px; height: 22px; color: var(--ink-2); }
 .gaterow__done { position: absolute; right: 3px; top: 3px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 8px; background: var(--verdant); color: #04150d; }
 .gaterow__done .ico { width: 11px; height: 11px; }

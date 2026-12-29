@@ -19,10 +19,11 @@ import { MOVE, REAR_MELEE, ROW_NAME, ROWS, type Row } from '@/data/ranks';
 import { NODES } from '@/data/tree';
 import { TRICK, TRICKS, type TrickId } from '@/data/tricks';
 import { conditionLine, dropGlyph } from './conditions';
-import { HabitMark, STATUS_MARK, StatusMark } from './effects';
+import { HabitMark, hasStatusMark, StatusMark } from './effects';
 import { buzz, reducedMotion } from './feedback';
 import { HunterFace } from './hunters';
-import { Glyph, SKILL_GLYPH, STAT_ICON, THROW_GLYPH } from './icons';
+import { Glyph, Icon, SKILL_GLYPH, STAT_ICON, THROW_GLYPH } from './icons';
+import { moveGlyph } from './moves';
 import type { Beat } from './log';
 import { Portrait } from './portraits';
 import { paintScene } from './scene';
@@ -52,7 +53,7 @@ export type Tell = (el: Element, title: string, lines: string[], more?: Partial<
 export function tipHead(title: string): Partial<TipText> {
   const habit = (Object.keys(TRICKS) as TrickId[]).find((k) => TRICKS[k].name === title);
   if (habit) return { mark: <HabitMark id={habit} size={17} />, kind: 'Habit' };
-  if (STATUS_MARK[title]) return { mark: <span class={`tag__mark tip__status ${STATUS[title]?.good || title === 'Covered' ? 'is-good' : ''}`}><StatusMark name={title} /></span>, kind: 'Status' };
+  if (hasStatusMark(title)) return { mark: <span class={`tag__mark tip__status ${STATUS[title]?.good || title === 'Covered' ? 'is-good' : ''}`}><StatusMark name={title} /></span>, kind: 'Status' };
   return {};
 }
 
@@ -102,7 +103,7 @@ function readIntent(i: IntentView, foes: UnitView[], party: UnitView[], t?: Thre
   const you = i.at === 'hero' && !i.kind;
   const all = !i.kind && a?.profile === 'all';
   const helps = i.kind === 'shield' || i.kind === 'rally' || i.kind === 'drink' || a?.profile === 'support';
-  const glyph = i.broken ? 'close' : i.kind === 'shield' ? 'shield' : i.kind === 'rally' ? 'up' : i.kind === 'mark' ? 'eye' : i.kind === 'drink' ? 'potion' : pips ? 'timer' : a?.profile === 'support' ? 'up' : a?.type === 'magic' ? 'bolt' : 'power';
+  const glyph = i.broken ? 'st-Broken' : i.kind === 'shield' ? 'hb-shield' : i.kind === 'rally' ? 'hb-rally' : i.kind === 'mark' ? 'st-Marked' : i.kind === 'drink' ? 'potion' : channel ? 'hb-channel' : pips ? 'hb-windup' : moveGlyph(i.ab, a);
   const what = i.broken ? 'Broken' : i.kind === 'shield' ? 'Shield' : i.kind === 'rally' ? 'Rally' : i.kind === 'drink' ? 'Heal' : all ? 'All' : a?.profile === 'support' ? 'Its side' : you || i.at === 'hero' ? 'You' : at ? called(at) : '';
   const inflicts = !i.kind ? (a?.inflicts ?? []).filter((st) => STATUS_TEXT[st]) : [];
   const lines = [
@@ -134,7 +135,7 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
         <button type="button" class={`foe__intent ${x.you ? 'is-you' : ''} ${x.helps ? 'is-help' : ''} ${x.pips ? 'is-wind' : ''} ${i.broken ? 'is-broken' : ''} ${hit?.kill ? `is-lethal is-${hit.kill}` : ''}`}
           aria-label={`${u.name}, next: ${i.ab}. ${x.lines.join(' ')}${sight && hit ? ` Damage ${hit.lo} to ${hit.hi}, hit chance ${hit.chance}%.` : ''}${hit?.kill ? ` ${hit.kill === 'sure' ? 'Lethal' : 'May be lethal'}.` : ''}`}
           onClick={(e) => { sfx.blip(); tell(e.currentTarget, i.ab, x.lines, { kind: 'Next move' }); }}>
-          <Glyph name={hit?.kill === 'sure' ? 'skull' : x.glyph} />
+          <Icon name={hit?.kill === 'sure' ? 'skull' : x.glyph} />
           {sight && hit && <b class="num">{hit.lo}-{hit.hi}{i.mult ? <i>×{i.mult}</i> : null}</b>}
           <span>{x.what}</span>
         </button>
@@ -154,7 +155,7 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
       </button>
       <span class="foe__marks">
         {cond && u.ref && !down && (
-          <button type="button" class={`dropmark is-told ${ready ? 'is-ready' : ''}`} aria-label="Special drop" onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Special drop', [conditionLine(u.ref!, !!u.boss, u.cond!)!]); }}><Glyph name={dropGlyph(u.ref, !!u.boss)} /></button>
+          <button type="button" class={`dropmark is-told ${ready ? 'is-ready' : ''}`} aria-label="Special drop" onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Special drop', [conditionLine(u.ref!, !!u.boss, u.cond!)!]); }}><Icon name={dropGlyph(u.ref, !!u.boss)} /></button>
         )}
         {u.status.map((st) => <StatusPip key={st} u={u} st={st} tell={tell} />)}
       </span>
@@ -197,7 +198,7 @@ function Ally({ u, foes, turn, acting, covered, onWard, tell }: { u: UnitView; f
         <span class="ally__name">{hero ? 'You' : called(u)}</span>
         <Hp pct={(u.hp / Math.max(1, u.mx)) * 100} tone={hero ? 'you' : u.tag === 'shadow' ? 'shadow' : 'ally'} />
         <b class="ally__hp num">{Math.max(0, u.hp)}</b>
-        {coming > 0 && <span class="ally__coming" aria-hidden="true"><Glyph name={lethal ? 'skull' : 'power'} />{coming > 1 && <b class="num">{coming}</b>}</span>}
+        {coming > 0 && <span class="ally__coming" aria-hidden="true"><Icon name={lethal ? 'skull' : 'power'} />{coming > 1 && <b class="num">{coming}</b>}</span>}
       </button>
       {u.status.length > 0 && <span class="ally__marks">{u.status.slice(0, 4).map((st) => <StatusPip key={st} u={u} st={st} tell={tell} />)}</span>}
     </div>
@@ -457,7 +458,7 @@ export function actsOf({ turn, units, aim, ward, toss, sight, dry, level }: {
   const tellBlow = (x: Partial<Act>) => (x.dmg ? [`Damage ${x.dmg} on ${name(x.at)}. Hit chance ${x.chance}%.`] : []);
   const strike = blowOf('Strike');
   const main: Act[] = [
-    { use: 'Strike', name: 'Strike', glyph: 'Weapon', kind: 'act', ...strike, lines: [...tellBlow(strike), 'Always ready.'] },
+    { use: 'Strike', name: 'Strike', glyph: 'strike', kind: 'act', ...strike, lines: [...tellBlow(strike), 'Always ready.'] },
     ...turn.skills.map((k): Act => {
       const a = k.ability;
       const b = blowOf(a.name);
@@ -484,14 +485,14 @@ export function actsOf({ turn, units, aim, ward, toss, sight, dry, level }: {
   const left = tk ? turn.throws[tk.id] ?? 0 : 0;
   const you = units.find((u) => u.uid === turn.uid);
   const side: Act[] = [
-    { use: 'Guard', name: 'Guard', glyph: 'shield', kind: 'guard', sub: less, tag: met ? 'Breaks it' : undefined,
+    { use: 'Guard', name: 'Guard', glyph: 'guard', kind: 'guard', sub: less, tag: met ? 'Breaks it' : undefined,
       lines: [`Damage taken -${(1 - GUARD) * 100}% until your next turn. Every skill returns ${GUARD_REST} turn sooner.`, `A charged or channelled blow: -${(1 - GUARD_CHARGED) * 100}%, and its creature is Broken.`, coming.length ? (sight ? `Incoming ${sum(coming, 'hit')}. Guarded, ${sum(coming, 'guarded')}.` : `Aimed at you: ${coming.length}.`) : 'Nothing is aimed at you.'] },
   ];
   if (ward) side.push({ use: COVER, name: COVER, glyph: 'cover', kind: 'guard', at: ward, sub: calledAt(ward),
     lines: [`Take what is aimed at ${name(ward)}, guarded, until your next turn.`, onWard.length ? (sight ? `On them ${sum(onWard, 'hit')}. On you ${sum(onWard, 'guarded')}.` : `Aimed at them: ${onWard.length}.`) : 'Nothing is aimed at them.', ...(turn.allies.length > 1 ? ['Tap another ally to cover them instead.'] : [])] });
   side.push(turn.row === 'front'
-    ? { use: MOVE, name: 'Step Back', glyph: 'down', kind: 'move', sub: ROW_NAME.rear, lines: [`To the ${ROW_NAME.rear}. Melee cannot reach you while anyone stands in the ${ROW_NAME.front}. Your own melee lands at ${Math.round(REAR_MELEE * 100)}% from there.`] }
-    : { use: MOVE, name: 'Step Up', glyph: 'up', kind: 'move', sub: ROW_NAME.front, lines: [`To the ${ROW_NAME.front}. Your melee lands in full.`] });
+    ? { use: MOVE, name: 'Step Back', glyph: 'backward', kind: 'move', sub: ROW_NAME.rear, lines: [`To the ${ROW_NAME.rear}. Melee cannot reach you while anyone stands in the ${ROW_NAME.front}. Your own melee lands at ${Math.round(REAR_MELEE * 100)}% from there.`] }
+    : { use: MOVE, name: 'Step Up', glyph: 'forward', kind: 'move', sub: ROW_NAME.front, lines: [`To the ${ROW_NAME.front}. Your melee lands in full.`] });
   if (tk) side.push({ use: 'Throw', name: tk.name, glyph: THROW_GLYPH[tk.id], kind: 'throw', count: left, off: left > 0 ? undefined : 'None left', at: target('Throw'), sub: tk.status,
     lines: [`${THROW_VERB[tk.id]} ${throwReachText(tk.reach)}. Held: ${left}.`, `${tk.status}: ${STATUS_TEXT[tk.status]}.`] });
   side.push({ use: 'Potion', name: 'Potion', glyph: 'potion', kind: 'potion', count: turn.potions, sub: `+${POTION_HEAL * 100}%`,
@@ -502,7 +503,7 @@ export function actsOf({ turn, units, aim, ward, toss, sight, dry, level }: {
 function ActButton({ a, small, busy, onUse, tell, armed, point }: { point?: boolean; a: Act; small?: boolean; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: boolean }) {
   const held = useRef(0);
   const told = useRef(false);
-  const say = (el: Element) => { told.current = true; sfx.blip(); buzz(8); tell(el, a.name, a.off && !a.lines.some((l) => l.includes(a.off!)) ? [`${a.off}.`, ...a.lines] : a.lines, { mark: <Glyph name={a.glyph} />, kind: small ? undefined : a.use === 'Strike' ? undefined : 'Skill' }); };
+  const say = (el: Element) => { told.current = true; sfx.blip(); buzz(8); tell(el, a.name, a.off && !a.lines.some((l) => l.includes(a.off!)) ? [`${a.off}.`, ...a.lines] : a.lines, { mark: <Icon name={a.glyph} />, kind: small ? undefined : a.use === 'Strike' ? undefined : 'Skill' }); };
   const drop = () => window.clearTimeout(held.current);
   useEffect(() => drop, []);
   return (
@@ -513,7 +514,7 @@ function ActButton({ a, small, busy, onUse, tell, armed, point }: { point?: bool
       onClick={(e) => { drop(); if (told.current) { told.current = false; return; } if (busy) return; if (a.off) return say(e.currentTarget); onUse(a); }}>
       {a.tag && !a.off && <em class="act__ko">{a.tag}</em>}
       {a.fell && <em class="act__ko">{a.fell === 'sure' ? 'Defeats' : 'May defeat'}</em>}
-      <span class="act__glyph"><Glyph name={a.glyph} />{a.count !== undefined && <b class="act__count num">{a.count}</b>}{a.cd ? <b class="act__cd num">{a.cd}</b> : null}</span>
+      <span class="act__glyph"><Icon name={a.glyph} />{a.count !== undefined && <b class="act__count num">{a.count}</b>}{a.cd ? <b class="act__cd num">{a.cd}</b> : null}</span>
       <span class="act__name">{a.name}</span>
       {a.dmg ? <span class="act__num num">{a.dmg}{a.chance !== undefined && a.chance < 100 && <small>{a.chance}%</small>}</span> : a.sub ? <span class="act__num">{a.sub}</span> : null}
     </button>

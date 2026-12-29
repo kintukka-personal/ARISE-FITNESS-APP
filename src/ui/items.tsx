@@ -8,7 +8,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { createPortal } from 'preact/compat';
 import { sfx } from '@/audio/audio';
 import { Btn } from './components';
-import { Glyph } from './icons';
+import { Icon } from './icons';
 import { Reach } from './keyed';
 
 export interface BagItem {
@@ -79,7 +79,7 @@ export function ItemsMark({ items }: { items: BagItem[] }) {
     <>
       <button type="button" class="bagmark" aria-label={`Items, ${held} held`} title="Items" aria-haspopup="dialog" aria-expanded={open}
         onClick={() => { sfx.tap(); setOpen(true); }}>
-        <Glyph name="satchel" />
+        <Icon name="satchel" />
         {held > 0 && <b class="bagmark__n num">{held}</b>}
       </button>
       {open && createPortal(<ItemWheel items={items} close={() => setOpen(false)} />, document.body)}
@@ -114,13 +114,13 @@ function ItemWheel({ items, close }: { items: BagItem[]; close: () => void }) {
         </svg>
         {items.slice(0, ITEM_SLOTS).map((x, i) => (
           <span key={x.id} class={`bagwheel__item ${pick === i ? 'is-picked' : ''} ${x.off ? 'is-off' : ''}`} style={`left:${ringMid(i, ITEM_SLOTS).left};top:${ringMid(i, ITEM_SLOTS).top};--i:${i}`} aria-hidden="true">
-            <span class={`bagwheel__glyph ${x.tone ?? ''}`}><Glyph name={x.glyph} /></span>
+            <span class={`bagwheel__glyph ${x.tone ?? ''}`}><Icon name={x.glyph} /></span>
             <b class="num">{x.held}</b>
           </span>
         ))}
         <div class="bagwheel__hub">
           {chosen ? <>
-            <span class={`bagwheel__glyph ${chosen.tone ?? ''}`}><Glyph name={chosen.glyph} /></span>
+            <span class={`bagwheel__glyph ${chosen.tone ?? ''}`}><Icon name={chosen.glyph} /></span>
             <b class="bagwheel__name">{chosen.name}</b>
             <span class="bagwheel__effect"><Reach text={chosen.effect} /></span>
             {/* The count is on the item's slot, so the hub does not say it again, nor that none is held. */}
@@ -128,7 +128,7 @@ function ItemWheel({ items, close }: { items: BagItem[]; close: () => void }) {
               ? chosen.off !== NONE_HELD && <small class="bagwheel__off">{chosen.off}</small>
               : <Btn kind="primary" size="sm" onClick={() => { close(); chosen.use(); }}>{chosen.act ?? 'Use'}</Btn>}
           </> : <>
-            <Glyph name="satchel" />
+            <Icon name="satchel" />
             <b class="bagwheel__name">Items</b>
             <small class="bagwheel__off">Tap an item.</small>
           </>}

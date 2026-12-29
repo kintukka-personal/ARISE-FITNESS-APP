@@ -12,7 +12,7 @@ import { bonusText, tipNames, tipStats } from '@/core/gear';
 import * as kin from '@/core/kin';
 import type { Shadow } from '@/core/types';
 import { FamilyGlyph } from './emblems';
-import { Glyph } from './icons';
+import { Icon } from './icons';
 import { TipBody, type TipText } from './tip';
 
 /** Each role's mark. */
@@ -64,7 +64,7 @@ export function roleTip(role: string, tier: number): TipText {
   return {
     title: role,
     kind: 'Role bonus',
-    mark: <span class="tip__mark"><Glyph name={ROLE_GLYPH[role] ?? 'shadows'} /></span>,
+    mark: <span class="tip__mark"><Icon name={ROLE_GLYPH[role] ?? 'shadows'} /></span>,
     tone: 'shadow',
     lines: aura ? [`Deployed, ${role} Shadows give the whole party ${tipNames(aura)}, the Association’s hunters included.`] : [],
     tiers: aura ? kin.ROLE_AT.map((at, i) => ({ at, text: tipStats(kin.roleBoon(role, i + 1)), on: tier === i + 1 })) : [],
@@ -75,7 +75,7 @@ export function roleTip(role: string, tier: number): TipText {
 export function KinHex({ family, role, on }: { family?: string; role?: string; on: boolean }) {
   return (
     <span class={`kinhex ${on ? 'is-on' : ''}`} aria-hidden="true">
-      {family ? <FamilyGlyph family={family} size={16} /> : <Glyph name={ROLE_GLYPH[role ?? ''] ?? 'shadows'} />}
+      {family ? <FamilyGlyph family={family} size={16} /> : <Icon name={ROLE_GLYPH[role ?? ''] ?? 'shadows'} />}
     </span>
   );
 }

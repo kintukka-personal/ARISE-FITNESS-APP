@@ -5,7 +5,7 @@
  */
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
@@ -164,6 +164,16 @@ export function driver({ browser, url, out, still = false }) {
    * with one (VOICE.md, "No middle dots"). It is asked of Chromium directly, which takes a sixth of the time
    * `page.screenshot` does.
    */
+  /** With `E2E_ICONS=<file>`, every icon on the screen as a line: what it is, the class it stands in and its size (docs/ICONS.md). */
+  async function icons(name) {
+    const seen = await page.evaluate(() => [...document.querySelectorAll('.ico, .painted, main svg, .sheet svg')].map((e) => {
+      const r = e.getBoundingClientRect(), p = e.parentElement;
+      const d = e.tagName === 'svg' ? e.querySelector('path')?.getAttribute('d')?.slice(0, 24) ?? '' : '';
+      return { art: e.dataset.art ?? '', d, cls: String(e.className.baseVal ?? e.className), in: `${p?.className?.baseVal ?? p?.className ?? ''}`, w: Math.round(r.width), h: Math.round(r.height) };
+    }).filter((x) => x.w > 4));
+    appendFileSync(process.env.E2E_ICONS, seen.map((x) => JSON.stringify({ at: name, ...x })).join('\n') + '\n');
+  }
+
   async function snap(name, full = false, { now = false } = {}) {
     if (!now) await settle();
     const { said, w, h } = await page.evaluate(() => ({ said: document.body.innerText, w: document.documentElement.scrollWidth, h: Math.max(document.documentElement.scrollHeight, innerHeight) }));
@@ -171,6 +181,7 @@ export function driver({ browser, url, out, still = false }) {
     const odd = await page.evaluate(() => [...document.querySelectorAll('.sheet:not(.is-stage) .sheet__panel')].map((e) => ({ name: e.closest('.sheet').getAttribute('aria-label'), h: Math.round(e.offsetHeight), want: innerWidth < 720 ? innerHeight - 18 : Math.min(innerHeight - 48, 860) })).filter((x) => Math.abs(x.h - x.want) > 1));
     for (const x of odd) resized.push(`${name}: ${x.name} is ${x.h} high, not ${x.want}`);
     for (const line of said.split('\n')) if (line.includes('\u00b7')) dotted.push(`${name}: ${line.trim()}`);
+    if (process.env.E2E_ICONS) await icons(name);
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true, ...(full ? { captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: h, scale: 1 } } : {}) });
     await writeFile(`${out}/${name}.png`, Buffer.from(data, 'base64'));
   }

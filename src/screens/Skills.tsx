@@ -24,7 +24,7 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Facts } from '@/ui/components';
 import { buzz, flash as glow } from '@/ui/feedback';
-import { Glyph, Shard, SKILL_GLYPH, STAT_ICON } from '@/ui/icons';
+import { Glyph, Icon, Shard, SKILL_GLYPH, STAT_ICON } from '@/ui/icons';
 import { openSheet, sys } from '@/ui/overlays';
 import * as system from '@/ui/system';
 import { Reach } from '@/ui/keyed';
@@ -90,48 +90,17 @@ function blockLine(s: Save, n: TreeNode, why: tree.Block): string {
 
 // ------------------------------------------------------------------ icons
 
-const PATH_D: Record<string, string> = {
-  blade: 'M5 19 17 7M13.5 4.5h6v6M7.5 13.5l3 3M4 20l2-2',
-  orb: 'M12 7.2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6zM12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5',
-  cleave: 'M4 15.5C7 7 15 4.5 20.5 9M6.5 20c3-6.5 9.5-8.5 14-5',
-  volley: 'M3.5 6.5h13M14 3.5l3 3-3 3M3.5 12h16M17 9l3 3-3 3M3.5 17.5h13M14 14.5l3 3-3 3',
-  wild: 'M4.5 4.5l5 5M14.5 14.5l5 5M19.5 4.5l-5 5M9.5 14.5l-5 5M12 2.5v4M12 17.5v4',
-  burst: 'M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5M5.3 5.3l3.5 3.5M15.2 15.2l3.5 3.5M18.7 5.3l-3.5 3.5M8.8 15.2l-3.5 3.5',
-  all: 'M12 2.8 14.2 9.8 21.2 12 14.2 14.2 12 21.2 9.8 14.2 2.8 12 9.8 9.8z',
-  support: 'M12 3 19 6v5.2c0 4.4-2.9 8-7 9.8-4.1-1.8-7-5.4-7-9.8V6z',
-  fork: 'M12 3.5 20.5 12 12 20.5 3.5 12zM12 8.5 15.5 12 12 15.5 8.5 12z',
-};
-
 const BONUS_GLYPH: Record<string, string> = {
   patk: 'fist', mpow: 'brain', defense: 'Off-Hand', resist: 'Off-Hand', maxHp: 'heart', recovery: 'potion',
   evasion: 'dash', initiative: 'timer', accuracy: 'eye', crit: 'star', statusChance: 'skull',
 };
 
-function skillIcon(a: Ability): string {
-  if (a.profile === 'single') return a.type === 'magic' ? 'orb' : 'blade';
-  if (a.profile === 'spread') return 'volley';
-  return PATH_D[a.profile] ? a.profile : 'blade';
-}
-
-/** A skill's own glyph, as the action wheel draws it: on its card and in the skill slots. In the tree, a node keeps its reach's mark. */
-function SkillMark({ n, level = 1 }: { n: TreeNode; level?: number }) {
-  const g = n.kind === 'skill' && n.skill ? SKILL_GLYPH[n.skill] : undefined;
-  return g ? <Glyph name={g} /> : <NodeIcon n={n} level={level} />;
-}
-
-/** A node's mark: a skill's by its reach, a passive's by its place, a stat's by what it raises. */
-export function NodeIcon({ n, level = 1 }: { n: TreeNode; level?: number }) {
-  if (n.kind === 'stat') {
-    const key = n.attrs ? null : Object.keys(n.bonus ?? {})[0];
-    return <Glyph name={key ? BONUS_GLYPH[key] ?? 'plus' : STAT_ICON[n.path]} />;
-  }
-  if (n.kind === 'passive' && !n.fork) return <Glyph name={n.tier >= 4 ? 'crown' : 'star'} />;
-  const d = n.kind === 'passive' ? PATH_D.fork : PATH_D[skillIcon(tree.skillAt(n, Math.max(1, level)))];
-  return (
-    <svg viewBox="0 0 24 24" class="st-icon" aria-hidden="true">
-      <path d={d} fill={n.kind === 'skill' && (d === PATH_D.all || d === PATH_D.support) ? 'currentColor' : 'none'} fill-opacity=".18" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-  );
+/** A node's mark: a skill's or a passive's own, a stat's by what it raises. */
+export function NodeIcon({ n }: { n: TreeNode }) {
+  if (n.kind === 'skill') return <Icon name={SKILL_GLYPH[n.skill!] ?? 'bolt'} />;
+  if (n.kind === 'passive') return <Icon name={`pv-${n.id.split(':')[1]}`} />;
+  const key = n.attrs ? null : Object.keys(n.bonus ?? {})[0];
+  return <Icon name={key ? BONUS_GLYPH[key] ?? 'plus' : STAT_ICON[n.path]} />;
 }
 
 // ------------------------------------------------------------------ a node's state
@@ -336,7 +305,7 @@ export function Constellation({ s, path, onPath, fresh, mini }: { s: Save; path?
         <circle cx={CX} cy={CY} r="19" fill={`url(#stCore${id})`} class="st-sky__heart" />
         {mini ? null : pts > 0
           ? <><text x={CX} y={CY + 6} class="st-sky__pts num">{pts}</text><text x={CX} y={CY + 16} class="st-sky__cap">POINTS</text></>
-          : <foreignObject x={CX - 10} y={CY - 10} width="20" height="20"><span class="st-sky__glyph"><Glyph name={cls ? STAT_ICON[cls.lead] : 'unknown'} /></span></foreignObject>}
+          : <foreignObject x={CX - 10} y={CY - 10} width="20" height="20"><span class="st-sky__glyph"><Icon name={cls ? STAT_ICON[cls.lead] : 'unknown'} /></span></foreignObject>}
       </g>
     </svg>
   );
@@ -424,7 +393,7 @@ function PathTree({ s, path, sel, onSel, fresh }: { s: Save; path: Stat; sel: st
                     class={`st-node st-node--${n.kind} ${n.fork ? 'st-node--fork' : ''} is-${state} ${can ? 'is-can' : ''} ${sel === n.id ? 'is-sel' : ''} ${fresh === n.id ? 'is-fresh' : ''}`}
                     aria-pressed={sel === n.id} aria-label={`${n.name}, ${KIND_WORD[n.kind]}, ${k}/${n.max}`}
                     onClick={() => { sfx.tap(); onSel(n.id); }}>
-                    <span class="st-node__shape"><NodeIcon n={n} level={k} /></span>
+                    <span class="st-node__shape"><NodeIcon n={n} /></span>
                     {n.max > 1 && <span class="st-node__lv num">{k}/{n.max}</span>}
                     {slot >= 0 && <span class="st-node__slot num" title={`Slot ${slot + 1}`}>{slot + 1}</span>}
                     <span class="st-node__name">{n.name}</span>
@@ -460,7 +429,7 @@ function NodeCard({ s, id, flash, onLearn, onEquip }: { s: Save; id: string | nu
   return (
     <section class={`st-card sysbox ${why === null ? 'is-can' : ''}`} aria-live="polite">
       <header class="st-card__head">
-        <span class="st-card__icon"><SkillMark n={n} level={k} /></span>
+        <span class="st-card__icon"><NodeIcon n={n} /></span>
         <span class="st-card__title"><small><Facts items={[word.toUpperCase(), p.name, `${TIER_RANKS[n.tier]}-Rank`]} /></small><b>{n.name}</b></span>
         <span class="st-card__lv num">{n.max > 1 ? `Lv.${k}/${n.max}` : k ? 'Learned' : 'Lv.0/1'}</span>
       </header>
@@ -499,7 +468,7 @@ function Loadout({ s, swap, onSlot, onCancel }: { s: Save; swap: string | null; 
           return (
             <button type="button" key={i} class={`sysbox st-slot ${x ? 'is-on' : 'is-empty'}`} onClick={() => onSlot(i)} aria-label={x ? `Slot ${i + 1}: ${x.name}` : `Slot ${i + 1}: empty`}>
               <span class="st-slot__n num">{i + 1}</span>
-              {x ? <><span class="st-slot__icon"><SkillMark n={x} level={tree.levelOf(s, x.id)} /></span><b>{x.name}</b><small class="num">Lv.{tree.levelOf(s, x.id)}</small></> : <small>-- --</small>}
+              {x ? <><span class="st-slot__icon"><NodeIcon n={x} /></span><b>{x.name}</b><small class="num">Lv.{tree.levelOf(s, x.id)}</small></> : <small>-- --</small>}
             </button>
           );
         })}
@@ -612,7 +581,7 @@ function SkillsSheet() {
       <Loadout s={s} swap={swap} onSlot={slot} onCancel={() => setSwap(null)} />
 
       <div class="st-pathhead">
-        <span class="st-pathhead__icon"><Glyph name={STAT_ICON[path]} /></span>
+        <span class="st-pathhead__icon"><Icon name={STAT_ICON[path]} /></span>
         <span class="st-pathhead__body"><b>[Path: {p.name}]</b><small>{p.desc}</small></span>
         <span class="st-pathhead__n"><small>Spent</small><b class="num">{tree.inPath(s, path)}</b></span>
       </div>

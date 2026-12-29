@@ -51,7 +51,7 @@ static float noise(V p) {
 static float fbm(V p) { return noise(p) * .5f + noise(p * 2.1f) * .27f + noise(p * 4.3f) * .15f + noise(p * 8.7f) * .08f; }
 
 // ---------------------------------------------------------------- what a surface is
-enum { NONE, SKIN, SUIT, TROUSER, HAIR, EYE, LEATHER, PLATE, DARK, TRIM, GLOW, WOOD, PAGE, CAPE, MAIL, VOIDM, EDGE, SHOE };
+enum { NONE, SKIN, SUIT, TROUSER, HAIR, EYE, LEATHER, PLATE, DARK, TRIM, GLOW, WOOD, PAGE, CAPE, MAIL, VOIDM, EDGE, SHOE, GLASS, LIQUID, CORK, GEM, BONEM, HIDEM, PAPER, INK, ROPE, METAL, RUNE, WAXM };
 struct H { float d; int m; };
 static inline H U(H a, H b) { return a.d < b.d ? a : b; }
 static inline void add(H &a, float d, int m) { if (d < a.d) { a.d = d; a.m = m; } }
@@ -502,6 +502,103 @@ static H ring(V q, int T) {
   return o;
 }
 
+
+// ---------------------------------------------------------------- goods: what is carried, found and paid
+// Each stands about the origin, some .3 m tall, and sets its own colours: A and B its body's, C the light inside it.
+static V GA = v(.6f, .6f, .65f), GB = v(.2f, .2f, .22f), GC = v(1, 1, 1); static float FILL = 0; static bool GOODS = false;
+static float oct(V p, float r, float h) { V a = v(fabsf(p.x), fabsf(p.y), fabsf(p.z)); return (max(a.x * .924f + a.z * .383f, a.x * .383f + a.z * .924f) / r + a.y / h - 1) * .62f * min(r, h); }
+static float prism(V p, float r, float h, float tip) { // a six-sided crystal standing on the ground, pointed at the top
+  float d = -1e9f; for (int i = 0; i < 6; i++) { float a = i * 1.0472f + .3f; d = max(d, p.x * cosf(a) + p.z * sinf(a) - r); float c = cosf(tip), s = sinf(tip); d = max(d, (p.x * cosf(a) + p.z * sinf(a)) * s + (p.y - h) * c); } return max(d, -p.y) * .9f; }
+static float ycyl(V p, float r, float h, float e) { return cyl(v(p.x, p.z, p.y), r, h, e); }
+static float revolve(V p, float (*f)(float, float)) { return f(sqrtf(p.x * p.x + p.z * p.z), p.y); }
+static float bar(V p, V b, float slope) { float k = 1 - slope * cl(p.y / b.y * .5f + .5f, 0, 1); return box(v(p.x / k, p.y, p.z / k), b, .008f) * k * .8f; }
+static H goods(V p) {
+  H o{1e9f, NONE}; const string &k = KIND; float th = atan2f(p.z, p.x), rr = sqrtf(p.x * p.x + p.z * p.z);
+  auto stopper = [&](float y, float r) { add(o, ycyl(p - v(0, y + .020f, 0), r * .92f, .026f, .008f), CORK); add(o, tor(p - v(0, y - .004f, 0), r + .004f, .0075f), METAL); };
+  if (k == "g-hp") { // a round flask, a heart of light in it, bound in brass
+    float b = smin(sph(p, v(0, -.045f, 0), .105f), ycyl(p - v(0, .075f, 0), .031f, .045f, .006f), .035f); FILL = -.010f; add(o, b, GLASS); stopper(.118f, .034f);
+    add(o, tor(p - v(0, .045f, 0), .040f, .0075f), METAL); for (int i = 0; i < 4; i++) { V q = ry(p, i * 1.5708f + 1.085f) - v(0, -.045f, 0); add(o, max(fabsf(len(q) - .108f) - .0045f, fabsf(q.z) - .0065f + (q.x < 0 ? 1.f : 0.f)), METAL); }
+    add(o, tor(p - v(0, -.139f, 0), .047f, .011f), METAL); V h = ry(p - v(0, -.045f, 0), -.30f); h = v(fabsf(h.x), h.y, h.z - .104f); add(o, smin(cone(h, v(.017f, .016f, 0), v(.001f, -.026f, .002f), .0175f, .004f), sph(h, v(.016f, .015f, 0), .0175f), .006f), METAL); add(o, smin(cone(h, v(.016f, .016f, .009f), v(.001f, -.018f, .010f), .0125f, .003f), sph(h, v(.015f, .015f, .009f), .0125f), .005f), GEM);
+  } else if (k == "g-mp") { // a tall twisted vial
+    float tw = th + p.y * 9.f, R = .058f + .020f * sinf((p.y + .12f) * 11.f) + .0035f * cosf(tw * 6); FILL = .012f; add(o, max(rr - R, fabsf(p.y + .030f) - .105f) * .75f, GLASS);
+    add(o, ycyl(p - v(0, .092f, 0), .026f, .032f, .005f), GLASS); stopper(.120f, .028f); add(o, tor(p - v(0, .072f, 0), .034f, .008f), METAL); add(o, ycyl(p - v(0, -.142f, 0), .062f, .010f, .006f), METAL); add(o, oct(p - v(0, .178f, 0), .020f, .030f), GEM);
+  } else if (k == "g-fatigue") { // a square apothecary's bottle with its label
+    float b = box(p - v(0, -.035f, 0), v(.085f, .092f, .055f), .020f); b = smin(b, ycyl(p - v(0, .080f, 0), .028f, .034f, .005f), .018f); FILL = .010f; add(o, b, GLASS); stopper(.108f, .031f);
+    add(o, box(p - v(0, -.045f, .054f), v(.052f, .044f, .004f), .003f), PAPER); V l = rz(p - v(0, -.045f, .0580f), -.65f); float lw = .021f * (1 - powf(fabsf(l.y) / .034f, 2.f)); add(o, max(max(fabsf(l.x) - lw, .0016f - fabsf(l.x)), fabsf(l.z) - .0022f) * .7f, INK); add(o, box(l - v(0, -.034f, 0), v(.0022f, .012f, .0022f), .001f), INK);
+    add(o, max(fabsf(box(v(p.x, 0, p.z), v(.088f, 1, .058f), .020f)) - .004f, fabsf(p.y - .026f) - .007f) * .9f, METAL);
+  } else if (k == "g-revive") { // an amphora with wings of gold, a light standing in it
+    float R = .030f + .062f * ss(-.15f, -.02f, p.y) * (1 - ss(.0f, .085f, p.y) * .85f); FILL = .035f; add(o, max(rr - R, fabsf(p.y + .020f) - .115f) * .7f, GLASS); stopper(.095f, .030f); add(o, oct(p - v(0, .160f, 0), .024f, .036f), GEM);
+    add(o, tor(p - v(0, .062f, 0), .045f, .009f), METAL); add(o, ycyl(p - v(0, -.140f, 0), .046f, .012f, .006f), METAL); add(o, cone(p, v(0, -.128f, 0), v(0, -.110f, 0), .036f, .030f), METAL);
+    V s = v(fabsf(p.x), p.y, p.z); for (int i = 0; i < 4; i++) { float a = -.10f + i * .36f; V u = s - v(.066f, .005f, -.006f); u = rz(u, -a); float L = .112f - i * .008f, t = cl(u.x / L, 0, 1); float w = .017f * sinf(powf(t, .6f) * 3.1416f) + .003f; add(o, max(sqrtf(powf(u.y - .012f * t * t, 2.f) + powf(max(max(-u.x, u.x - L), 0.f), 2.f)) - w, fabsf(u.z + .004f * i) - .0045f) * .7f, METAL); }
+  } else if (k == "g-flash") { // light in a caged vial
+    add(o, cone(p, v(0, -.070f, 0), v(0, .055f, 0), .047f, .047f), GEM); for (int i = 0; i < 6; i++) { float a = i * 1.0472f; add(o, cone(p, v(cosf(a) * .060f, -.095f, sinf(a) * .060f), v(cosf(a) * .060f, .080f, sinf(a) * .060f), .0072f, .0072f), METAL); }
+    add(o, ycyl(p - v(0, -.105f, 0), .070f, .016f, .007f), METAL); add(o, ycyl(p - v(0, .090f, 0), .070f, .014f, .007f), METAL); add(o, ycyl(p - v(0, .120f, 0), .030f, .020f, .006f), METAL); add(o, tor(p - v(0, -.008f, 0), .061f, .0065f), METAL); V q = p - v(0, .160f, 0); add(o, tor(rx(q, 1.5708f), .022f, .006f), METAL);
+  } else if (k == "g-cord") { // two weights on a woven cord
+    V q = p; float a = atan2f(q.y + .005f, q.x), d = sqrtf(q.x * q.x + (q.y + .005f) * (q.y + .005f)); float rad = .072f; V tq = v(d - rad, q.z - .012f * sinf(a * 2), 0); float ta = atan2f(tq.y, tq.x) + a * 9.f; add(o, (len(tq) - .0150f - .0026f * cosf(ta * 3)) * .6f, ROPE);
+    V tq2 = v(d - rad - .017f, q.z + .020f + .008f * cosf(a * 2), 0); float tb = atan2f(tq2.y, tq2.x) + a * 9.f; add(o, (len(tq2) - .0140f - .0024f * cosf(tb * 3)) * .6f, ROPE);
+    for (int i = 0; i < 2; i++) { V c = i ? v(.105f, .098f, .03f) : v(-.105f, -.105f, .03f); add(o, sph(p, c, .046f), METAL); add(o, cone(p, c, c * .66f, .016f, .013f), ROPE); V u = p - c; add(o, max(fabsf(len(u) - .046f) - .004f, min(fabsf(u.x), min(fabsf(u.y), fabsf(u.z))) - .006f), GEM); }
+  } else if (k == "g-flask") { // oil that burns, under a rag
+    float b = smin(sph(p, v(0, -.050f, 0), .098f), ycyl(p - v(0, .060f, 0), .029f, .045f, .005f), .030f); FILL = .000f; add(o, b, GLASS); add(o, tor(p - v(0, .052f, 0), .036f, .009f), ROPE); add(o, tor(p - v(0, .067f, 0), .035f, .008f), ROPE); add(o, tor(p - v(0, .108f, 0), .031f, .007f), METAL);
+    float w = .010f * sinf(p.y * 60 + p.x * 40); add(o, (cone(p, v(0, .100f, 0), v(.052f, .150f, .01f), .022f, .015f) + w * .25f) * .8f, PAPER); add(o, (cone(p, v(.048f, .146f, .01f), v(.030f, .215f, 0), .024f, .002f) + .012f * noise(p * 60.f) - .006f) * .6f, GEM);
+  } else if (k == "g-survey") { // a chart half unrolled, sealed in wax
+    V q = rz(p, .30f); float cur = .018f * sinf(q.x * 14.f); add(o, box(v(q.x, q.y, q.z - cur), v(.108f, .098f, .0035f), .002f) * .8f, PAPER); for (int i = 0; i < 2; i++) { float x = i ? .112f : -.112f; V u = v(q.x - x, q.z - .010f, q.y); float a = atan2f(u.y, u.x), d = sqrtf(u.x * u.x + u.y * u.y); (void)a; add(o, max(max(d - .0225f, .0135f - d), fabsf(u.z) - .102f), PAPER); add(o, max(d - .010f, fabsf(u.z) - .112f), WOOD); add(o, sph(v(u.x, u.y, fabsf(u.z)), v(0, 0, .118f), .015f), METAL); }
+    V m = v(q.x, q.y, q.z - cur - .0035f); auto ink = [&](V a, V b, float r) { add(o, max(cone(v(m.x, m.y, 0), a, b, r, r), fabsf(m.z) - .0016f), INK); }; ink(v(-.075f, -.060f, 0), v(-.040f, -.015f, 0), .0042f); ink(v(-.040f, -.015f, 0), v(-.005f, -.038f, 0), .0042f); ink(v(-.005f, -.038f, 0), v(.028f, .020f, 0), .0042f); ink(v(.048f, .036f, 0), v(.076f, .064f, 0), .0055f); ink(v(.076f, .036f, 0), v(.048f, .064f, 0), .0055f); ink(v(-.075f, .070f, 0), v(-.055f, .040f, 0), .003f); ink(v(-.055f, .040f, 0), v(-.035f, .070f, 0), .003f);
+    add(o, cyl(m - v(.062f, -.062f, .004f), .021f + .003f * sinf(atan2f(m.y + .062f, m.x - .062f) * 7), .006f, .004f), WAXM);
+  } else if (k.substr(0, 6) == "g-bar-") { // two ingots and a third across them, stamped with their grade's mark; the first grade is scrap
+    int r = RAR; if (r == 0) { const float P[6][7] = {{-.055f, -.06f, .02f, .068f, .020f, .045f, .4f}, {.055f, -.065f, 0, .060f, .018f, .050f, -.5f}, {0, -.025f, .02f, .075f, .016f, .036f, 1.0f}, {-.03f, .015f, -.01f, .050f, .017f, .040f, -.9f}, {.045f, .018f, .02f, .046f, .015f, .030f, .3f}, {.005f, .055f, .01f, .040f, .014f, .028f, 1.7f}}; for (auto &c : P) { V q = rz(ry(p - v(c[0], c[1], c[2]), c[6]), c[6] * .35f); q.y += .012f * sinf(q.x * 30 + c[6] * 5); add(o, (box(q, v(c[3], c[4], c[5]), .006f) + .008f * (noise(p * 45.f) - .5f)) * .75f, PLATE); }
+      add(o, tor(rz(rx(p - v(.075f, .035f, .055f), .9f), .3f), .030f, .010f), DARK); V b = rz(rx(p - v(-.085f, .035f, .045f), .5f), .7f); add(o, ycyl(b, .012f, .045f, .003f), DARK); add(o, ycyl(b - v(0, .045f, 0), .021f, .010f, .003f), DARK);
+    } else { const float P[3][4] = {{-.066f, -.062f, .03f, .30f}, {.074f, -.062f, -.01f, .30f}, {.002f, .024f, .015f, -.55f}}; for (int i = 0; i < 3; i++) { V q = ry(p - v(P[i][0], P[i][1], P[i][2]), P[i][3] + .9f); add(o, bar(q, v(.052f, .036f, .102f), .24f), PLATE); if (i == 2) { V t = v(q.x, q.y - .036f, q.z); auto cut = [&](V a, V b) { add(o, max(cone(v(t.x, 0, t.z), a, b, .0048f, .0048f), fabsf(t.y) - .0022f), GLOW); }; if (r == 1) { cut(v(-.02f, 0, -.03f), v(-.02f, 0, .03f)); cut(v(-.02f, 0, -.03f), v(.018f, 0, 0)); cut(v(-.02f, 0, .03f), v(.018f, 0, 0)); } else if (r == 2) { cut(v(0, 0, -.04f), v(.022f, 0, 0)); cut(v(.022f, 0, 0), v(0, 0, .04f)); cut(v(0, 0, .04f), v(-.022f, 0, 0)); cut(v(-.022f, 0, 0), v(0, 0, -.04f)); } else if (r == 3) { cut(v(0, 0, -.05f), v(0, 0, .05f)); cut(v(-.022f, 0, -.028f), v(.022f, 0, 0)); cut(v(-.022f, 0, .010f), v(.022f, 0, .036f)); } else if (r == 4) { cut(v(-.022f, 0, .04f), v(0, 0, -.045f)); cut(v(.022f, 0, .04f), v(0, 0, -.045f)); cut(v(-.012f, 0, .01f), v(.012f, 0, .01f)); } else { cut(v(-.024f, 0, .034f), v(-.024f, 0, -.030f)); cut(v(.024f, 0, .034f), v(.024f, 0, -.030f)); cut(v(-.024f, 0, -.030f), v(0, 0, .004f)); cut(v(.024f, 0, -.030f), v(0, 0, .004f)); cut(v(-.024f, 0, .034f), v(.024f, 0, .034f)); } } else if (r >= 3) { V t = v(fabsf(q.x) - .046f, q.y + .008f, q.z); add(o, max(fabsf(t.x) - .004f, max(fabsf(t.y) - .005f, fabsf(q.z) - .07f)), GLOW); } } }
+  } else if (k == "g-hide") { // a rolled pelt, strapped, its scales showing
+    V q = rz(p, -.28f); V u = v(q.x, q.y, q.z); float a = atan2f(u.y, u.z), d = sqrtf(u.y * u.y + u.z * u.z); float sp = .082f + .010f * (a / 3.1416f); float sc = .005f * fabsf(sinf(u.x * 62.f + (fmodf(floorf(a * 5.f), 2.f) != 0 ? 1.5708f : 0))) * fabsf(sinf(a * 7.8f)); add(o, (max(d - sp - sc, fabsf(u.x) - .125f) - .004f) * .6f, HIDEM);
+    for (int i = 0; i < 2; i++) { float x = i ? .062f : -.062f; add(o, max(fabsf(d - .094f) - .007f, fabsf(u.x - x) - .013f) * .8f, LEATHER); add(o, box(v(u.x - x, u.y - .030f, u.z - .094f), v(.020f, .018f, .008f), .004f), METAL); }
+    float e = fabsf(fabsf(u.x) - .126f); float sw = fabsf(sinf((d * 130.f) - a)); add(o, max(e - .004f, max(d - .080f, .010f - sw * .02f)) * .5f, CORK);
+    for (int i = 0; i < 5; i++) { float x = -.09f + i * .045f; add(o, cone(q, v(x, .085f, -.02f), v(x + .008f, .128f, -.045f), .013f, .001f), BONEM); }
+  } else if (k == "g-bone") { // a great fang and two bones, lashed
+    for (int i = 0; i < 2; i++) { V q = rz(p - v(0, -.010f, i ? -.022f : .012f), i ? .80f : -.80f); float b = cone(q, v(0, -.105f, 0), v(0, .105f, 0), .0190f, .0190f); b = smax(b, -(.016f - fabsf(q.y) * .02f) + 0, .001f) > 0 ? b : b; V s = v(fabsf(q.x), fabsf(q.y), q.z); b = smin(b, sph(s, v(.021f, .122f, 0), .029f), .018f); add(o, b, BONEM); }
+    V f = p - v(0, .010f, .052f); float t = cl((f.y + .125f) / .25f, 0, 1); V c = v(.046f * sinf(t * 2.2f) - .030f, 0, 0); add(o, (len(v(f.x - c.x, max(fabsf(f.y) - .125f, 0.f), f.z)) - mix(.001f, .040f, powf(t, .75f))) * .7f, BONEM);
+    add(o, tor(rx(rz(f - v(.012f, .070f, 0), .15f), .12f), .037f, .007f), ROPE); add(o, tor(rx(rz(f - v(.013f, .085f, 0), .15f), .12f), .039f, .007f), ROPE);
+  } else if (k == "g-core") { // a stone with mana moving in it, held in a broken shell
+    add(o, sph(p, v(0, 0, 0), .090f), GEM); float cr = noise(p * 16.f + v(4, 1, 7)); float sh = max(fabsf(len(p) - .104f) - .014f, (.565f - cr) * .10f); add(o, (sh + .006f * noise(p * 50.f)) * .55f, DARK);
+  } else if (k == "g-trophy") { // a boss's horned skull on its shield
+    V b = p - v(0, .01f, -.035f); add(o, max(box(b, v(.110f, .130f, .012f), .03f), (fabsf(b.x) * .8f - (b.y + .150f) * .75f)) * .8f, WOOD); add(o, max(fabsf(max(box(b, v(.110f, .130f, .10f), .03f), (fabsf(b.x) * .8f - (b.y + .150f) * .75f))) - .007f, fabsf(b.z) - .018f) * .8f, METAL);
+    V s = v(fabsf(p.x), p.y, p.z); float h = smin(ell(s, v(0, .030f, .030f), v(.062f, .056f, .058f)), ell(s, v(0, -.045f, .048f), v(.034f, .052f, .036f)), .035f); h = smax(h, -ell(s, v(.028f, .012f, .080f), v(.020f, .016f, .026f)), .008f); h = smax(h, -ell(s, v(.008f, -.030f, .086f), v(.007f, .016f, .016f)), .004f); add(o, h, BONEM); add(o, sph(s, v(.028f, .012f, .062f), .010f), GEM);
+    float px = cl((s.x - .050f) / .11f, 0, 1); float hx = min(cone(s, v(.048f, .055f, .02f), v(.105f, .070f, .03f), .022f, .017f), cone(s, v(.105f, .070f, .03f), v(.132f, .135f, .045f), .017f, .002f)); add(o, (hx - .0018f * sinf(px * 60)) * .8f, DARK); for (int i = 0; i < 3; i++) add(o, cone(s, v(.006f + i * .010f, -.080f, .066f - i * .006f), v(.006f + i * .010f, -.102f, .068f - i * .006f), .0055f, .001f), BONEM);
+  } else if (k == "g-ember") { // a coal of the deep Gates, cracked, burning in the cracks
+    float n = noise(p * 13.f + v(3, 8, 1)), n2 = noise(p * 13.f + v(9, 2, 5)); float cr = min(fabsf(n - .5f), fabsf(n2 - .5f)); float b = oct(ry(p, .4f), .125f, .165f); add(o, (b + .010f * noise(p * 24.f) + (cr < .085f ? .010f : 0)) * .55f, cr < .085f ? GEM : DARK);
+  } else if (k == "g-shard" || k == "g-shards") { // mana, crystallised
+    struct P { float x, y, z, r, h, tx, tz; }; static const P one[] = {{0, -.140f, 0, .042f, .225f, .16f, .10f}, {.045f, -.140f, .02f, .026f, .125f, .55f, .15f}, {-.045f, -.140f, .025f, .024f, .105f, -.60f, .2f}}; static const P many[] = {{0, -.130f, -.01f, .036f, .215f, .08f, .05f}, {.050f, -.130f, .01f, .030f, .150f, .45f, .1f}, {-.052f, -.130f, 0, .030f, .165f, -.42f, 0}, {.020f, -.130f, .050f, .024f, .100f, .20f, .5f}, {-.030f, -.130f, .050f, .022f, .080f, -.30f, .5f}, {.085f, -.130f, .02f, .020f, .080f, .85f, .1f}, {-.088f, -.130f, .02f, .020f, .078f, -.85f, .1f}};
+    bool all = k == "g-shards"; const P *L = all ? many : one; int n = all ? 7 : 3; for (int i = 0; i < n; i++) { V q = p - v(L[i].x, L[i].y, L[i].z); q = rz(rx(q, -L[i].tz), L[i].tx); add(o, prism(q, L[i].r, L[i].h * .82f, .75f), GEM); }
+  } else if (k == "g-xp") { // a star of light in a ring
+    V q = p; float a = atan2f(q.y, q.x), d = sqrtf(q.x * q.x + q.y * q.y); float t = fabsf(fmodf(a + 12.566f + .3927f + 1.5708f, .7854f) - .3927f); bool big = fmodf(floorf((a + 12.566f + .3927f + 1.5708f) / .7854f), 2.f) == 0; float R = big ? .135f : .070f, r = .036f; float edge = mix(R, r, cl(t / .3927f, 0, 1)); float s = max(d - edge, fabsf(q.z) - .030f * cl(1 - d / (edge + 1e-4f), 0, 1) - .003f); add(o, s * .5f, GEM);
+    add(o, cyl(v(q.x, q.y, q.z), .108f, .007f, .004f) > -.02f ? max(fabsf(d - .100f) - .0085f, fabsf(q.z) - .008f) : 1.f, METAL);
+  } else if (k == "g-blueprint") { // a smith's drawing, rolled open
+    V q = rz(p, -.22f); float cur = .010f * sinf(q.y * 18.f); add(o, box(v(q.x, q.y, q.z - cur), v(.098f, .112f, .0035f), .002f) * .8f, CAPE); for (int i = 0; i < 2; i++) { float y = i ? .116f : -.116f; V u = v(q.y - y, q.z - .012f, q.x); float d = sqrtf(u.x * u.x + u.y * u.y); add(o, max(max(d - .0210f, .012f - d), fabsf(u.z) - .102f), CAPE); }
+    V m = v(q.x, q.y, 0); float mz = fabsf(q.z - cur - .0035f) - .0014f; auto ink = [&](V a, V b, float r) { add(o, max(cone(m, a, b, r, r), mz), RUNE); }; ink(v(0, -.065f, 0), v(0, .040f, 0), .0036f); ink(v(-.016f, -.030f, 0), v(-.016f, .040f, 0), .0030f); ink(v(.016f, -.030f, 0), v(.016f, .040f, 0), .0030f); ink(v(-.016f, .040f, 0), v(0, .072f, 0), .0030f); ink(v(.016f, .040f, 0), v(0, .072f, 0), .0030f); ink(v(-.040f, -.030f, 0), v(.040f, -.030f, 0), .0042f); ink(v(-.075f, -.075f, 0), v(-.075f, .080f, 0), .0018f); ink(v(.075f, -.075f, 0), v(.075f, .080f, 0), .0018f); for (int i = 0; i < 5; i++) ink(v(.066f, -.06f + i * .032f, 0), v(.075f, -.06f + i * .032f, 0), .0016f);
+  } else if (k == "g-essence") { // the dark, in a drop
+    float t = cl((p.y + .035f) / .175f, 0, 1); float d = (len(v(p.x - .014f * sinf(t * 3.f), p.y + .035f - t * .175f, p.z)) - mix(.084f, .002f, powf(t, .62f))) * .72f; add(o, (d + .0035f * sinf(th * 3 + p.y * 38.f) * (1 - t) * ss(-.12f, -.04f, p.y)) * .85f, GEM);
+    for (int i = 0; i < 3; i++) { V q = ry(rx(p - v(0, -.045f, 0), .5f + i * 1.05f), i * 2.1f); add(o, tor(q, .122f + i * .005f, .0032f), RUNE); }
+  } else if (k == "g-chest" || k == "g-cache" || k == "g-chest-open") { // a chest of the Gates, shut or open on its light
+    bool open = k == "g-chest-open"; V q = p - v(0, -.045f, 0); float hollow = open ? -box(p - v(0, .030f, 0), v(.112f, .055f, .068f), .006f) : -1.f; add(o, max(box(q, v(.125f, .062f, .080f), .010f), hollow), WOOD); V l = p - v(0, .018f, 0); if (open) { l = rx(l - v(0, 0, -.080f), 1.15f) + v(0, 0, -.080f); } float lid = max(max(sqrtf(l.y * l.y + l.z * l.z) - .080f, -l.y), fabsf(l.x) - .125f); if (open) { lid = max(lid, .068f - sqrtf(l.y * l.y + l.z * l.z)); add(o, (box(p - v(0, -.018f + .020f * noise(p * 14.f), 0), v(.114f, .012f, .070f), .006f) + .008f * noise(p * 60.f)) * .7f, GEM); for (int i = 0; i < 3; i++) add(o, oct(rz(p - v(-.060f + i * .058f, .012f + .012f * (i == 1), .012f * (i - 1)), .3f * (i - 1)), .022f, .034f), GEM); } add(o, lid, WOOD); for (int i = -1; i <= 1; i++) { float x = i * .098f; add(o, max(max(box(q, v(1, .067f, .086f), .008f), fabsf(q.x - x) - .015f), hollow), METAL); add(o, max(max(max(sqrtf(l.y * l.y + l.z * l.z) - .087f, .070f - sqrtf(l.y * l.y + l.z * l.z)), -l.y), fabsf(l.x - x) - .015f), METAL); }
+    add(o, max(box(p - v(0, .016f, 0), v(.131f, .009f, .087f), .004f), open ? -box(p - v(0, .016f, 0), v(.112f, 1.f, .068f), .004f) : -1.f), METAL); add(o, box(p - v(0, .005f, .090f), v(.026f, .030f, .008f), .006f), METAL); add(o, sph(p, v(0, .008f, .100f), .012f), GEM);
+  } else if (k == "g-vault" || k == "g-vault-open") { // a vault let into the wall, its round door on a hinge
+    bool open = k == "g-vault-open"; V f = p; add(o, max(box(f, v(.135f, .135f, .060f), .014f), -cyl(f - v(0, 0, .030f), .098f, .070f, .004f)), PLATE); add(o, cyl(f - v(0, 0, -.040f), .100f, .008f, .003f), open ? GEM : DARK); for (int i = 0; i < 4; i++) { V c = v(i & 1 ? .112f : -.112f, i & 2 ? .112f : -.112f, .058f); add(o, sph(p, c, .011f), METAL); } add(o, max(fabsf(sqrtf(f.x * f.x + f.y * f.y) - .106f) - .008f, fabsf(f.z - .060f) - .007f), METAL);
+    V d = p - v(0, 0, .058f); if (open) { d = p - v(-.100f, 0, .064f); d = ry(d, 1.85f); d = d + v(-.100f, 0, 0); } add(o, cyl(d, .094f, .016f, .006f), PLATE); add(o, max(fabsf(sqrtf(d.x * d.x + d.y * d.y) - .078f) - .006f, fabsf(d.z) - .021f), METAL); V w = d - v(0, 0, .034f); add(o, tor(rx(w, 1.5708f), .040f, .0065f), METAL); for (int i = 0; i < 3; i++) { V q = rz(w, i * 1.0472f); add(o, cone(q, v(-.054f, 0, 0), v(.054f, 0, 0), .0055f, .0055f), METAL); } add(o, sph(w, v(0, 0, 0), .015f), GEM); add(o, cone(p, v(-.108f, -.05f, .060f), v(-.108f, .05f, .060f), .010f, .010f), METAL);
+  } else if (k == "g-stone-w" || k == "g-stone-a" || k == "g-stone-j") { // the stones engravings are cut in
+    V q = v(p.x, p.y, p.z * 1.6f); float b = k == "g-stone-w" ? ell(rz(q, .2f), v(0, 0, 0), v(.082f, .140f, .080f)) : k == "g-stone-a" ? ell(rz(q, -.35f), v(0, 0, 0), v(.128f, .108f, .080f)) : max(max(fabsf(q.x) - .105f, fabsf(q.y) - .120f), max((fabsf(q.x) + fabsf(q.y)) * .7071f - .128f, fabsf(q.z) + max(fabsf(q.x), fabsf(q.y)) * .45f - .092f)) * .9f; float n = fbm(p * 9.f); add(o, (b + (k == "g-stone-j" ? 0 : .014f * (n - .5f) + .004f * noise(p * 60.f))) * .7f, k == "g-stone-j" ? GEM : BONEM);
+  } else if (k == "g-token") { // the Association's ration of standing: a struck coin
+    float d = sqrtf(p.x * p.x + p.y * p.y); add(o, cyl(p, .125f, .012f, .006f), METAL); add(o, max(fabsf(d - .110f) - .010f, fabsf(p.z) - .018f), METAL); add(o, max(oct(v(p.x, p.y, 0), .062f, .085f), fabsf(p.z) - .020f) * .8f, GEM);
+  }
+  return o;
+}
+static void goodsLook() {
+  GOODS = true; const string &k = KIND; auto set = [](V a, V b, V c) { GA = a; GB = b; GC = c; }; const V brass = v(.86f, .52f, .18f), steel = v(.50f, .54f, .62f), dark = v(.13f, .13f, .16f);
+  if (k == "g-hp") set(v(.95f, .03f, .06f), brass, v(1.f, .22f, .20f)); else if (k == "g-mp") set(v(.03f, .22f, 1.f), steel, v(.25f, .70f, 1.f)); else if (k == "g-fatigue") set(v(.06f, .72f, .22f), brass, v(.40f, 1.f, .45f)); else if (k == "g-revive") set(v(.95f, .55f, .10f), v(.95f, .62f, .20f), v(1.f, .82f, .35f));
+  else if (k == "g-flash") set(v(1, .9f, .5f), steel, v(1.f, .90f, .55f)); else if (k == "g-cord") set(v(.62f, .42f, .22f), dark, v(.30f, .75f, 1.f)); else if (k == "g-flask") set(v(1.f, .26f, .02f), dark, v(1.f, .42f, .08f)); else if (k == "g-survey") set(v(.72f, .58f, .36f), brass, v(.1f, .7f, 1.f));
+  else if (k == "g-hide") set(v(.36f, .20f, .10f), brass, v(1, .6f, .2f)); else if (k == "g-bone") set(v(.74f, .66f, .50f), steel, v(1, .8f, .5f)); else if (k == "g-core") set(v(.1f, .4f, 1.f), dark, v(.20f, .62f, 1.f)); else if (k == "g-trophy") set(v(.70f, .62f, .48f), brass, v(1.f, .18f, .10f)); else if (k == "g-ember") set(v(1, .3f, .05f), dark, v(1.f, .36f, .05f));
+  else if (k == "g-shard" || k == "g-shards") set(v(.1f, .6f, 1.f), steel, v(.16f, .72f, 1.f)); else if (k == "g-xp") set(v(1, .8f, .3f), v(.90f, .92f, 1.f), v(.45f, .92f, 1.f)); else if (k == "g-blueprint") set(v(.05f, .25f, .6f), steel, v(.55f, .90f, 1.f)); else if (k == "g-essence") set(v(.4f, .1f, 1.f), dark, v(.52f, .18f, 1.f)); else if (k == "g-vault" || k == "g-vault-open") set(v(.3f, .3f, .35f), v(.80f, .50f, .18f), v(1.f, .70f, .22f)); else if (k == "g-chest" || k == "g-chest-open") set(v(.3f, .2f, .1f), brass, v(1.f, .75f, .25f)); else if (k == "g-cache") set(v(.3f, .2f, .1f), v(.45f, .28f, .85f), v(.70f, .35f, 1.f));
+  else if (k == "g-stone-j") set(v(.16f, .18f, .24f), dark, v(.16f, .18f, .26f)); else if (k == "g-token") set(brass, brass, v(.3f, .8f, 1.f)); else set(v(.17f, .18f, .21f), dark, v(1, 1, 1));
+}
+
 // ---------------------------------------------------------------- the scene for one layer
 static V toWeapon(V p) { V u = WAX(), f = norm(v(.35f, .25f, 1)), w = norm(cross(u, f)); f = cross(w, u); V q = p - HAR; return v(dot(q, w), dot(q, u), dot(q, f)); }
 static V toOff(V p, const string &k) {
@@ -512,6 +609,7 @@ static V toOff(V p, const string &k) {
 static bool isWeapon(const string &k) { return k == "sword" || k == "dagger" || k == "axe" || k == "club"; }
 static bool isOff(const string &k) { return k == "shield" || k == "buckler" || k == "tome" || k == "focus"; }
 static H part(V p) {
+  if (GOODS) return goods(p);
   if (KIND == "body") return body(p, true, true, TIER == 1);
   if (KIND == "chest") return chest(p, TIER);
   if (KIND == "cape") return cape(p, TIER);
@@ -574,6 +672,18 @@ static V shade(V p, V rd, int m, const Look &K) {
     case PAGE: al = v(.62f, .54f, .40f) * (.85f + .25f * n2); ro = .9f; break;
     case CAPE: al = K.cloth * (.75f + .5f * n1); ro = .86f; break;
     case MAIL: { float a = sinf(p.y * 620.f), b = sinf(atan2f(p.z, p.x) * 90.f + (a > 0 ? 1.6f : 0)); al = v(.12f, .125f, .14f) * (.55f + .45f * a * b); me = .8f; ro = .42f; break; }
+    // goods
+    case GLASS: { bool full = p.y < FILL + .004f * sinf(p.x * 60.f); float f = powf(max(0.f, -dot(n, rd)), 1.4f), w = fbm(p * 14.f + v(p.y * 30, 0, 0)); if (full) { al = GA * .55f; float line = 1 - ss(0.f, .010f, FILL - p.y); float deep = ss(-.15f, .02f, p.y); em = GA * ((.10f + .62f * f) * (.55f + .75f * w) * (.55f + .6f * deep)) + GC * (line * .50f + .30f * powf(f, 5.f) * w); } else { al = v(.05f, .06f, .08f); em = GC * .035f + v(.05f, .07f, .10f) * (1 - f); } ro = .05f; me = 0; break; }
+    case CORK: al = v(.42f, .27f, .14f) * (.6f + .7f * noise(p * 120.f)); ro = .85f; break;
+    case METAL: al = GB * (.8f + .4f * n2); me = 1; ro = .22f + .20f * n1; break;
+    case GEM: { float f = powf(max(0.f, -dot(n, rd)), 1.6f), w = fbm(p * 20.f), z = noise(p * 34.f + n * 2.5f); al = GC * .30f; ro = .08f; em = GC * GC * ((.05f + .80f * powf(f, 1.6f)) * (.20f + 1.1f * w)) + GC * (.30f * powf(z, 3.f)) + v(1, 1, 1) * (.08f * powf(f, 9.f)); break; }
+    case BONEM: al = GA * (.62f + .60f * n2) * (.86f + .24f * n1); ro = .50f; n = norm(n + v(noise(p * 170.f) - .5f, noise(p * 60.f + v(9, 0, 0)) - .5f, noise(p * 170.f + v(0, 9, 0)) - .5f) * .14f); break;
+    case HIDEM: { float s = noise(p * 70.f); al = GA * (.45f + .9f * s) * (.8f + .4f * n2); ro = .46f + .2f * n1; break; }
+    case PAPER: al = v(.66f, .52f, .32f) * (.72f + .42f * n2) * (.9f + .2f * n1); ro = .92f; break;
+    case INK: al = v(.10f, .035f, .015f); ro = .8f; break;
+    case ROPE: al = v(.46f, .33f, .19f) * (.6f + .6f * n1); ro = .85f; break;
+    case RUNE: al = GC * .4f; ro = .3f; em = GC * .75f; break;
+    case WAXM: al = v(.62f, .03f, .04f) * (.8f + .4f * n2); ro = .30f; break;
     default: al = v(.004f, .004f, .006f); ro = 1;
   }
   V V_ = rd * -1.f; float nv = max(.02f, dot(n, V_)); float ao = occl(p, n);
@@ -596,9 +706,13 @@ int main(int c, char **a) {
   if (c < 9) return 1; KIND = a[1]; TIER = atoi(a[2]); RAR = atoi(a[3]); int W = atoi(a[4]), Hh = atoi(a[5]), A = atoi(a[6]); ICON = !strcmp(a[7], "icon");
   Look K = look(RAR); std::vector<float> img(W * Hh * 4);
   // The camera: a long lens a little below the chest, the hunter turned a quarter from it.
+  if (KIND.substr(0, 2) == "g-") { goodsLook(); if (KIND == "g-blueprint") K.cloth = v(.035f, .14f, .36f); }
   float yaw = .30f, pitch = .02f, span = 2.20f; V at = v(.02f, .985f, 0); float roll = 0;
   if (ICON) {
     yaw = .38f; pitch = -.16f; span = .5f; at = v(0, 0, 0);
+    if (GOODS) { span = .37f; yaw = .30f; pitch = .20f; const string &k = KIND; if (k == "g-hp") { at = v(0, .012f, 0); span = .345f; } if (k == "g-mp") { at = v(0, .030f, 0); roll = -.22f; span = .40f; } if (k == "g-fatigue") { at = v(0, .008f, 0); span = .335f; roll = .10f; } if (k == "g-revive") { at = v(0, .022f, 0); span = .40f; yaw = .12f; } if (k == "g-flash") { at = v(0, .030f, 0); span = .37f; roll = -.35f; } if (k == "g-cord") { yaw = .25f; span = .36f; } if (k == "g-flask") { at = v(.005f, .034f, 0); span = .40f; }
+      if (k == "g-survey") { pitch = .35f; yaw = .25f; span = .36f; } if (k.substr(0, 5) == "g-bar") { pitch = .52f; yaw = .15f; span = RAR ? .36f : .34f; at = v(0, -.012f, 0); } if (k == "g-hide") { span = .36f; pitch = .32f; at = v(0, .01f, 0); } if (k == "g-bone") { span = .36f; } if (k == "g-core") { span = .29f; } if (k == "g-trophy") { span = .35f; yaw = .22f; at = v(0, .012f, 0); } if (k == "g-ember") { span = .39f; } if (k == "g-shard") { at = v(0, -.030f, 0); span = .32f; } if (k == "g-shards") { at = v(0, -.040f, 0); span = .32f; pitch = .30f; } if (k == "g-xp") { span = .32f; yaw = .30f; pitch = .12f; }
+      if (k == "g-blueprint") { span = .36f; yaw = .28f; pitch = .30f; } if (k == "g-essence") { span = .345f; at = v(0, .004f, 0); } if (k == "g-chest" || k == "g-cache") { span = .34f; yaw = .55f; pitch = .38f; } if (k == "g-chest-open") { span = .37f; yaw = .55f; pitch = .38f; at = v(0, .035f, 0); } if (k == "g-vault" || k == "g-vault-open") { span = .37f; yaw = .32f; pitch = .16f; } if (k.substr(0, 7) == "g-stone") { span = .31f; yaw = .2f; pitch = .1f; } if (k == "g-token") { span = .31f; yaw = .5f; } }
     if (KIND == "chest") { at = v(0, TIER == 1 ? 1.205f : TIER == 2 ? 1.185f : 1.225f, 0); span = TIER == 3 ? 1.02f : TIER == 2 ? .86f : .78f; } if (KIND == "head") { at = TIER == 1 ? v(0, 1.70f, 0) : TIER == 2 ? v(0, 1.735f, 0) : v(0, 1.795f, 0); span = TIER == 3 ? .52f : TIER == 1 ? .46f : .36f; }
     if (KIND == "hands") { at = v(TIER == 1 ? .392f : .380f, TIER == 1 ? 1.005f : 1.055f, .02f); span = TIER == 1 ? .31f : .44f; yaw = -.35f; roll = 3.0f; } if (KIND == "legs") { at = v(0, TIER == 1 ? .56f : .665f, 0); span = TIER == 1 ? 1.02f : .74f; } if (KIND == "feet") { at = v(0, .22f, .03f); span = .66f; yaw = .55f; pitch = -.28f; }
     if (KIND == "sword") { at = v(0, .33f, 0); span = TIER == 1 ? .74f : .86f; roll = -.785f; yaw = .25f; } if (KIND == "dagger") { at = v(0, .145f, 0); span = .44f; roll = -.785f; yaw = .25f; }

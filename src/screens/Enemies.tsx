@@ -26,10 +26,10 @@ import { TRICKS, tricksOf, type TrickId } from '@/data/tricks';
 import { useSave } from '@/store';
 import { Section } from '@/ui/components';
 import { HabitMark } from '@/ui/effects';
-import { Glyph } from '@/ui/icons';
+import { Glyph, Icon } from '@/ui/icons';
 import { InfoTag } from '@/ui/infotag';
 import { openSheet } from '@/ui/overlays';
-import { Portrait } from '@/ui/portraits';
+import { Portrait, Unknown } from '@/ui/portraits';
 import { STYLE_GLYPH, styleOf } from '@/ui/stand';
 import type { TipText } from '@/ui/tip';
 import { VersusCard, type VGroup } from '@/ui/versus';
@@ -47,11 +47,11 @@ function foesOf(s: ReturnType<typeof useSave>, d: Dungeon, level: number, size =
   const known = bossKnown(s, d);
   const seen = mapKnown(s, d);
   const boss = enemyById(d.boss)!;
-  const unknown = (key: string, kind: Kind, what: string): Foe => ({ key, kind, e: null, name: '?', what, power: null, face: kind === 'boss' ? <Glyph name="roomBoss" /> : <Glyph name="unknown" /> });
+  const unknown = (key: string, kind: Kind, what: string): Foe => ({ key, kind, e: null, name: '?', what, power: null, face: <Unknown kind={kind === 'mob' ? 'foe' : kind} size={kind === 'boss' ? Math.round(size * 1.2) : size} /> });
   const head: Foe = met
-    ? { key: 'chosen', kind: 'boss', e: null, name: met.name, what: 'In the boss’s place', power: powerOf(met.base), face: <Glyph name="crown" />, chosen: true }
+    ? { key: 'chosen', kind: 'boss', e: null, name: met.name, what: 'In the boss’s place', power: powerOf(met.base), face: <Icon name="crown" />, chosen: true }
     : isTrial(d)
-      ? { key: 'trial', kind: 'boss', e: null, name: `${d.trial} Chosen`, what: 'One after another', power: who ? powerOf(who.base) : null, face: <Glyph name="crown" />, chosen: true }
+      ? { key: 'trial', kind: 'boss', e: null, name: `${d.trial} Chosen`, what: 'One after another', power: who ? powerOf(who.base) : null, face: <Icon name="crown" />, chosen: true }
       : known
         ? { key: boss.id, kind: 'boss', e: boss, name: boss.name, what: 'Gate boss', power: powerOf(boss.base), face: <Portrait id={boss.id} size={Math.round(size * 1.2)} tone="red" /> }
         : unknown('boss', 'boss', 'Gate boss');
@@ -128,7 +128,7 @@ function enemyPower(foes: Foe[]): number | null {
 export function openEnemies(d: Dungeon, level: number, taken: SealId[], weight: raid.Weight) {
   openSheet({
     title: isTrial(d) ? 'The Chosen' : 'Enemies',
-    system: { icon: <Glyph name="roomBoss" />, kind: isTrial(d) ? 'gold' : 'gates' },
+    system: { icon: <Icon name="roomBoss" />, kind: isTrial(d) ? 'gold' : 'gates' },
     render: () => <EnemiesWindow d={d} level={level} taken={taken} weight={weight} />,
   });
 }
@@ -168,7 +168,7 @@ function EnemiesWindow({ d, level, taken, weight }: { d: Dungeon; level: number;
         <ul class="pmembers">
           {/* The unmet are one line, not a row of question marks each. */}
           {foes.filter((f) => f.e || f.chosen).map((f, i) => <FoeRow key={f.key} f={f} i={i} d={d} level={level} taken={taken} weight={weight} />)}
-          {unmet > 0 && <li class="pmembers__unmet"><Glyph name="unknown" /><span><b>Not yet met: <span class="num">{unmet}</span></b><small>A creature shows itself once you have fought in its Gate.</small></span></li>}
+          {unmet > 0 && <li class="pmembers__unmet"><Unknown size={34} /><span><b>Not yet met: <span class="num">{unmet}</span></b><small>A creature shows itself once you have fought in its Gate.</small></span></li>}
         </ul>
       </Section>
     </div>

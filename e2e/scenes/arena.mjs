@@ -23,7 +23,7 @@ export async function run(ctx) {
   await snap('arena-turn');
   // Every foe stands on the field with its figure and its health, and nothing runs past the screen's edge.
   const foes = await page.locator('.bf .foe').count();
-  if (!foes || (await page.locator('.bf .foe .foe__body svg').count()) !== foes || (await page.locator('.bf .foe .foe__bar').count()) !== foes) throw new Error('A FOE ON THE FIELD HAS NO FIGURE OR NO HEALTH');
+  if (!foes || (await page.locator('.bf .foe .foe__body .cface').count()) !== foes || (await page.locator('.bf .foe .foe__bar').count()) !== foes) throw new Error('A FOE ON THE FIELD HAS NO FIGURE OR NO HEALTH');
   const over = await page.locator('.bf').evaluate((el) => el.scrollWidth - el.clientWidth);
   if (over > 1) throw new Error(`THE FIGHT FIELD RUNS ${over}px PAST THE SCREEN`);
   // Everything a turn needs is on the screen at once: the foes, the party and every action, none under another.
@@ -62,7 +62,7 @@ export async function run(ctx) {
   if (!(await page.locator('.actbar__side [data-act="Throw"]', { hasText: 'Ember Flask' }).count())) throw new Error('THE BAR DOES NOT THROW THE ONE READIED');
   if (!/\d/.test(await page.locator('[data-act="Throw"] .act__count').innerText()) || !/\d/.test(await page.locator('[data-act="Potion"] .act__count').innerText())) throw new Error('THE THROW AND THE POTION DO NOT SHOW HOW MANY ARE HELD');
   if (!/^\d+-\d+/.test(await page.locator('[data-act="Strike"] .act__num').innerText())) throw new Error('STRIKE DOES NOT SAY WHAT IT DOES TO THE FOE AIMED AT');
-  const glyphs = await page.locator('.actbar__main .act__glyph .ico path:last-child').evaluateAll((ps) => ps.map((p) => p.getAttribute('d')));
+  const glyphs = await page.locator('.actbar__main .act__glyph .painted').evaluateAll((ps) => ps.map((p) => p.dataset.art));
   if (new Set(glyphs).size !== glyphs.length) throw new Error('TWO ACTIONS ON THE BAR SHARE A GLYPH');
   // Held, an action tells what it does and is not used.
   const press = async (use, name) => {

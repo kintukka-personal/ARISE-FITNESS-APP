@@ -6,7 +6,7 @@ import { sfx } from '@/audio/audio';
 import { defOf, RARITY, rollTag, score, setHue } from '@/core/gear';
 import type { Item, Rank } from '@/core/types';
 import { compact } from '@/core/util';
-import { CoachPortrait, Glyph, Shard, Sigil } from './icons';
+import { CoachPortrait, Glyph, Icon, Shard, Sigil } from './icons';
 import { GearPic, picOf } from './gearpic';
 import { useTyped } from './typed';
 
@@ -38,7 +38,7 @@ export function IconBtn({ icon, label, onClick, disabled, tour, badge, on }: { i
   return (
     <button type="button" class={`iconbtn ${on ? 'is-on' : ''}`} aria-label={label} title={label} disabled={disabled} data-tour={tour} aria-pressed={on === undefined ? undefined : on}
       onClick={() => { sfx.blip(); onClick(); }}>
-      <Glyph name={icon} />
+      <Icon name={icon} />
       {badge ? <span class="badge">{badge}</span> : null}
     </button>
   );

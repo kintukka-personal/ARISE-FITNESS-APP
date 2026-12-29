@@ -33,7 +33,7 @@ import { Btn, Empty, Facts, useNow } from '@/ui/components';
 import { Field } from '@/ui/frame';
 import { Tip, tipAt, type TipAt } from '@/ui/tip';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Shard, STAT_ICON, Sigil } from '@/ui/icons';
+import { Glyph, Icon, Shard, Sigil, STAT_ICON } from '@/ui/icons';
 import { ask } from '@/ui/ask';
 import { confirm, openSheet, sys, toast } from '@/ui/overlays';
 import { openExchange } from './Exchange';
@@ -112,8 +112,8 @@ function Doors({ s }: { s: Save }) {
       {door('status', 'Status', <Sigil rank={rankOf(s).key === 'N' ? 'N' : licensedRank(s)} size={40} />, rc?.ready ? 'Rank ready' : pts ? <>Points: <span class="num">{pts}</span></> : <>Level <span class="num">{s.hunter.level}</span></>, openStatus, !!rc?.ready || pts > 0)}
       {door('skills', 'Skills', <span class="door__sky"><Constellation s={s} mini /></span>, sp ? <>Points: <span class="num">{sp}</span></> : cls?.name ?? 'Unclassified', openSkills, sp > 0)}
       {door('stats', 'Stats', <Radar values={total} />, <>{lead} <span class="num">{Math.round(total[lead])}</span></>, openStats)}
-      {door('inventory', 'Item Bag', <span class="door__bag"><Glyph name="satchel" /></span>, fresh ? <span class="door__new">New: {fresh}</span> : waiting ? <>Spare gear: <span class="num">{waiting}</span></> : <>Supplies: <span class="num">{suppliesHeld(s)}</span></>, () => openInventory())}
-      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Glyph name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
+      {door('inventory', 'Item Bag', <span class="door__bag"><Icon name="satchel" /></span>, fresh ? <span class="door__new">New: {fresh}</span> : waiting ? <>Spare gear: <span class="num">{waiting}</span></> : <>Supplies: <span class="num">{suppliesHeld(s)}</span></>, () => openInventory())}
+      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Icon name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
       {opens(s, 'exchange') && door('exchange', 'Exchange', <Shard size={34} />, <span class="num" aria-label={`New stock in ${hhmmss(msUntilMidnight())}`}>{hhmmss(msUntilMidnight())}</span>, openExchange)}
     </div>
   );
@@ -309,7 +309,7 @@ function StatsSheet() {
           return (
             <div key={k} class={`stattable__row ${why?.k === k ? 'is-open' : ''}`} role="row" tabIndex={0} aria-expanded={why?.k === k}
               onClick={(e) => tell(k, e.currentTarget as Element)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tell(k, e.currentTarget as Element); } }}>
-              <span class="stattable__name" role="cell"><Glyph name={STAT_ICON[k]} /><b>{a.name}</b></span>
+              <span class="stattable__name" role="cell"><Icon name={STAT_ICON[k]} /><b>{a.name}</b></span>
               <span role="cell" class="num">{s.hunter.attrs[k]}</span>
               {add(cls)}{add(learned)}{add(kit)}
               <b role="cell" class="num stattable__total">{Math.round(total[k])}</b>
