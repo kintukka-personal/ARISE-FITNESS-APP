@@ -12,7 +12,9 @@ export const FODDER = {
   /** The most creatures a fight ever holds, everyone counted. */
   cap: 12,
   /** One's HP and one's hit, as shares of what the Gate's usual creature has; and its other stats beside that creature's. */
-  hp: 0.12, atk: 0.3, body: 0.75,
+  hp: 0.12, atk: 0.4, body: 0.75,
+  /** What one counts for against how many a skill, a throw or a blow reaches, where it reaches more than one. */
+  place: 0.5,
   /** How many creatures an ordinary fight holds in all, from the foot of the first floor to the head of the last. */
   room: { E: [2, 3], D: [4, 5], C: [5, 7], B: [6, 9], A: [8, 11], S: [8, 12] } as Record<Rank, readonly [number, number]>,
   /** How many stand with a Gatekeeper or a boss, besides the one that always does. */
@@ -32,6 +34,8 @@ export const HORDE = {
   more: 0.35, swarm: 0.8, tower: 0.15,
   /** The families that come in hordes. */
   kin: ['Goblinoid', 'Undead', 'Insectoid', 'Beast'] as readonly string[],
+  /** One's HP and one's hit in a horde, beside fodder in any other fight: nothing else there is dangerous, so they are, the more so where a hunter has skills that reach a crowd. */
+  hp: 2, atk: { E: 1, D: 1.6, C: 2.1, B: 2.1, A: 2.1, S: 2.1 } as Record<Rank, number>,
   /** How often a horde has a leader of the grade above it, and what it has beside the rest: HP, and its hit. */
   leader: { odds: 0.5, hp: 3, atk: 1.6 },
 } as const;

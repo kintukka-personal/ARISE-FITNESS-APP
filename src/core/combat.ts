@@ -246,6 +246,8 @@ export interface UnitSpec {
   reaching?: boolean;
   /** Fodder (`data/horde.ts`): it acts once a round, whatever its grade's creatures do, and all of it together. */
   fodder?: boolean;
+  /** A horde: it comes on right behind the hunter in the first round, before anyone else, whatever its Initiative. */
+  rushes?: boolean;
 }
 
 /** A foe's next action as shown: an ability and the unit it goes at first, or one of its behaviours. */
@@ -304,13 +306,13 @@ export class Unit {
   rush = false; grudge = 0; cuts = 0; gaze?: string; ironUsed = false;
   /** Where it stands this fight, and how its hits reach (`UnitSpec.row`). */
   row: Row; ranged: boolean; reaching: boolean;
-  /** Fodder (`UnitSpec.fodder`). */
-  fodder: boolean;
+  /** Fodder, and a horde's (`UnitSpec.fodder`, `rushes`). */
+  fodder: boolean; rushes: boolean;
 
   constructor(sp: UnitSpec) {
     this.uid = sp.uid; this.name = sp.name; this.side = sp.side; this.base = sp.base;
     this.tag = sp.tag; this.ref = sp.ref;
-    this.row = sp.row ?? 'front'; this.ranged = !!sp.ranged; this.reaching = !!sp.reaching; this.fodder = !!sp.fodder;
+    this.row = sp.row ?? 'front'; this.ranged = !!sp.ranged; this.reaching = !!sp.reaching; this.fodder = !!sp.fodder; this.rushes = !!sp.rushes;
     this.tricks = new Set(sp.tricks ?? []);
     this.boons = sp.boons && Object.keys(sp.boons).length ? sp.boons : NONE;
     this.grade = sp.grade ?? 'E'; this.charge = sp.charge;
@@ -532,7 +534,7 @@ function choose(u: Unit, r: Rand, ahead = 0, crowd?: Unit[]): Ability {
   const ready = u.kit.map((n) => u.ab(n)).filter((a): a is Ability => !!a && (u.cd[a.name] ?? 0) <= ahead);
   if (!ready.length) return STRIKE;
   if (ready.length === 1) return ready[0];
-  const worth = (a: Ability) => (crowd ? a.mult * Math.min(reachOf(a.profile), Math.max(1, reachable(u, a, crowd).length)) : a.mult);
+  const worth = (a: Ability) => (crowd ? a.mult * landsOn(a, reachable(u, a, crowd)) : a.mult);
   const heavy = ready.reduce((a, b) => (worth(b) > worth(a) ? b : a));
   return r() < 0.6 ? heavy : ready[Math.floor(r() * ready.length)];
 }
@@ -547,6 +549,8 @@ function targets(a: Ability, foes: Unit[], r: Rand, first?: Unit, u?: Unit, kept
   if (first && kept && first.alive() && !live.includes(first)) live = [first, ...live];
   else if (first && !live.includes(first)) first = undefined;
   const n = REACH[a.profile] ?? 1;
+  // Fodder takes up less of what reaches several.
+  if (n > 1 && live.some((f) => f.fodder)) return among(n, live, r, first);
   // Reaching everyone still means the one aimed at is hit first.
   if (n >= live.length) return first && live.includes(first) ? [first, ...live.filter((x) => x !== first)] : live;
   const pool = live.slice();
@@ -554,6 +558,29 @@ function targets(a: Ability, foes: Unit[], r: Rand, first?: Unit, u?: Unit, kept
   if (first && pool.includes(first)) out.push(...pool.splice(pool.indexOf(first), 1));
   while (out.length < n && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
   return out;
+}
+
+/** What one takes of a reach of several. */
+const place = (f: Unit) => (f.fodder ? FODDER.place : 1);
+/** Who a reach of `n` lands on with fodder about: the first aimed at, then the rest as they are drawn, while there is place for any. */
+function among(n: number, live: Unit[], r: Rand, first?: Unit): Unit[] {
+  const pool = live.slice();
+  const out: Unit[] = [];
+  let left = n;
+  const take = (i: number) => { const f = pool.splice(i, 1)[0]; left -= place(f); out.push(f); };
+  if (first && pool.includes(first)) take(pool.indexOf(first));
+  while (pool.length) {
+    const fits = pool.filter((f) => place(f) <= left);
+    if (!fits.length) break;
+    take(pool.indexOf(fits.length === 1 || n >= 99 ? fits[0] : fits[Math.floor(r() * fits.length)]));
+  }
+  return out;
+}
+/** How many an ability would land on, among these. */
+function landsOn(a: Ability, live: Unit[]): number {
+  const n = reachOf(a.profile);
+  if (n <= 1 || !live.length) return n;
+  return live.length * Math.min(1, n / live.reduce((t, f) => t + place(f), 0));
 }
 
 /** A unit's heaviest ready ability, for a wind-up: its own most powerful hit. */
@@ -1331,7 +1358,7 @@ export function* battle(
     round++;
     log.push({ t: 'round', n: round });
     // The hunter acts first in a fight's first round, whoever gives the orders; from the second, Initiative decides.
-    const first = (u: Unit) => (round === 1 && u.tag === 'hero' ? 1 : 0);
+    const first = (u: Unit) => (round > 1 ? 0 : u.tag === 'hero' ? 2 : u.rushes ? 1 : 0);
     const at = tempo(foes);
     const order = [...party, ...foes].sort((a, b) => first(b) - first(a) || at(b) - at(a));
     let volleyed = false;

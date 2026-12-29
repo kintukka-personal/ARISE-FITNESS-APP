@@ -257,8 +257,8 @@ function foeUnits(c: Chamber, d: Dungeon, index: number, level = 0, might = 1, s
     const e = enemyById(id)!;
     if (j >= usual) {
       // Fodder: its share of the Gate's usual creature, with no behaviour, no passive and no wind-up.
-      const f = fodderSpec(d, e, !!c.leader && j === usual);
-      return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', imm: e.imm, res: e.res, ...f, hpMult: k * t * f.hpMult!, atkMult: t * (1 + (w.answer ?? 0)) * f.atkMult!, tag: 'foe', ref: e.id, grade: String(e.rank), fodder: true, ...ranks.byRole(e.role, false) });
+      const f = fodderSpec(d, e, !!c.horde, !!c.leader && j === usual);
+      return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', imm: e.imm, res: e.res, ...f, hpMult: k * t * f.hpMult!, atkMult: t * (1 + (w.answer ?? 0)) * f.atkMult!, tag: 'foe', ref: e.id, grade: String(e.rank), fodder: true, rushes: !!c.horde, ...ranks.byRole(e.role, false) });
     }
     // Its behaviours: its role's, its family's from C-Rank, and a wind-up for the chamber's boss or Gatekeeper.
     const head = j === 0 && (c.boss || c.elite || !!c.champion);

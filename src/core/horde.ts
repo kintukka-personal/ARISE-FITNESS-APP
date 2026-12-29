@@ -118,16 +118,18 @@ function usualOf(d: Dungeon) {
  * A fodder creature in one of this Gate's fights: its own kind's shape, raised to the Gate, with a share of its usual
  * creature's HP and hit whatever its own were. It strikes with its plain attack and nothing else.
  */
-export function fodderSpec(d: Dungeon, e: Enemy, leads: boolean): Pick<UnitSpec, 'base' | 'kit' | 'hpMult' | 'atkMult'> {
+export function fodderSpec(d: Dungeon, e: Enemy, horde: boolean, leads: boolean): Pick<UnitSpec, 'base' | 'kit' | 'hpMult' | 'atkMult'> {
   const u = usualOf(d);
   const k = (u.power * FODDER.body) / Math.max(1, powerOf(e.base));
   const base = Object.fromEntries(Object.entries(e.base).map(([s, v]) => [s, Math.max(1, Math.round(v * k))])) as unknown as Attrs;
   const v = derive(base);
   const plain = (e.kit ?? []).map((n) => ability(n)).find((a) => !!a && a.cd === 0 && a.profile === 'single' && !a.inflicts.length);
+  const hp = u.hp * FODDER.hp * (horde ? HORDE.hp : 1) * (leads ? HORDE.leader.hp : 1);
+  const atk = u.atk * FODDER.atk * (horde ? HORDE.atk[d.rank as Rank] : 1) * (leads ? HORDE.leader.atk : 1);
   const own = plain?.type === 'magic' ? v.mpow : v.patk;
   return {
     base, kit: plain ? [plain.name] : [],
-    hpMult: (u.hp * FODDER.hp * (leads ? HORDE.leader.hp : 1)) / v.maxHp,
-    atkMult: (u.atk * FODDER.atk * (leads ? HORDE.leader.atk : 1)) / Math.max(1, own),
+    hpMult: hp / v.maxHp,
+    atkMult: atk / Math.max(1, own),
   };
 }
