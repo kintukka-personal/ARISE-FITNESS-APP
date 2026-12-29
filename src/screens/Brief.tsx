@@ -324,7 +324,7 @@ function RedSwitch({ d, on, fixed }: { d: Dungeon; on: boolean; fixed: boolean }
   return (
     <button type="button" role="switch" aria-checked={on} aria-disabled={fixed} class={`redswitch ${on ? 'is-on' : ''}`} onClick={set}>
       <Icon name="red" />
-      <span class="redswitch__text"><b>Red Gate</b><small>Creatures +{Math.round((red.redShare(d) - 1) * 100)}%. Rewards ×{RED_PAY.shards}.</small></span>
+      <span class="redswitch__text"><b>Red Gate</b><small>Creatures +{Math.round((red.redShare(d) - 1) * 100)}%. Shards, materials ×{RED_PAY.shards}.</small></span>
       <i class="redswitch__track" aria-hidden="true" />
     </button>
   );
@@ -463,7 +463,7 @@ function RewardTiles({ d, level, taken, hot = false, few = false }: { d: Dungeon
   );
   return (
     <section class={`bbox ${few ? 'is-few' : ''}`} aria-label="Rewards">
-      <span class="label bbox__head">Rewards{hot && <small class="bbox__aside is-red">Red Gate: pay ×{RED_PAY.shards}</small>}{level > 0 && !hot && <small class="grant bbox__aside">Ascension {level}: pay +{Math.round((pay - 1) * 100)}%</small>}</span>
+      <span class="label bbox__head">Rewards{hot && <small class="bbox__aside is-red">Red Gate: shards ×{RED_PAY.shards}</small>}{level > 0 && !hot && <small class="grant bbox__aside">Ascension {level}: pay +{Math.round((pay - 1) * 100)}%</small>}</span>
       <ul class="brewards">
         {tile('xp', 'is-xp', <Art sheet="goods" name="xp" />, practice ? `To Level ${PRACTICE_LEVEL}` : 'XP', `+${xp}`, `Gate clear: XP +${xp}`)}
         {!practice && tile('shards', 'is-shard', <Art sheet="goods" name="shard" />, 'Shards', `+${sh}`, `Gate clear: Mana Shards +${sh}`)}

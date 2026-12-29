@@ -4220,9 +4220,10 @@ icon in the game.
 - **Hordes.** A room of nothing else, 4 at E, up to 12 at A and S, sometimes with a leader. From D-Rank one waits on the
   road to the boss. In a horde they act right behind the hunter in round one: the hunter's first move decides how many are
   left to strike.
-- **What they pay.** They count as creatures defeated for quests, and leave no parts, drops, Shadow XP or Familiarity.
+- **What they pay.** Nothing: no parts, drops, Shadow XP or Familiarity, and they count toward no quest, or a horde would fill a day's
+  Daily Quest in one room. The hunter's own record of creatures defeated does count them.
 - **Red Gates** (`data/red.ts`, `core/red.ts`). One switch on a brief of B-Rank or higher. The same Gate and map, every
-  creature stronger by its grade's share, for half as many shards, XP, alloys and parts again and twice the odds of a piece
+  creature stronger by its grade's share, for half as many shards, alloys and parts again, a fifth more XP and twice the odds of a piece
   found whole. This is the answer to "a hunter who plays the campaign outgrows B, A and S" in the section on fairer odds:
   harder play that pays, chosen a Gate at a time, with nothing taken from a hunter who does not want it.
 - **Dungeon Break.** The Gate past its clock was called a Red Gate. That name went to the kind a hunter chooses, as in the

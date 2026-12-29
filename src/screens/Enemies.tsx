@@ -171,7 +171,7 @@ function EnemiesWindow({ d, level, taken, weight }: { d: Dungeon; level: number;
           {foes.filter((f) => f.e || f.chosen).map((f, i) => <FoeRow key={f.key} f={f} i={i} d={d} level={level} taken={taken} weight={weight} />)}
           {/* What fills the rooms besides: never a row to each, they are what a room is full of. */}
           {!isTrial(d) && !isPractice(d) && (
-            <li class="pmembers__unmet"><Icon name="roomHorde" /><span><b>Weak creatures</b><small>Up to {FODDER.room[d.rank as Rank][1]} creatures stand in a fight, {HORDE.size[d.rank as Rank][1]} in a horde.</small></span></li>
+            <li class="pmembers__unmet"><Icon name="roomHorde" /><span><b>Weak creatures</b><small>Up to {FODDER.room[d.rank as Rank][1]} creatures stand in a fight, {HORDE.size[d.rank as Rank][1]} in a horde. They count toward no quest.</small></span></li>
           )}
           {unmet > 0 && <li class="pmembers__unmet"><Unknown size={34} /><span><b>Not yet met: <span class="num">{unmet}</span></b><small>A creature shows itself once you have fought in its Gate.</small></span></li>}
         </ul>

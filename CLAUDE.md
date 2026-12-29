@@ -98,8 +98,8 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   the layout and the creatures they opened with.
 - Hordes (`data/horde.ts`, `core/horde.ts`): from `labyrinth7` a fight carries weak creatures besides its own
   (`MapNode.fodder`), and a room may be nothing else (`MapNode.horde`, its `foes` empty). They act together, once a round
-  (the `volley` event), and take `FODDER.place` of a target from anything that reaches several. They count for quests and
-  leave nothing. A player reads `weak creature`, never fodder. The field lays out up to `FODDER.cap` (`linesOf` in
+  (the `volley` event), and take `FODDER.place` of a target from anything that reaches several. They count toward no quest
+  and leave nothing. A player reads `weak creature`, never fodder. The field lays out up to `FODDER.cap` (`linesOf` in
   `ui/battle.tsx`). Change any number there and you must run mapstats, recalibrate, rerun parstats and the campaign.
 - Red Gates (`data/red.ts`, `core/red.ts`): from B-Rank a hunter may enter a Gate red, by the one switch on its brief. It
   is written to the run (`run.red`), strengthens its creatures by `RED_TUNE` (calibration's) and pays `RED_PAY`. The Gate

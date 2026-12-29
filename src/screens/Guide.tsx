@@ -266,7 +266,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'Their HP never changes, and growing stronger always leaves you ahead.',
       'From D-Rank, one of the hunters sent with you leads from the front, a Brute or a Guardian a grade above the Gate’s. The rest are of its grade, and at S-Rank all of them are.',
       `From ${opensAt('red')}, a Gate of ${RED_FROM}-Rank or higher can be entered as a Red Gate, set on its brief. Its creatures have more HP and Attack: ${RANKS.filter((r) => RED_TUNE[r]).map((r) => `${r} +${Math.round((RED_TUNE[r]! - 1) * 100)}%`).join(', ')}.`,
-      `A Red Gate pays ×${RED_PAY.shards} shards, XP, alloy and parts, ×${RED_PAY.blueprint} the odds of a blueprint and ×${RED_PAY.whole} the odds of a piece found whole. It never answers a party’s strength.`,
+      `A Red Gate pays ×${RED_PAY.shards} shards, alloy and parts, ×${RED_PAY.xp} XP, ×${RED_PAY.blueprint} the odds of a blueprint and ×${RED_PAY.whole} the odds of a piece found whole. It never answers a party’s strength.`,
       'The Pale Spire, the Daily Rift, the Trials and The Hollow Throne are never red.',
       'A clear leaves materials for the Forge, and now and then a blueprint.',
       `Being carried out leaves you on at least ${CARRIED.hp.E * 100}% HP at E and D, ${CARRIED.hp.S * 100}% above, with Fatigue +${CARRIED.fatigue}.`,
@@ -301,7 +301,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       `Some hordes have a leader, with ${HORDE.leader.hp}× their HP and ${HORDE.leader.atk}× their hit.`,
       `Any action that reaches several lands on ${1 / FODDER.place} weak creatures for each target it reaches. A Strike lands on one.`,
       'Weak creatures act together, once a round, with a plain attack. In a Horde they act right after you in the first round.',
-      'They count as creatures defeated for quests. They leave nothing, and your Shadows earn no XP from them.',
+      'They count toward no quest. They leave nothing, and your Shadows earn no XP from them.',
     ],
   },
   {
