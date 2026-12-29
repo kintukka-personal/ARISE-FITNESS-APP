@@ -14,6 +14,9 @@ export type Tune = {
   SPIRE_TUNE: number[];
   ASCENSION_TUNE: number[];
   TRIAL_TUNE: number[];
+  /** What `core/weigh.ts` measures days and parties against. Measured, not tuned, so the report leaves them out. */
+  GATE_USUAL: Record<string, number>;
+  GRADE_USUAL: Record<string, { hp: number; atk: number; sent: number; sentHp: number; sentAtk: number }>;
 };
 
 /** The tunings in the text of a gatetune.ts, read as data (the file is only literals). */

@@ -340,7 +340,7 @@ function Brief({ d, close }: { d: Dungeon; close: () => void }) {
     <div class={`stack brief ${trial ? 'is-trial' : ''}`} data-gate={d.id} style={`--rc: ${trial ? 'var(--gold)' : `var(--rank-${d.rank})`}`}>
       <VitalsStrip quick />
       <div class="bsides">
-        <EnemiesRow d={d} level={level} taken={taken} />
+        <EnemiesRow d={d} level={level} taken={taken} weight={{ even: proj.even, answer: proj.answer }} />
         <PartyRow d={d} level={level} taken={taken} />
       </div>
       <Objectives d={d} level={level} taken={taken} />

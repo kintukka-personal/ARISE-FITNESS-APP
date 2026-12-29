@@ -115,8 +115,8 @@ describe('creature behaviours', () => {
     const run = raid.begin(s, d, now);
     const m = raid.mapOf(d, run);
     for (const x of m.nodes.filter(isFight).slice(0, 4)) {
-      const a = raid.runChamber(d, run.seed, x.n, raid.partyFor(s, d, run, now), chamberOf(d, x));
-      const b = raid.runChamber(d, run.seed, x.n, raid.partyFor(s, d, run, now), chamberOf(d, x));
+      const a = raid.runChamber(d, run.seed, x.n, raid.partyFor(s, d, run, now), chamberOf(d, x), undefined, undefined, undefined, raid.weightOf(run));
+      const b = raid.runChamber(d, run.seed, x.n, raid.partyFor(s, d, run, now), chamberOf(d, x), undefined, undefined, undefined, raid.weightOf(run));
       expect(JSON.stringify(b.log)).toBe(JSON.stringify(a.log));
     }
   });

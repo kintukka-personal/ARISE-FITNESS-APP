@@ -977,6 +977,9 @@ a pack or a wave, in every line a player reads.
 
 **The enemies' window.** The System's, in the Gates' orange (the Trial's gold), opened from the brief's enemies card and
 headed `Enemies` (`The Chosen` on the Trial), laid as the party's window is. Top to bottom:
+- `Attack +18%` on the Enemies card and at the head of their window, red, or `Attack -12%`, green: what the Gate answers
+  this party with. Under it why, `Your party is stronger than this grade`; its tooltip says that creatures hit harder and
+  that their HP stays the same. Never `difficulty`, `scaling` or `level`. Nothing is shown at 0.
 - `Enemy power` and its figure, large, in red, over one bar split by who brings it, and under the bar `Boss 10.7k`,
   `Gatekeeper 4.7k`, `Creatures 9.5k`, each by its colour: red, gold, grey. A part not yet known is a striped segment and `?`,
   and so is the whole while any part is.

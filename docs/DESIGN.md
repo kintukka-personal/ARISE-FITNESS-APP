@@ -4166,3 +4166,40 @@ hunter was wearing, so nobody could say what it was for; and the Exchange's wind
 - Energy, stamina timers, or anything else that sells time.
 - Gacha: equipment and Shadows come from Gates, the Exchange and extraction, at stated odds.
 - A server. The game stays on the device and works offline.
+
+## Fairer odds: the day, the party, the first level of a grade — built
+
+Three weak spots: a hunter who keeps up barely lost from B-Rank up, the first level of a grade was a steep jump, and one
+Gate's odds swung from sure to lost with the day. What a Gate's creatures fight at besides their tuning is now
+`core/weigh.ts`.
+
+- **Steadier parties.** From D-Rank, the Association sends one hunter a grade up, a Brute or a Guardian in front, and the
+  rest of the Gate's grade; at S-Rank all are S. Which strangers a day drew was the largest part of the swing.
+- **The day's weight** (`evenOf`). Six fixed typical hunters walk the day's draw, and its creatures are leaned toward the
+  Gate's usual. It reads the Gate and the day alone.
+- **The answer** (`answerOf`). Creatures hit harder against a party stronger than the grade, softer against a weaker one,
+  never with more HP. The brief prints it. It bends (`ANSWER.bend`): answered in a straight line, a Shadow squad raised
+  won no more often than a new one.
+
+Same script and hunters both sides, 8 typical hunters a Gate, 8 days, 10 runs:
+
+| Grade | Floor / middle / top, before | After | Keeps up | Day sd, middle | Gate-days under 25%, middle |
+|---|---|---|---|---|---|
+| D | 43 / 60 / 71 | 64 / 71 / 77 | 86 → 84 | 32 → 13 | 28.5% → 7.2% |
+| C | 37 / 59 / 79 | 58 / 74 / 81 | 94 → 94 | 33 → 12 | 28.1% → 2.5% |
+| B | 57 / 66 / 79 | 75 / 76 / 85 | 98 → 94 | 32 → 13 | 22.8% → 4.4% |
+| A | 51 / 63 / 73 | 71 / 71 / 75 | 99 → 94 | 27 → 15 | 23.4% → 8.6% |
+| S | 45 / 54 / 77 | 67 / 69 / 76 | 99 → 93 | 20 → 17 | 34.1% → 19.5% |
+
+- **Tunings moved:** all 57 Gates, harder on average: E +0.4%, D +21.7%, C +14.5%, B +17.3%, A +13.9%, S +6.4%. 54 of 56
+  Spire blocks: E -2.3%, D +33.0%, C +8.9%, B +14.5%, A +20.2%, S +8.5%. 18 of 20 Spire floors, -25.4% (16-20) to +14.6%
+  (31-35). All 10 Ascension levels 25-30% easier, since the answer does part of that work. 9 of 10 Trials 34-43% harder.
+- **Campaign, 120 days:** one evening a day D2 C7 B18 A30 S56 N107, 96% cleared, 11 carried out. Three sessions a day D1 C2
+  B5 A11 S25 N54, 99% cleared.
+- **Still open: a hunter who plays the campaign outgrows B, A and S.** The campaign's own hunters, at the day they reach a
+  grade, clear 98% of its Gates at B, 99% at A and 100% at S (100% at each before). They arrive 1.4 to 2 times as strong
+  as the grade's typical party. More Attack cannot close that without taking back every upgrade: a straight answer 1.6
+  times as strong left a raised squad below a new one. What would is harder play that pays, as Ascension is from S-Rank
+  (finding #1, and its cost under "Opened at S-Rank").
+- **S-Rank still swings the most:** three Gates and small parties of strong hunters. A day under 25% comes one time in five
+  for a typical hunter there.

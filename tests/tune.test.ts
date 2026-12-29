@@ -9,7 +9,7 @@ describe('the calibration report', () => {
   it('reads every tuning gatetune.ts holds, exactly as the game does', () => {
     expect(read).toEqual({
       GATE_TUNE: live.GATE_TUNE, BLOCK_TUNE: live.BLOCK_TUNE, SPIRE_TUNE: live.SPIRE_TUNE,
-      ASCENSION_TUNE: live.ASCENSION_TUNE, TRIAL_TUNE: live.TRIAL_TUNE,
+      ASCENSION_TUNE: live.ASCENSION_TUNE, TRIAL_TUNE: live.TRIAL_TUNE, GATE_USUAL: live.GATE_USUAL, GRADE_USUAL: live.GRADE_USUAL,
     });
   });
 

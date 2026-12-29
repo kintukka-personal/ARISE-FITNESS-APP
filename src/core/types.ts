@@ -247,6 +247,12 @@ export interface OpenRaid {
   /** The level of the Chosen met in the boss's place, if one held the gate and the run was entered high enough. */
   chosen?: number | null;
   /**
+   * The day's weight on the Gate's creatures, and the share more they hit for, both fixed as the run walked in
+   * (`core/weigh.ts`). Unset, none: a run opened before them, a tower, or the Practice Gate.
+   */
+  even?: number;
+  answer?: number;
+  /**
    * The Gate's budget of moves, fixed as the run walked in (`clock.budgetOf`). Unset, the run has no clock:
    * a tower, the Practice Gate, or a run opened before the clock.
    */

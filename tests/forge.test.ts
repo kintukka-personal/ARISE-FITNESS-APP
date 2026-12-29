@@ -12,7 +12,7 @@ import type { Rank } from '@/core/types';
 import { RANKS } from '@/core/types';
 import { rng } from '@/core/util';
 import { ALLOYS, BLUEPRINTS, FAMILIARITY, FAMILIARITY_MAX, PARTS, RECIPE, SALVAGE } from '@/data/forge';
-import { typicalHunter } from '../scripts/hunters';
+import { keptUpHunter, typicalHunter } from '../scripts/hunters';
 import { walk } from './walk';
 
 const now = Date.parse('2026-02-04T12:00:00');
@@ -185,7 +185,7 @@ describe('blueprints', () => {
 
 describe('what a run leaves', () => {
   it('a clear leaves alloys of the Gate’s grade and the one below, parts, and only sometimes a blueprint', () => {
-    const s = typicalHunter(27, 'C', 'spoils');
+    const s = keptUpHunter(34, 'C', 'spoils');
     const d = dungeonById('DNG-016')!;
     expect(d.rank).toBe('C');
     const run = raid.begin(s, d, now);

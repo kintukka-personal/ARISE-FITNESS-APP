@@ -20,11 +20,11 @@ export type MedalId = 'bronze' | 'silver' | 'gold';
  */
 export const PAR: Record<Rank, Record<FightKind, number>> = {
   E: { fight: 2.6, elite: 4.9, boss: 7.2 },
-  D: { fight: 3.6, elite: 6.2, boss: 8.8 },
-  C: { fight: 2.7, elite: 5.2, boss: 7.6 },
-  B: { fight: 3.7, elite: 5.4, boss: 7.0 },
-  A: { fight: 3.3, elite: 4.9, boss: 6.5 },
-  S: { fight: 3.3, elite: 4.8, boss: 6.2 },
+  D: { fight: 4.0, elite: 7.1, boss: 10.1 },
+  C: { fight: 2.7, elite: 6.3, boss: 9.8 },
+  B: { fight: 3.7, elite: 5.7, boss: 7.6 },
+  A: { fight: 3.3, elite: 5.6, boss: 7.8 },
+  S: { fight: 3.4, elite: 5.2, boss: 6.9 },
 };
 
 /**

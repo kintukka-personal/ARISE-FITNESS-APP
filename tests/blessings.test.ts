@@ -159,7 +159,7 @@ describe('in the fight', () => {
       const { ch } = raid.resume(s, d, run, now);
       while (ch.turn) ch.play(raid.order(s, run, null));
       const waited = ch.result();
-      const auto = raid.runChamber(d, run.seed, raid.pending(d, run)!.n, raid.partyFor(s, d, run, now), raid.chamberAt(d, raid.pending(d, run)!, 0, run.chosen ?? null));
+      const auto = raid.runChamber(d, run.seed, raid.pending(d, run)!.n, raid.partyFor(s, d, run, now), raid.chamberAt(d, raid.pending(d, run)!, 0, run.chosen ?? null), undefined, undefined, undefined, raid.weightOf(run));
       expect(waited.won).toBe(auto.won);
       expect(waited.log.length).toBe(auto.log.length);
     }
@@ -174,7 +174,7 @@ describe('in the fight', () => {
       Object.assign(run, all(AUTO));
       const m = raid.mapOf(d, run);
       for (const x of m.nodes.filter(isFight)) {
-        const ch = raid.runChamber(d, run.seed, x.n, raid.partyFor(s, d, run, now), chamberOf(d, x));
+        const ch = raid.runChamber(d, run.seed, x.n, raid.partyFor(s, d, run, now), chamberOf(d, x), undefined, undefined, undefined, raid.weightOf(run));
         const intent: Record<string, { ab: string; at?: string }> = {};
         const fresh = new Set<string>();
         const down = new Set<string>();

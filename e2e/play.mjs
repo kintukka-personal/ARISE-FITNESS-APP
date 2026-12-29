@@ -3,7 +3,7 @@
  * every fight fought by hand (or handed to Auto), everything offered in between taken: points, skills, better gear, a
  * blueprint that can be forged, a Shadow to extract, a rank to claim. It fails on anything a player would call broken.
  *
- *   node e2e/play.mjs <save.json|new> [gates] [auto|hand]
+ *   node e2e/play.mjs <save.json> [gates] [hand|auto|hand-only]
  *
  * E2E_DAY sets the day it is played on, E2E_OUT where its screenshots go.
  */
@@ -158,9 +158,9 @@ async function camp(n) {
   if (did.length) say(`took: ${did.join(', ')}`);
 }
 
-/** What stands on Quests besides the Gates: the Rift, the Spire and the Trial, each played on Auto from its own brief. */
+/** What stands on Quests besides the Gates: the Rift, the Trial and the Spire, each on Auto from its own brief. The Spire is last: its climb stays open, and nothing else is entered while it is. */
 async function quests() {
-  for (const [id, what, go] of [['#quest-rift', 'Daily Rift', /Brief:/], ['#quest-spire', 'Pale Spire', /Brief:|Climb|Assess|Floors/], ['.qrow--trial', 'Trial', /Brief:/]]) {
+  for (const [id, what, go] of [['#quest-rift', 'Daily Rift', /Brief:/], ['.qrow--trial', 'Trial', /Face The Trial/], ['#quest-spire', 'Pale Spire', /Brief:|Climb|Assess|Floors/]]) {
     await nav('quests');
     if (!(await has(id))) { say(`${what}: not open`); continue; }
     await tap(page.locator(id)); await look(what);

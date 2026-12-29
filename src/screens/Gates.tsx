@@ -26,6 +26,7 @@ import { RANKS } from '@/core/types';
 import { dayKey, hhmmss, msUntilMidnight } from '@/core/util';
 import * as vitals from '@/core/vitals';
 import { arena } from '@/app/router';
+import { warmBoard } from '@/app/warm';
 import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Facts, RankPlate, Shards, useNow, Voice } from '@/ui/components';
@@ -57,6 +58,7 @@ export function Gates() {
   useEffect(() => {
     if (!story.seen(s, 'gates-visited')) store.update((x) => story.markOnce(x, 'gates-visited'));
   }, []);
+  useEffect(() => warmBoard(), [day]);
   // The board marks the Gates today's Daily Quests name, so showing it issues them, if nothing has yet.
   useEffect(() => {
     if (contracts.contractsOpen(store.get()) && store.get().contracts.day !== day) store.update((x) => { contracts.issue(x, day); });
