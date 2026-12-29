@@ -4238,3 +4238,22 @@ icon in the game.
   Hell Sovereign +13.9%. 46 of 56 Spire blocks: E -0.1%, D -2.2%, C -0.4%, B -1.2%, A -1.3%, S +3.7%. 17 of 20 Spire
   floors, -3.0% to +3.9%. Ascension 1-8 3-5% harder, 9 and 10 1.5% easier. 8 of 10 Trials 2-5% easier. New: Red Gates
   ×1.35 at B, ×1.32 at A, ×1.92 at S.
+
+Same script and hunters both sides. A usual fight and a horde are a typical hunter's at the grade's middle level:
+
+| Grade | Clear rate, floor / middle / top, before | After | Keeps up | Foes in a usual fight | Its rounds | A horde's foes | Its rounds |
+|---|---|---|---|---|---|---|---|
+| E | 86 / 92 / 97 | 86 / 92 / 97 | 99 → 100 | 2.0 → 2.5 | 2.6 → 2.7 | off the road only | |
+| D | 64 / 71 / 77 | 66 / 73 / 78 | 84 → 85 | 2.8 → 4.3 | 3.9 → 4.0 | 6.5 | 2.6 |
+| C | 58 / 74 / 81 | 64 / 76 / 83 | 94 → 95 | 3.0 → 5.9 | 2.7 → 3.0 | 8.0 | 1.7 |
+| B | 75 / 76 / 85 | 75 / 75 / 83 | 94 → 93 | 3.1 → 7.4 | 3.5 → 3.8 | 9.5 | 2.0 |
+| A | 71 / 71 / 75 | 75 / 73 / 78 | 94 → 96 | 3.1 → 9.4 | 3.7 → 4.0 | 11.0 | 2.0 |
+| S | 67 / 69 / 76 | 72 / 72 / 83 | 93 → 95 | 3.2 → 10.0 | 3.7 → 3.9 | 10.9 | 2.1 |
+
+- **Crowds and reach.** Left with single-target skills alone, a hunter's party loses 12-27% of its HP to a horde in 2.2-3.9
+  rounds; with skills that reach several, 4-11% in 1.5-2.5.
+- **Red Gates on arrival.** Five campaign hunters on the day they reach the grade clear 73% at B, 74% at A and 77% at S,
+  ranging 60-91, 34-99 and 60-98. A typical hunter clears 5%, 6% and none: they are for whoever has outgrown the board.
+- **Days to each rank** stay within a tenth of what they were, but for C at three sessions a day, under a day sooner.
+- **Still open:** Perception has no skill that reaches several until C-Rank, and Agility and Perception never have one that
+  reaches every foe. From C a horde is light for a typical party (5-8% of its HP).
