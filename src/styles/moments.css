@@ -90,3 +90,26 @@ body:has(.arena) .toasts:not(.is-low) { top: calc(var(--safe-t) + 66px); }
 button.runhud__stat { position: relative; min-height: 34px; background: none; } button.runhud__stat::after { content: ''; position: absolute; inset: -6px -4px; }
 @media (max-height: 700px) { .bf.is-turn .bf__tick { visibility: hidden; } }
 .arena__head > div > :is(h2, b, strong) { overflow: hidden; font-size: 1.12rem; text-overflow: ellipsis; white-space: nowrap; }
+.rmore { scroll-margin-bottom: 104px; }
+
+/* A price on a filled button is in the button's own ink: green or orange on cyan or gold cannot be read. */
+:is(.btn--primary, .btn--gold, .btn--light):not([disabled]) .btn__aside, :is(.btn--primary, .btn--gold, .btn--light):not([disabled]) .btn__aside * { color: inherit; text-shadow: none; }
+:is(.btn--primary, .btn--gold, .btn--light):not([disabled]) .btn__aside { opacity: 0.9; }
+
+/* Windows that are not the System's: one plane each, its speaker's colour in the glass and nowhere else. */
+.syswin:not(.sysframe), .syswin.coachframe, .tour__card, .tour__card.coachframe { border: 0; border-radius: var(--r-lg); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.62); }
+.syswin:not(.sysframe) { background: linear-gradient(180deg, color-mix(in srgb, var(--win) 10%, #0d1322), #0b101d 130px); }
+.syswin.coachframe, .tour__card.coachframe { background: linear-gradient(160deg, color-mix(in srgb, var(--coach) 24%, #0d1426), #0c1222 62%); }
+.coachframe::before, .coachframe::after { display: none; }
+.syswin__head { justify-content: flex-start; padding: 20px 22px 0; border: 0; } .syswin__title { font-size: 1.12rem; letter-spacing: 0; text-transform: none; text-shadow: none; }
+.syswin.coachframe > .coachhead { padding: 18px 20px 4px; border: 0; } .coachhead .coachface { border: 0; border-radius: 50%; overflow: hidden; box-shadow: none; }
+
+/* ------------------------------------------------------------------ Ascension: gold, without the boxes */
+.ascdial, .ascmarks, .ascsummit, .ascfloor, .markcard { border: 0; border-radius: 18px; background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 9%, #10172a), #0f1526 70%); box-shadow: none; clip-path: none; }
+.ascmarks.is-call, .ascsummit.is-ready, .markcard.is-set { background: linear-gradient(160deg, color-mix(in srgb, var(--gold) 20%, #10172a), #0f1526 80%); box-shadow: none; }
+.ascdial::before, .ascdial::after, .ascmarks::before, .ascmarks::after, .ascsummit::before, .ascsummit::after, .markcard::before, .markcard::after, .asctower::before { display: none; }
+.marks__waiting { border: 0; border-radius: 99px; background: var(--gold); color: #1a1204; padding: 3px 10px; box-shadow: none; }
+.markcard__cta { border: 0; border-radius: 12px; background: var(--gold); color: #1a1204; box-shadow: none; padding: 8px 22px; }
+.asctower__floors { border: 0; background: none; } .asctower__floors::before { display: none; } .ascfloor.is-here { background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 26%, #10172a), #0f1526 85%); }
+.ascsummit__gem { border: 0; background: color-mix(in srgb, var(--gold) 22%, #0f1526); }
+.tour__card.tour__card--system { background: linear-gradient(160deg, color-mix(in srgb, var(--mana) 16%, #0d1426), #0b101d 62%); } .tour__card::before, .tour__card::after { display: none; }

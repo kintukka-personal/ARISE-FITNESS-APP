@@ -340,7 +340,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
         {/* What grew a little: said in one row, and opened by whoever wants it. A Familiarity rank reached stands on its own, above. */}
         {famUp && famRow}
         {(r.seals.length > 0 || r.drops > 0 || (r.familiarity && !famUp)) && (
-          <details class="rmore">
+          <details class="rmore" onToggle={(e) => e.currentTarget.open && e.currentTarget.scrollIntoView({ block: 'end', behavior: 'smooth' })}>
             <summary><b>Progress</b><small>{[r.seals.length ? 'Seals' : '', r.drops ? 'Special drops' : '', r.familiarity && !famUp ? 'Familiarity' : ''].filter(Boolean).join(', ')}</small><Glyph name="chevron" /></summary>
             {(r.seals.length > 0 || r.drops > 0) && (
               <div class="alerts">
