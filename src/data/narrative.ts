@@ -54,6 +54,7 @@ export const FIGHT_COACH = {
   guard: 'A heavy hit is coming at you. Guard to take less of it.',
   cover: 'A heavy hit is coming at an ally. Cover them to take it yourself.',
   break: 'It is gathering a heavy attack. Hit it until its bar breaks, and the attack is lost.',
+  horde: 'A crowd of weak creatures. A skill that reaches several lands on twice as many of them.',
   skill: 'A skill is ready. It hits harder than Strike, then needs a few turns to return.',
 } as const;
 export type FightMoment = keyof typeof FIGHT_COACH;
@@ -261,6 +262,10 @@ export const BEATS: Beat[] = [
       '<em>“They are in here with me now. They do not speak much.”</em>',
       '<em>“You said yes. I want to see what that buys you.”</em>',
     ],
+  },
+  {
+    id: 'red_open', chapter: 3, name: 'Red Gates', when: (s) => opens(s, 'red'), follows: 'rank_b', kind: 'gates', title: 'Notification', center: true,
+    lines: ['[Gates can now be entered red.]', unlock('Red Gates')], notice: unlock('Red Gates'),
   },
   {
     id: 'temper_open', chapter: 3, name: 'Tempering', when: (s) => opens(s, 'temper'), kind: 'system', title: 'Notification', center: true,

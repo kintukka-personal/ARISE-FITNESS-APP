@@ -16,10 +16,11 @@
 import { powerText } from '@/ui/power';
 import type { ComponentChildren } from 'preact';
 import { powerOf } from '@/core/combat';
-import { bossKnown, enemyById, mapKnown } from '@/core/gates';
+import { bossKnown, enemyById, isPractice, mapKnown } from '@/core/gates';
+import { FODDER, HORDE } from '@/data/horde';
 import * as raid from '@/core/raid';
 import { isTrial } from '@/core/trial';
-import type { Dungeon, Enemy } from '@/core/types';
+import type { Dungeon, Enemy, Rank } from '@/core/types';
 import { ROW_NAME } from '@/data/ranks';
 import type { SealId } from '@/data/seals';
 import { TRICKS, tricksOf, type TrickId } from '@/data/tricks';
@@ -168,6 +169,10 @@ function EnemiesWindow({ d, level, taken, weight }: { d: Dungeon; level: number;
         <ul class="pmembers">
           {/* The unmet are one line, not a row of question marks each. */}
           {foes.filter((f) => f.e || f.chosen).map((f, i) => <FoeRow key={f.key} f={f} i={i} d={d} level={level} taken={taken} weight={weight} />)}
+          {/* What fills the rooms besides: never a row to each, they are what a room is full of. */}
+          {!isTrial(d) && !isPractice(d) && (
+            <li class="pmembers__unmet"><Icon name="roomHorde" /><span><b>Weak creatures</b><small>Up to {FODDER.room[d.rank as Rank][1]} creatures stand in a fight, {HORDE.size[d.rank as Rank][1]} in a horde.</small></span></li>
+          )}
           {unmet > 0 && <li class="pmembers__unmet"><Unknown size={34} /><span><b>Not yet met: <span class="num">{unmet}</span></b><small>A creature shows itself once you have fought in its Gate.</small></span></li>}
         </ul>
       </Section>

@@ -8,7 +8,7 @@
  */
 import { across, pairKey, passages, sealOf, threatOf, tollDoors, unsealed, type GateMap, type MapNode, type Openings } from '@/core/map';
 import { landmarkOf } from '@/data/landmarks';
-import { HIDDEN, HIDDEN_IN_ROOMS, NODE, type NodeKind } from '@/data/nodes';
+import { HORDE_ROOM, HIDDEN, HIDDEN_IN_ROOMS, NODE, type NodeKind } from '@/data/nodes';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
@@ -126,7 +126,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
                 : <span class="dmap__floor is-on">Floor <b class="num">{f + 1}/{floors}</b></span>}
             </div>
           ) : <span aria-hidden="true" />}
-          <span class="dmap__corner">{corner}{compact && <MapKey shown={shown} fogs={fogs} />}</span>
+          <span class="dmap__corner">{corner}{compact && <MapKey shown={shown} fogs={fogs} horde={rooms.some((x) => x.horde && !fogged(x))} />}</span>
         </div>
       )}
       <div class={`dmap ${compact ? 'dmap--compact' : ''}`} style={{ '--cols': cols, '--rows': rows } as Record<string, number>} role="group" aria-label={floors > 1 ? `Map of the Gate, floor ${f + 1} of ${floors}` : 'Map of the Gate'}>
@@ -165,7 +165,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
           // A Red Gate's way out is sealed: its entrance shows the lock until the boss falls.
           const sealed = (x.kind === 'vault' && !open) || (red && x.kind === 'entrance');
           const looks = looksOf(x);
-          const kind = NODE[looks];
+          const kind = looks === 'fight' && x.horde ? HORDE_ROOM : NODE[looks];
           const isDone = done.has(x.id);
           // A room cleared reads as cleared, not as what it held; the rooms the hunter comes back to keep their marks.
           const plain = isDone && !['entrance', 'up', 'down', 'rest', 'boss', 'landmark'].includes(x.kind);
@@ -180,16 +180,18 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
           const stairs = x.kind === 'up' || x.kind === 'down';
           // A fight seen and not yet fought shows who waits in it: a pip to each creature, the strong ones red.
           const t = looks === 'fight' && !isDone ? threat(x) : null;
-          const who = t && t.n ? `, ${t.n} ${t.n === 1 ? 'creature' : 'creatures'}${t.strong ? `, ${t.strong} strong` : ''}` : '';
+          const who = t && t.n ? `, ${t.n} ${t.n === 1 ? 'creature' : 'creatures'}${t.strong ? `, ${t.strong} strong` : ''}${t.fodder ? `, ${t.fodder} weak` : ''}` : t?.fodder ? `, ${t.fodder} weak creatures` : '';
           const state = [
             isDone ? 'is-done' : entered.has(x.id) ? 'is-here' : next ? 'is-next' : 'is-far', plain ? 'is-cleared' : '',
             sealed ? 'is-sealed' : '', spent ? 'is-spent' : '', here?.id === x.id ? 'is-at' : '', road.includes(x.id) ? 'is-road' : '',
           ].filter(Boolean).join(' ');
           const body = (
             <>
+              {t && t.n === 0 && t.fodder > 0 && <span class="droom__many num" aria-hidden="true">×{t.fodder}</span>}
               {t && t.n > 0 && (
                 <span class="droom__pips" aria-hidden="true">
                   {Array.from({ length: t.n }, (_, i) => <i key={i} class={i < t.strong ? 'is-strong' : ''} />)}
+                  {t.fodder > 0 && <em class="num">+{t.fodder}</em>}
                 </span>
               )}
               <Icon name={glyph} />
@@ -197,7 +199,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
               {x.secret && <span class="droom__secret" aria-hidden="true" />}
             </>
           );
-          const cls = `gnode droom gnode--${looks} ${state}`;
+          const cls = `gnode droom gnode--${looks} ${x.horde && looks === 'fight' && !isDone ? 'is-horde' : ''} ${state}`;
           // A rest found and not yet used is tapped to rest there, even where the hunter stands: it asks first.
           if (onRestRoom && restable.includes(x.id)) {
             return <button type="button" key={x.id} class={`${cls} is-restable`} style={style} data-node={x.id} aria-label={`Rest: ${kind.desc}`} title="Rest here"
@@ -240,7 +242,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
  * every kind of room the plan shows under it, its mark and its name, however many there are; a tap anywhere
  * else, or on the button again, folds it.
  */
-function MapKey({ shown, fogs }: { shown: NodeKind[]; fogs: boolean }) {
+function MapKey({ shown, fogs, horde }: { shown: NodeKind[]; fogs: boolean; horde: boolean }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -258,6 +260,7 @@ function MapKey({ shown, fogs }: { shown: NodeKind[]; fogs: boolean }) {
       {open && (
         <ul class="dmap__key" id="dmap-key" aria-label="Map key">
           {shown.map((k) => <li key={k}><i class={`gnode--${k}`}><Icon name={NODE[k].glyph} /></i>{NODE[k].name}</li>)}
+          {horde && <li><i class="gnode--fight is-horde"><Icon name={HORDE_ROOM.glyph} /></i>{HORDE_ROOM.name}</li>}
           {fogs && <li><i class="is-fog"><Icon name="unknown" /></i>Unseen</li>}
         </ul>
       )}
@@ -295,7 +298,7 @@ function TowerView({ m, path = [], at = 0, options = [], road = [], onPick, comp
           {row.map((n) => {
             // A trap or a cache passes for an Event step until the hunter is standing on it.
             const looks = HIDDEN.has(n.kind) && !walked.has(n.id) ? 'event' : n.kind;
-            const kind = NODE[looks];
+            const kind = looks === 'fight' && n.horde ? HORDE_ROOM : NODE[looks];
             const next = options.includes(n.id);
             const state = done.has(n.id) ? 'is-done' : walked.has(n.id) ? 'is-here' : next ? 'is-next' : road.includes(n.id) ? 'is-road' : '';
             const body = <><Icon name={kind.glyph} /><small>{kind.name}</small></>;

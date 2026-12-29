@@ -94,8 +94,17 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   toll doors paid (`run.tolls`). Pass it to `reach`, `sight`, `passages` and the clock's walks; never store
   what it decides. Landmarks, secrets, wings and toll doors are off the System's way, so they move no road;
   what they pay needs the campaign rerun.
-- New runs open on `labyrinth6`: the plans of `labyrinth5` with shorter roads at A (12 rooms) and S (18). Open runs keep
+- `labyrinth6` is the plans of `labyrinth5` with shorter roads at A (12 rooms) and S (18). New runs open on `labyrinth7`, those plans with hordes. Open runs keep
   the layout and the creatures they opened with.
+- Hordes (`data/horde.ts`, `core/horde.ts`): from `labyrinth7` a fight carries weak creatures besides its own
+  (`MapNode.fodder`), and a room may be nothing else (`MapNode.horde`, its `foes` empty). They act together, once a round
+  (the `volley` event), and take `FODDER.place` of a target from anything that reaches several. They count for quests and
+  leave nothing. A player reads `weak creature`, never fodder. The field lays out up to `FODDER.cap` (`linesOf` in
+  `ui/battle.tsx`). Change any number there and you must run mapstats, recalibrate, rerun parstats and the campaign.
+- Red Gates (`data/red.ts`, `core/red.ts`): from B-Rank a hunter may enter a Gate red, by the one switch on its brief. It
+  is written to the run (`run.red`), strengthens its creatures by `RED_TUNE` (calibration's) and pays `RED_PAY`. The Gate
+  past its clock is a Dungeon Break to the player; the code still calls that `clock.red`. Change what red pays and rerun
+  the campaign.
 - Toll doors' seals (`data/nodes.ts`, `TOLL`, `SEALS`): from `labyrinth5`, the plans of `labyrinth4` with each
   seal asking HP, MP, the Gate's alloy or, rarely and only on the one way into a cache, Shadow Essence (`sealed` in
   `core/map.ts`, its own seed apart from every other draw, `GateMap.seals`, read through `map.sealOf`). That cache is a

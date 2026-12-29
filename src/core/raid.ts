@@ -1271,6 +1271,8 @@ export const reachesLeft = (l: Lingering) => (l.bound ? 0 : Math.max(0, shadows.
 export interface RaidResult {
   outcome: Outcome;
   dungeonId: string;
+  /** Fought as a Red Gate. */
+  red?: true;
   /** Everything the run paid in shards, the clear's share and what it banked on the way. */
   shards: number;
   /** Of those, what fights and finds banked on the way. */
@@ -1651,7 +1653,7 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   s.log.unshift({ day: dayKey(now), kind: 'gate', name: `${d.name}, ${outcome}`, xp: xp?.gained ?? 0 });
   s.log.length = Math.min(s.log.length, LOG_MAX);
   return {
-    outcome, dungeonId: d.id, shards, banked, bounty, xp, loot, shadowLoot, mats, blueprints: left.blueprints, familiarity, lingering,
+    outcome, dungeonId: d.id, ...(run.red ? { red: true as const } : {}), shards, banked, bounty, xp, loot, shadowLoot, mats, blueprints: left.blueprints, familiarity, lingering,
     steps: run.at, depth, rooms: m.tower ? null : m.nodes.length - 1, contracts: deal, spire: climb, grew, ready, assoc: job, ascended, chosen,
     heroHp: out.hp, heroMax: out.hpMax, carried, learned, kit, allies: allies.map((a) => a.name),
     seals: extra.seals.slice(), feats: { asked, met, fresh, pay: featPay(fresh, bpFeat, left.feat) }, drops: kept ? extra.drops.length : 0,

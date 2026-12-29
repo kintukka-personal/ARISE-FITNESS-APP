@@ -247,7 +247,7 @@ describe('a creature that only charges', () => {
       const first = systemRoad(m).map((id) => m.byId[id]).find((x) => x.kind === 'fight')!;
       expect(heavies(first), d.id).toBe(1);
       for (const x of m.nodes) {
-        if (x.kind === 'fight') { expect(heavies(x), d.id).toBeLessThanOrEqual(1); expect(x.foes, d.id).toHaveLength(PACK_E); }
+        if (x.kind === 'fight' && !x.horde) { expect(heavies(x), d.id).toBeLessThanOrEqual(1); expect(x.foes, d.id).toHaveLength(PACK_E); }
         // Whoever stands behind a boss or a Gatekeeper never charges.
         if (x.kind === 'boss' || x.kind === 'elite') expect(heavies({ foes: x.foes!.slice(1) }), d.id).toBe(0);
       }

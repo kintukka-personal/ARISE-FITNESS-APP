@@ -254,7 +254,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
         ) : (
           <>
           <header class="report__head rhead">
-            <span class="rhead__gate"><RankPlate rank={d.rank} size={22} /><span class="label">{d.name}</span></span>
+            <span class="rhead__gate"><RankPlate rank={d.rank} size={22} /><span class="label">{d.name}</span>{r.red && <span class="rhead__red">Red Gate</span>}</span>
             <h2>{title}</h2>
             <i class="rhead__rule" aria-hidden="true" />
             {r.outcome === 'defeated' && fell && <p class="rhead__fell">Defeated by <b>{fell}</b></p>}

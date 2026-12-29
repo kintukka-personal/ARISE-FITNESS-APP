@@ -38,6 +38,8 @@ export interface UnitView {
   turns: Record<string, number>;
   /** Where it stands (`data/ranks.ts`): its side's front or rear. */
   row?: Row;
+  /** One of the weak that fill a room (`data/horde.ts`), and whether it leads its horde. */
+  fodder?: boolean; leader?: boolean;
   /** A foe's grade, which sets its behaviours' numbers. */
   grade?: string;
   /** A foe's creature, its condition drop, and whether it is the chamber's boss. */
@@ -120,6 +122,32 @@ function readIntent(i: IntentView, foes: UnitView[], party: UnitView[], t?: Thre
   return { glyph, what, you, helps, pips, lines };
 }
 
+/** How many of the weak stand abreast, and how tall a line of each kind stands beside the others. */
+const ABREAST = { crowd: 6, horde: 5, strong: 3 };
+const TALL = { boss: 1.7, front: 1.15, rear: 0.92, crowd: 0.66, leader: 1 };
+/**
+ * The foes in lines, the furthest first. Without fodder, a line to each rank, as `battle.css` sizes them. With it, every
+ * line takes its share of the height (`--fh`): the rear's weak behind its strong, the front's weak before its own, and a
+ * horde in ranks of its own, its leader the larger.
+ */
+function linesOf(foes: UnitView[]): { key: string; r: Row; here: UnitView[]; style?: Record<string, string> }[] {
+  const at = (r: Row, fodder: boolean) => foes.filter((u) => (u.row ?? 'front') === r && !!u.fodder === fodder);
+  if (!foes.some((u) => u.fodder)) return ROWS.slice().reverse().map((r) => ({ key: r, r, here: foes.filter((u) => (u.row ?? 'front') === r) })).filter((x) => x.here.length);
+  const horde = foes.every((u) => u.fodder);
+  const cut = (xs: UnitView[], per: number) => { const n = Math.ceil(xs.length / per); return Array.from({ length: n }, (_, i) => xs.slice(Math.round((i * xs.length) / n), Math.round(((i + 1) * xs.length) / n))); };
+  const per = horde ? ABREAST.horde : ABREAST.crowd;
+  const lines = [
+    ...cut(at('rear', true), per).map((here, i) => ({ key: `rear-w${i}`, r: 'rear' as Row, here, k: horde ? 0.85 : TALL.crowd })),
+    ...cut(at('rear', false), ABREAST.strong).map((here, i) => ({ key: `rear-${i}`, r: 'rear' as Row, here, k: TALL.rear })),
+    ...cut(at('front', false), ABREAST.strong).map((here, i) => ({ key: `front-${i}`, r: 'front' as Row, here, k: here.some((u) => u.boss) ? TALL.boss : TALL.front })),
+    ...cut(at('front', true), per).map((here, i) => ({ key: `front-w${i}`, r: 'front' as Row, here, k: horde ? 1 : TALL.crowd })),
+  ];
+  const all = lines.reduce((n, l) => n + l.k, 0);
+  // What each line spends on its bars and its bubbles, in pixels; what is left is the figures'.
+  const spent = lines.reduce((n, l) => n + (l.here[0].fodder ? 13 : 66), 0) + 8;
+  return lines.map((l) => ({ key: l.key, r: l.r, here: l.here, style: { '--fh': `calc((100cqh - ${spent}px) * ${((l.k / all) * 1.14).toFixed(3)})`, '--n': String(l.here.length) } }));
+}
+
 function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round }: {
   u: UnitView; n: number; foes: UnitView[]; party: UnitView[]; aimed: boolean; far: boolean; onAim?: () => void; threat?: Threat; sight: boolean; tell: Tell; round: number;
 }) {
@@ -130,8 +158,9 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
   const cond = u.cond ? CONDITION[u.cond] : null;
   const ready = !!cond && (cond.status ? u.status.includes(cond.status) : cond.rounds ? round > 0 && round <= cond.rounds : false);
   return (
-    <div class={`foe ${u.boss ? 'is-boss' : ''} ${down ? 'is-down' : ''} ${aimed ? 'is-aimed' : ''} ${far ? 'is-far' : ''} ${threat && !threat.soon ? 'is-later' : ''}`} data-uid={u.uid} style={`--n:${n}`}>
-      {i && x && (
+    <div class={`foe ${u.boss ? 'is-boss' : ''} ${down ? 'is-down' : ''} ${aimed ? 'is-aimed' : ''} ${far ? 'is-far' : ''} ${threat && !threat.soon ? 'is-later' : ''} ${u.fodder ? 'is-fodder' : ''} ${u.leader ? 'is-leader' : ''}`} data-uid={u.uid} style={`--n:${n}`}>
+      {/* A weak one's next move shows only while it is aimed at: a crowd of bubbles says nothing. */}
+      {i && x && (!u.fodder || aimed) && (
         <button type="button" class={`foe__intent ${x.you ? 'is-you' : ''} ${x.helps ? 'is-help' : ''} ${x.pips ? 'is-wind' : ''} ${i.broken ? 'is-broken' : ''} ${hit?.kill ? `is-lethal is-${hit.kill}` : ''}`}
           aria-label={`${u.name}, next: ${i.ab}. ${x.lines.join(' ')}${sight && hit ? ` Damage ${hit.lo} to ${hit.hi}, hit chance ${hit.chance}%.` : ''}${hit?.kill ? ` ${hit.kill === 'sure' ? 'Lethal' : 'May be lethal'}.` : ''}`}
           onClick={(e) => { sfx.blip(); tell(e.currentTarget, i.ab, x.lines, { kind: 'Next move' }); }}>
@@ -150,15 +179,15 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
             ? <span class="foe__break">{Array.from({ length: i.max! }, (_, k) => <i key={k} class={k < (i.pips ?? 0) ? 'is-on' : ''} />)}</span>
             : null}
           <Hp pct={(u.hp / Math.max(1, u.mx)) * 100} />
-          <b class="num">{Math.max(0, u.hp)}</b>
+          {!u.fodder && <b class="num">{Math.max(0, u.hp)}</b>}
         </span>
       </button>
-      <span class="foe__marks">
+      {(!u.fodder || u.status.length > 0) && <span class="foe__marks">
         {cond && u.ref && !down && (
           <button type="button" class={`dropmark is-told ${ready ? 'is-ready' : ''}`} aria-label="Special drop" onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Special drop', [conditionLine(u.ref!, !!u.boss, u.cond!)!]); }}><Icon name={dropGlyph(u.ref, !!u.boss)} /></button>
         )}
-        {u.status.map((st) => <StatusPip key={st} u={u} st={st} tell={tell} />)}
-      </span>
+        {(u.fodder ? u.status.slice(0, 2) : u.status).map((st) => <StatusPip key={st} u={u} st={st} tell={tell} />)}
+      </span>}
     </div>
   );
 }
@@ -226,18 +255,15 @@ export function Battlefield({ d, units, turn, aim, onAim, ward, onWard, red, bos
         ? <p class="bf__lesson" role="status">{lesson}</p>
         : <button type="button" class={`bf__tick feed feed--${ticker?.tone ?? 'muted'}`} key={ticker?.k} aria-label="Open the fight's log" onClick={onLog}><span aria-live="polite">{ticker?.text}</span></button>}
       <div class="bf__foes" aria-label="Foes" role="group">
-        {ROWS.slice().reverse().map((r) => {
-          const here = foes.filter((u) => (u.row ?? 'front') === r);
-          return here.length ? (
-            <div key={r} data-n={here.length} class={`bf__row is-${r} ${foes.some((u) => (u.row ?? 'front') !== r) ? 'is-shared' : ''}`} role="group" aria-label={`Foes: ${ROW_NAME[r]}`}>
+        {linesOf(foes).map(({ key, r, here, style }) => (
+            <div key={key} data-n={here.length} style={style} class={`bf__row is-${r} ${here[0].fodder ? 'is-crowd' : ''} ${style ? 'is-packed' : ''} ${foes.some((u) => (u.row ?? 'front') !== r) ? 'is-shared' : ''}`} role="group" aria-label={`Foes: ${ROW_NAME[r]}`}>
               {here.map((u) => (
                 <Foe key={u.uid} u={u} n={Math.max(here.length, 2)} foes={foes} party={party} aimed={!!turn && aim === u.uid} round={round} sight={sight} tell={tell}
                   far={!!turn && u.hp > 0 && !(turn.reach.Strike ?? turn.foes).includes(u.uid)}
                   onAim={turn?.foes.includes(u.uid) ? () => { sfx.tap(); onAim(u.uid); } : undefined} threat={turn?.threats.find((x) => x.uid === u.uid)} />
               ))}
             </div>
-          ) : null;
-        })}
+        ))}
       </div>
       {line && <svg class="bf__aim" aria-hidden="true"><path d={line} /><path d={line} class="is-run" /></svg>}
       {/* The foe aimed at, named: its habits, and its card a tap away. */}
@@ -348,12 +374,34 @@ function shatter(host: Element, x: number, y: number, size: number, shadow: bool
 /** How far into a beat its blow lands, as a share of the beat. */
 export const IMPACT = 0.3;
 
+/** The weak all at once: each darts in its turn, and what they did to each of the party lands as one figure. */
+function playVolley(stage: HTMLElement, fx: Element, b: Beat, ms: number, calm: boolean) {
+  const hits = b.ev.filter((e) => e.t === 'hit');
+  const who = [...new Set(b.ev.flatMap((e) => (e.t === 'hit' || e.t === 'miss' ? [e.a] : [])))];
+  const gap = (ms * 0.5) / Math.max(1, who.length);
+  if (!calm) who.forEach((a, i) => spot(stage, a)?.el.animate([{ transform: 'none' }, { transform: 'translateY(-6px) scale(0.96)', offset: 0.25 }, { transform: 'translateY(24px) scale(1.14)', offset: 0.55 }, { transform: 'none' }], { duration: Math.min(380, ms * 0.7), delay: i * gap, easing: 'cubic-bezier(.3,.7,.3,1)' }));
+  setTimeout(() => {
+    if (!stage.isConnected) return;
+    const on = new Map<string, { dmg: number; n: number; crit: boolean }>();
+    for (const h of hits) { const x = on.get(h.v) ?? { dmg: 0, n: 0, crit: false }; on.set(h.v, { dmg: x.dmg + h.dmg, n: x.n + 1, crit: x.crit || h.crit }); }
+    for (const [v, x] of on) {
+      const p = spot(stage, v);
+      if (!p) continue;
+      pop(fx, p.x, p.y - p.h * 0.12, `${x.dmg}${x.n > 1 ? ` ×${x.n}` : ''}`, `is-ally ${x.crit ? 'is-crit' : ''}`, Math.max(700, ms * 1.5));
+      if (calm) continue;
+      for (let i = 0; i < Math.min(4, x.n); i++) setTimeout(() => mark(fx, p.x + (Math.random() - 0.5) * p.w * 0.7, p.y + (Math.random() - 0.5) * p.h * 0.6, Math.max(40, p.w * 0.8), 'fxm--slash', 220), i * gap);
+      p.el.animate([{ transform: 'none', filter: 'brightness(3) saturate(0.2)' }, { transform: 'translateX(5px)', filter: 'brightness(1.8)', offset: 0.25 }, { transform: 'translateX(-4px)', offset: 0.55 }, { transform: 'none', filter: 'none' }], { duration: 260 });
+    }
+  }, ms * IMPACT);
+}
+
 /** Play one beat's motion on the stage, over `ms`. What it did to the figures is drawn by the caller as it lands. */
 export function playBeat(stage: HTMLElement | null, b: Beat, ms: number, timed?: 1 | 2) {
   const fx = stage?.querySelector('.bf__fx');
   if (!stage || !fx || document.hidden) return;
   const calm = reducedMotion();
   const land = ms * IMPACT;
+  if (b.kind === 'volley') return playVolley(stage, fx, b, ms, calm);
   const first = b.ev[0];
   const actor = 'a' in first && typeof first.a === 'string' && first.t !== 'heal' ? first.a : null;
   const from = actor ? spot(stage, actor) : null;

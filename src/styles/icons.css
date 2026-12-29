@@ -84,3 +84,29 @@
 .act.is-small .act__glyph .ico.painted { margin: -6px 0 -1px; }
 .bspot__art { width: auto; height: auto; }
 .bagwheel__hub .ico.painted, .bagmark .ico.painted { width: 30px; height: 30px; }
+
+/* A horde's room on the plan, and how many of the weak wait in it. */
+.dmap .gnode.droom.is-horde { --nc: #8fe07a; }
+.droom__many { position: absolute; top: 5%; right: 8%; color: #c9f5bd; font-size: 0.7rem; font-weight: 800; line-height: 1; text-shadow: 0 1px 3px #000; }
+.droom__pips { align-items: center; right: 4%; }
+.droom__pips em { margin-left: 1px; color: #ffcfa8; font-size: 0.64rem; font-style: normal; font-weight: 700; line-height: 6px; }
+.dmap--compact .droom__many, .dmap--compact .droom__pips em { font-size: 0.56rem; }
+/* Named in the head beside the floor or the Ascension: one line. */
+.arena__red { font-size: 0.8rem; letter-spacing: 0.06em; }
+/* The Red Gate: the switch over the way in, and the brief turned with it. */
+.redswitch { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; margin-bottom: 10px; padding: 6px 12px 6px 8px; border-radius: 16px; background: rgba(60, 14, 24, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 77, 109, 0.25); text-align: left; transition: background 200ms, box-shadow 200ms; }
+.redswitch .ico.painted { flex: none; width: 40px; height: 40px; filter: saturate(0.6) brightness(0.8); }
+.redswitch.is-on { background: linear-gradient(100deg, #8d1228, #4a0b1c); box-shadow: inset 0 0 0 1px rgba(255, 110, 130, 0.7), 0 0 22px rgba(255, 47, 62, 0.35); }
+.redswitch.is-on .ico.painted { filter: drop-shadow(0 0 7px rgba(255, 60, 80, 0.8)); }
+.redswitch__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.redswitch__text b { color: #fff; font-size: 0.95rem; font-weight: 700; }
+.redswitch__text small { color: #ffc3cc; font-size: 0.78rem; }
+.redswitch__track { position: relative; flex: none; width: 46px; height: 26px; border-radius: 13px; background: rgba(255, 255, 255, 0.14); transition: background 200ms; }
+.redswitch__track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #e6cdd2; transition: transform 200ms var(--ease), background 200ms; }
+.redswitch.is-on .redswitch__track { background: #ff4d6d; }
+.redswitch.is-on .redswitch__track::after { transform: translateX(20px); background: #fff; }
+.btn.btn--red { background: linear-gradient(#ff5b74, #d9213f); color: #fff; }
+.bhero.is-red .bhero__grade, .bbox__aside.is-red, .rhead__red { color: #ff7f93; }
+.rhead__red { font-size: 0.82rem; font-weight: 700; }
+.gtag.is-redmark { padding: 0; background: none; } .gtag.is-redmark .ico.painted { width: 20px; height: 20px; }
+.pmembers__unmet .ico.painted { flex: none; width: 34px; height: 34px; }

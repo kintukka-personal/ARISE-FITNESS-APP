@@ -27,6 +27,7 @@ import { dayKey, hhmmss, msUntilMidnight } from '@/core/util';
 import * as vitals from '@/core/vitals';
 import { arena } from '@/app/router';
 import { warmBoard } from '@/app/warm';
+import { redCleared } from '@/core/red';
 import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Facts, RankPlate, Shards, useNow, Voice } from '@/ui/components';
@@ -311,6 +312,7 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
   const cleared = s.gates.cleared.includes(d.id);
   const met = practice ? 0 : feats.featsOf(d).filter((id) => feats.metOn(s, d).includes(id)).length;
   const best = practice ? null : par.bestOn(s, d);
+  const reds = redCleared(s, d);
   const tracked = practice ? [] : forge.trackedAt(s, d, ascension.entryLevel(s, d, false));
   const might = known && boss ? powerOf(boss.base) : null;
   return (
@@ -325,11 +327,12 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
         <span class="gaterow__body">
           <b class="gaterow__name">{d.name}</b>
           <small class="gaterow__boss">{locked ? `Licence: ${d.rank}-Rank` : known ? boss?.name : 'Boss unknown'}</small>
-          {(mark || met > 0 || best || tracked.length > 0) && (
+          {(mark || met > 0 || best || reds || tracked.length > 0) && (
             <span class="gaterow__tags">
               {mark && <span class={`gmark is-${mark.toLowerCase()}`}>{MARK_TEXT[mark]}</span>}
               {met > 0 && <span class="gaterow__stars" aria-label={`Feats met: ${met} of ${FEATS_PER_GATE}`}>{Array.from({ length: FEATS_PER_GATE }, (_, k) => <i key={k} class={k < met ? 'is-on' : ''} aria-hidden="true">★</i>)}</span>}
               {best && <MedalHeld best={best} />}
+              {reds && <span class="gtag is-redmark" title="Cleared as a Red Gate" aria-label="Cleared as a Red Gate"><Icon name="red" /></span>}
               {tracked.length > 0 && <span class="gtag is-tracked" title={`Tracked: ${tracked.map((id) => forge.materialById(id)?.name).join(', ')}`} aria-label={`Tracked materials here: ${tracked.map((id) => forge.materialById(id)?.name).join(', ')}`}><Glyph name="forge" /></span>}
             </span>
           )}

@@ -1,7 +1,8 @@
 /**
  * Writes e2e/fixtures/veteran.json: a hunter a few weeks in — C-Rank,
  * classed, geared, with Shadows and a run of Gates behind them — and
- * e2e/fixtures/ascended.json: one at S-Rank, a few levels into Ascension. Both
+ * e2e/fixtures/ascended.json: one at S-Rank, a few levels into Ascension, and
+ * e2e/fixtures/horde.json: the same one inside a Red Gate, beside a horde. All
  * are built by the engine itself, so they are always valid saves.
  *
  *   node scripts/run.mjs scripts/fixture.ts
@@ -20,6 +21,7 @@ import { addDays, dayKey, rng } from '@/core/util';
 import { MISSIONS } from '@/core/missions';
 import { issue } from '@/core/contracts';
 import { seasonOf } from '@/core/spire';
+import * as raid from '@/core/raid';
 import * as association from '@/core/association';
 
 const today = dayKey();
@@ -161,4 +163,21 @@ association.issue(a);
 a.assoc.quest!.got = a.assoc.quest!.need;
 a.vitals = { hp: 99999, mp: 9999, fatigue: 8, at: Date.now(), lockedUntil: null };
 writeFileSync('e2e/fixtures/ascended.json', JSON.stringify(a));
+// The same hunter in a B-Rank Red Gate, one room short of a horde: a run keeps the day and the map it opened with.
+for (const d of DUNGEONS.filter((x) => x.rank === 'B')) {
+  const h = structuredClone(a);
+  const run = raid.begin(h, d, Date.now(), [], true);
+  const m = raid.mapOf(d, run);
+  const back = new Map<string, string>();
+  for (const q = [m.start!]; q.length;) { const at = q.shift()!; for (const n of m.byId[at].next) if (n !== m.start && !back.has(n)) { back.set(n, at); q.push(n); } }
+  const horde = m.nodes.find((n) => n.horde && back.has(n.id) && back.get(n.id) !== m.start);
+  if (!horde) continue;
+  const path: string[] = [];
+  for (let at = back.get(horde.id)!; at !== m.start; at = back.get(at)!) path.unshift(at);
+  Object.assign(run, { path, at: path.length, pos: path[path.length - 1], moves: path.length });
+  h.gates.raid = run;
+  writeFileSync('e2e/fixtures/horde.json', JSON.stringify(h));
+  console.log('horde:', d.name, 'red', !!run.red);
+  break;
+}
 console.log('ascended: level', a.hunter.level, 'rank', a.hunter.rank, 'class', a.hunter.classId, 'Ascension', a.ascension.unlocked);

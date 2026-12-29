@@ -9,6 +9,9 @@ import * as forge from '@/core/forge';
 import { ALLOYS, BLUEPRINTS, CACHE, DROPS, FAMILIARITY, FAMILIARITY_MAX, FAMILY_PART, FORGED, PARTS, RECIPE, SALVAGE, UPGRADE_COST } from '@/data/forge';
 import { FLOORS, GRADIENT, LABYRINTH, REST_CHANCE, WING, WINGS } from '@/core/map';
 import { CLOCK } from '@/core/clock';
+import { FODDER, HORDE } from '@/data/horde';
+import { RED_FROM, RED_PAY } from '@/data/red';
+import { RED_TUNE } from '@/data/gatetune';
 import { HELD, POTION_HEAL, GUARD, GUARD_CHARGED, GUARD_REST, TIMED, REACH_TEXT, STATUS, STATUS_TEXT, TACTICS, THROWABLES, throwReachText, RESIST_STATUS } from '@/core/combat';
 import { FAMILY_FROM, FAMILY_TRICK, ROLE_TRICK, TRICKS } from '@/data/tricks';
 import { ATTRS, GATE_XP, POINTS_PER_LEVEL, PRACTICE_LEVEL, RANK_LADDER, RANK_UP_POINTS, STAT_CAP, BOOST_CAP } from '@/core/progression';
@@ -140,7 +143,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'Every Gate has a budget of moves, set by the size of its map. You never see it, or the moves you have spent.',
       'Entering a room is a move, and so is every corridor walked back through cleared rooms, the shortest way.',
       `Past the budget the Gate stirs: every creature you have not yet fought, and the boss, is ${Math.round(CLOCK.stir * 100)}% stronger for each move over.`,
-      `${CLOCK.red} moves over the budget, the Gate turns red. Its creatures fight as if ${CLOCK.grades} grades above your rank, each grade ${CLOCK.step}× the one below, and the way out seals until the boss falls.`,
+      `${CLOCK.red} moves over the budget, a Dungeon Break begins. The Gate’s creatures fight as if ${CLOCK.grades} grades above your rank, each grade ${CLOCK.step}× the one below, and the way out seals until the boss falls.`,
       'The System’s road always fits inside the budget, so the brief’s verdict and Auto never stir.',
       'The Practice Gate, the Pale Spire and the Trials have no clock.',
       ...(['fight', 'elite', 'vault', 'rest', 'treasure', 'shrine', 'font', 'trap', 'event', 'landmark', 'entrance'] as const).map((k) => `${NODE[k].name}: ${NODE[k].desc}`),
@@ -169,7 +172,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       `A Health Potion can be drunk from the bag between rooms, for ${POTION_HEAL * 100}% of your health, as well as on your turn in a fight. A Mana Potion can be drunk from it too.`,
       `On a one-floor Gate each fight cleared banks ${FIGHT_PURSE.fight * 100}% of a clear’s shards, ${FIGHT_PURSE.deep * 100}% deep; a deeper Gate shares that out across its longer road. A Gatekeeper banks ${FIGHT_PURSE.elite * 100}% on any Gate.`,
       'What the run banks is paid when the boss falls or you withdraw. Carried out, you lose it.',
-      'You can withdraw only from the entrance, once you have cleared a room, and never from a Red Gate before its boss falls.',
+      'You can withdraw only from the entrance, once you have cleared a room, and never in a Dungeon Break before the boss falls.',
       'The brief’s verdict follows the marked road, the fewest rooms to the boss, and makes the System’s choices. Auto does the same.',
       `A skill honed past Lv.MAX adds ${HONE_PAST} to its multiplier for each level past it. A skill that deals no damage stays as it is.`,
       'The System steps into a rest beside its road as it passes. It uses one on a floor above the boss’s at once, and keeps the boss’s floor’s for the boss.',
@@ -262,6 +265,9 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'From D-Rank, creatures hit harder against a party stronger than the grade, and softer against a weaker one. The brief shows by how much on Enemies.',
       'Their HP never changes, and growing stronger always leaves you ahead.',
       'From D-Rank, one of the hunters sent with you leads from the front, a Brute or a Guardian a grade above the Gate’s. The rest are of its grade, and at S-Rank all of them are.',
+      `From ${opensAt('red')}, a Gate of ${RED_FROM}-Rank or higher can be entered as a Red Gate, set on its brief. Its creatures have more HP and Attack: ${RANKS.filter((r) => RED_TUNE[r]).map((r) => `${r} +${Math.round((RED_TUNE[r]! - 1) * 100)}%`).join(', ')}.`,
+      `A Red Gate pays ×${RED_PAY.shards} shards, XP, alloy and parts, ×${RED_PAY.blueprint} the odds of a blueprint and ×${RED_PAY.whole} the odds of a piece found whole. It never answers a party’s strength.`,
+      'The Pale Spire, the Daily Rift, the Trials and The Hollow Throne are never red.',
       'A clear leaves materials for the Forge, and now and then a blueprint.',
       `Being carried out leaves you on at least ${CARRIED.hp.E * 100}% HP at E and D, ${CARRIED.hp.S * 100}% above, with Fatigue +${CARRIED.fatigue}.`,
       `Your first time carried out costs no Fatigue. Nothing locks you out of the Gates.`,
@@ -288,10 +294,21 @@ export const TOPICS: { title: string; lines: string[] }[] = [
     ],
   },
   {
+    title: 'Hordes',
+    lines: [
+      `Weak creatures of lower grades fill a Gate’s fights: ${RANKS.map((r) => `${r} ${FODDER.room[r].join('-')}`).join(', ')} creatures in all.`,
+      `A Horde is a room of nothing else: ${RANKS.map((r) => `${r} ${[...new Set(HORDE.size[r])].join('-')}`).join(', ')}. From ${HORDE.road}-Rank one waits on the road to the boss.`,
+      `Some hordes have a leader, with ${HORDE.leader.hp}× their HP and ${HORDE.leader.atk}× their hit.`,
+      `Any action that reaches several lands on ${1 / FODDER.place} weak creatures for each target it reaches. A Strike lands on one.`,
+      'Weak creatures act together, once a round, with a plain attack. In a Horde they act right after you in the first round.',
+      'They count as creatures defeated for quests. They leave nothing, and your Shadows earn no XP from them.',
+    ],
+  },
+  {
     title: 'Front and rear',
     lines: [
       'Each side of a fight stands in two rows: the Front and the Rear. A rank is a hunter’s grade, never a row.',
-      `A Gate's fight holds ${PACK.min}-${PACK.max} creatures, ${PACK_E} at E-Rank, in front and in the rear where its creatures stand in both. A Gatekeeper and a boss stand with ${PACK.retinue === 1 ? 'one creature' : `${PACK.retinue} creatures`} of the Gate behind them.`,
+      `A Gate's fight holds ${PACK.min}-${PACK.max} of the Gate’s own creatures, ${PACK_E} at E-Rank, besides the weak, in front and in the rear where its creatures stand in both. A Gatekeeper and a boss stand with ${PACK.retinue === 1 ? 'one creature' : `${PACK.retinue} creatures`} of the Gate behind them.`,
       `A melee hit, a physical action at ${REACH_TEXT.single} or ${REACH_TEXT.cleave}, reaches only the Front row while anyone stands in it. Magic, a volley, a spread, a burst, a wild swing, a strike at every foe and a throw reach either.`,
       `A melee hit struck from the rear lands at ${Math.round(REAR_MELEE * 100)}%.`,
       `Creatures stand by their role: ${Object.entries(ROLE_ROW).filter(([, r]) => r === 'front').map(([k]) => k).join(', ')} in front; ${Object.entries(ROLE_ROW).filter(([, r]) => r === 'rear').map(([k]) => k).join(', ')} in the rear. A boss stands in front.`,
@@ -601,7 +618,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
 /** Each topic's mark in the index. */
 const TOPIC_GLYPH: Record<string, string> = {
   'Levels, ranks and stats': 'up', 'Classes and skills': 'star', 'The map': 'grid', Blessings: 'crown', Fighting: 'crossed',
-  Gates: 'gates', 'Seals, Feats and special drops': 'lock', Par: 'timer', 'Front and rear': 'swap', Quests: 'quest', 'Association Quests': 'profile', 'Daily Quests': 'check',
+  Gates: 'gates', Hordes: 'roomHorde', 'Seals, Feats and special drops': 'lock', Par: 'timer', 'Front and rear': 'swap', Quests: 'quest', 'Association Quests': 'profile', 'Daily Quests': 'check',
   Ascension: 'cert', 'Health, mana and fatigue': 'heart', 'Engravings and the Codex': 'engrave', Tempering: 'hammer', 'The Daily Rift': 'rift', Shadows: 'shadows', 'Kin and role bonuses': 'roster',
   'Equipment and the Exchange': 'bag', 'The Forge': 'forge', 'Your data': 'cog',
 };

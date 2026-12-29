@@ -212,6 +212,8 @@ describe('condition drops', () => {
         const refs: Record<string, string> = {};
         // A foe's ref, from the chamber's order of foes.
         chamberOf(d, x).foes.forEach((id, j) => { refs[`e${x.n}-${j}`] = id; });
+        // The weak who fill a room leave nothing, whatever fells them.
+        for (const u of ch.roster) if (u.fodder) delete refs[u.uid];
         let round = 0;
         const last: Record<string, string | null> = {};
         const dropped = new Set(ch.log.filter((e) => e.t === 'drop').map((e) => (e as { v: string }).v));

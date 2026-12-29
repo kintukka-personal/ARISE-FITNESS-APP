@@ -62,7 +62,7 @@ import type { Unit } from '@/core/combat';
 import { Results } from './Results';
 
 /** The action a lesson points at. A break and a skill are both met with the first skill ready. */
-const POINT: Record<FightMoment, string> = { strike: 'Strike', guard: 'Guard', cover: 'Cover', break: 'Strike', skill: 'skill' };
+const POINT: Record<FightMoment, string> = { strike: 'Strike', guard: 'Guard', cover: 'Cover', break: 'Strike', skill: 'skill', horde: 'skill' };
 /** A hit worth meeting: this much of the health of whoever it lands on. */
 const HEAVY = 0.18;
 /** What this turn has to teach that the hunter has not been told, the plainest first. */
@@ -79,10 +79,13 @@ function lessonOf(t: Turn, units: UnitView[]): FightMoment | null {
     ['guard', t.threats.some((x) => x.at === t.uid && heavy(x))],
     ['break', units.some((u) => u.side === 'e' && u.hp > 0 && (u.intent?.pips ?? 0) > 0 && !u.intent?.broken)],
     ['cover', t.threats.some((x) => x.at !== t.uid && t.allies.includes(x.at ?? '') && heavy(x))],
+    ['horde', units.filter((u) => u.side === 'e' && u.fodder && u.hp > 0).length >= 4 && t.skills.some((k) => !k.cd && (WIDE as readonly string[]).includes(k.ability.profile))],
     ['skill', t.skills.some((k) => !k.cd)],
   ];
   return holds.find(([m, on]) => on && !heard.includes(`fight-${m}`))?.[0] ?? null;
 }
+/** The reaches that land on several. */
+const WIDE = ['cleave', 'volley', 'spread', 'burst', 'wild', 'all'] as const;
 const PACE = { 1: 560, 2: 260, skip: 0 } as const;
 type Pace = keyof typeof PACE;
 /** The pace kept in the settings, as the arena reads it; anything else is 1×. */
@@ -288,7 +291,7 @@ export function Arena() {
   }
 
   const clockNow = () => { const r = store.get().gates.raid; return r ? raid.clockOf(r) : null; };
-  /** The score inside: a Red Gate's own once it has turned, the raid's until then. */
+  /** The score inside: a Dungeon Break's own once it has begun, the raid's until then. */
   const moodNow = () => (clockNow()?.red ? 'redgate' : 'raid');
 
   /**
@@ -308,7 +311,7 @@ export function Arena() {
       // The creatures' share counts up under the window's lines, and the window shakes when it lands.
       const to = Math.round((raid.mightOf(d!, r) - 1) * 100);
       await sys({
-        ...system.notify(['[The Gate has turned red.]', system.red('The way out has been sealed.')], 'redgate'),
+        ...system.notify(['[A Dungeon Break has begun.]', system.red('The way out has been sealed.')], 'redgate'),
         body: () => <RedCount to={to} />,
       });
     } else if (!was.over) {
@@ -457,7 +460,7 @@ export function Arena() {
     const byAlly = (b?: (typeof beats)[number]) => { const e = b?.ev[0]; return !!e && e.t === 'hit' && e.a !== 'hero' && !e.a.startsWith('e'); };
     // A crowd acts as a crowd: however many foes stand there, their turns together take no longer than `FOE_SPAN` beats.
     const byFoe = (b?: (typeof beats)[number]) => { const e = b?.ev[0]; return !!e && b.kind === 'act' && 'a' in e && typeof e.a === 'string' && e.a.startsWith('e'); };
-    const crowd = Math.max(1, beats.filter(byFoe).length);
+    const crowd = Math.max(1, beats.filter(byFoe).length + beats.filter((b) => b.kind === 'volley').length);
     const foeShare = Math.min(1, FOE_SPAN / crowd);
     for (const [n, b] of beats.entries()) {
       const p = paceRef.current;
@@ -481,7 +484,7 @@ export function Arena() {
       else if (b.ev.some((e) => e.t === 'hit')) sfx.blow(b.ev.some((e) => e.t === 'hit' && e.crit), b.ev.some((e) => e.t === 'hit' && e.a.startsWith('e')));
       else if (b.ev.some((e) => e.t === 'miss')) sfx.whiff();
       else if (b.ev.some((e) => e.t === 'heal')) sfx.success();
-      await sleep(PACE[p] * (b.kind === 'round' ? 0.2 : byAlly(b) && byAlly(beats[n + 1]) ? 0.12 : Math.max(0.1, (byFoe(b) && byFoe(beats[n + 1]) ? foeShare : 1) - IMPACT)));
+      await sleep(PACE[p] * (b.kind === 'round' ? 0.2 : b.kind === 'volley' ? 1.1 - IMPACT : byAlly(b) && byAlly(beats[n + 1]) ? 0.12 : Math.max(0.1, (byFoe(b) && byFoe(beats[n + 1]) ? foeShare : 1) - IMPACT)));
     }
     setUnits(local.map(copyOf));
     return log.length;
@@ -491,7 +494,12 @@ export function Arena() {
   async function ask(t: Turn, local: UnitView[]): Promise<Order | null> {
     if (autoRef.current && !handRef.current) return null;
     const live = local.filter((u) => t.foes.includes(u.uid));
-    if (!aimRef.current || !t.foes.includes(aimRef.current)) setAim(live.reduce((a, b) => (b.hp < a.hp ? b : a), live[0])?.uid ?? null);
+    if (!aimRef.current || !t.foes.includes(aimRef.current)) {
+      // At the creature nearest to falling, and at a weak one only where nothing else stands.
+      const real = live.filter((u) => !u.fodder);
+      const from = real.length ? real : live;
+      setAim(from.reduce((a, b) => (b.hp < a.hp ? b : a), from[0])?.uid ?? null);
+    }
     // The ally to cover, unless one still standing was chosen: the one with the most coming at them.
     setWard((w) => {
       if (w && t.allies.includes(w)) return w;
@@ -550,7 +558,7 @@ export function Arena() {
     if (!r || !d) return;
     const { party, ch, node } = raid.resume(st, d, r);
     const c = chamberOf(d, node);
-    // A Red Gate keeps its own score, the boss's chamber too.
+    // A Dungeon Break keeps its own score, the boss's chamber too.
     if (raid.clockOf(r)?.red) music.set('redgate');
     else if (c.boss) music.set('boss');
     setRoom({ label: c.label, boss: c.boss, index: node.n });
@@ -560,7 +568,7 @@ export function Arena() {
     const local: UnitView[] = ch.roster.map((u) => ({ ...u, status: [...u.status], turns: { ...u.turns }, ...(u.side === 'p' ? { face: faceOf(st, party.find((x) => x.uid === u.uid)) } : {}) }));
     setUnits(local.map(copyOf));
     setRound(ch.log.reduce((n, e) => (e.t === 'round' ? n + 1 : n), 0));
-    setFeed([{ text: `[${c.label}] ${c.foes.length > 1 ? 'have' : 'has'} appeared.`, tone: 'room', k: ++seq.current }]);
+    setFeed([{ text: `[${c.label}] ${c.foes.length > 1 && !c.horde ? 'have' : 'has'} appeared.`, tone: 'room', k: ++seq.current }]);
     if (handRef.current) say([{ text: '▸ Auto is not available in this chamber.', tone: 'muted' }]);
     // Coming back mid-chamber: everything the saved orders already played is shown at once.
     let at = 0;
@@ -646,18 +654,18 @@ export function Arena() {
   // A Trial's name says what it is, so its card says only where in it the hunter stands.
   const kind = isTrial(d) ? '' : spire.isSpire(d) ? 'The Pale Spire' : `${d.rank}-Rank Gate`;
   const where = d.floor ? `Floor ${d.floor + here - 1} of ${d.floor + depth - 1}` : floors > 1 ? `Floor ${(stand?.floor ?? 0) + 1} of ${floors}` : rooms ? '' : `Step ${here} of ${depth}`;
-  // A Red Gate says so in place of what kind of Gate it is.
-  const kicker = [clock?.red ? '' : onMap && phase === 'map' ? kind : d.name, onMap && run && ascension.levelOf(run) ? `Ascension ${ascension.levelOf(run)}` : '', onMap ? where : ''].filter(Boolean);
+  // A Red Gate, or a Dungeon Break, says so in place of what kind of Gate it is.
+  const kicker = [clock?.red || run?.red ? '' : onMap && phase === 'map' ? kind : d.name, onMap && run && ascension.levelOf(run) ? `Ascension ${ascension.levelOf(run)}` : '', onMap && !run?.red ? where : ''].filter(Boolean);
   return (
-    <div class={`arena ${room?.boss && !onMap ? 'is-boss' : ''} ${clock?.red ? 'is-redgate' : ''}`} role="dialog" aria-label={`${d.name}${clock?.red ? ', a Red Gate' : ''}, in progress`}>
+    <div class={`arena ${room?.boss && !onMap ? 'is-boss' : ''} ${clock?.red ? 'is-redgate' : ''}`} role="dialog" aria-label={`${d.name}${clock?.red ? ', a Dungeon Break' : run?.red ? ', a Red Gate' : ''}, in progress`}>
       <header class={`arena__head ${onMap && phase === 'map' ? 'is-card' : ''}`}>
         <RankPlate rank={d.rank} size={30} />
-        <div><span class="label"><Facts items={[clock?.red ? <span class="arena__red">Red Gate</span> : null, ...kicker]} /></span><b>{head}</b></div>
+        <div><span class="label"><Facts items={[clock?.red ? <span class="arena__red">Dungeon Break</span> : run?.red ? <span class="arena__red">Red Gate</span> : null, ...kicker]} /></span><b>{head}</b></div>
         {phase !== 'decide' && <PaceMenu pace={pace} setPace={setPace} auto={auto} toggleAuto={toggleAuto} />}
       </header>
       {onMap && run && m ? (
         <div class="arena__map">
-          <Scene d={d} horizon={0.3} red={!!clock?.red} class="arena__place" />
+          <Scene d={d} horizon={0.3} red={!!clock?.red || !!run?.red} class="arena__place" />
           <RunHud s={s} d={d} tell={tell} />
           {phase === 'node' && panel
             ? <NodePanel key={panel.node.id} auto={auto} d={d} p={panel} onChoose={(i) => void choice(i)} onGo={() => void guarded(dispatch)} onWithdraw={() => end('withdrawn')} onRest={(pick) => void restNow(pick, true)} />
@@ -675,7 +683,7 @@ export function Arena() {
         </div>
       ) : (
         <Battlefield d={d} units={units} turn={phase === 'turn' ? turn : null} aim={aim} onAim={(u) => { if (!timing) setAim(u); }} ward={ward} onWard={setWard}
-          red={!!clock?.red} boss={!!room?.boss} sight={sight} tell={tell} round={round} stage={stage} timing={timing} lesson={lesson ? FIGHT_COACH[lesson] : null} ticker={feed[0]} onLog={() => openLog(logRef)}
+          red={!!clock?.red || !!run?.red} boss={!!room?.boss} sight={sight} tell={tell} round={round} stage={stage} timing={timing} lesson={lesson ? FIGHT_COACH[lesson] : null} ticker={feed[0]} onLog={() => openLog(logRef)}
           onFoe={(id) => { const g = dungeonById(d.id); if (g) openCreature(id, g); }}
           banner={won === null ? null : <div class={`bf__banner ${won ? 'is-won' : 'is-lost'}`} role="status"><b>{won ? (room?.boss ? 'Boss Defeated' : 'Cleared') : 'Defeated'}</b><small>Rounds: {round}</small></div>} />
       )}
@@ -757,7 +765,7 @@ function RunHud({ s, d, tell }: { s: ReturnType<typeof useSave>; d: NonNullable<
 }
 
 /**
- * A Red Gate's share, counted up under its window's lines: slowly to 100, then all at once to the rest,
+ * A Dungeon Break's share, counted up under its window's lines: slowly to 100, then all at once to the rest,
  * and the window shakes as it lands. A screen reader hears the share whole.
  */
 function RedCount({ to }: { to: number }) {
@@ -800,7 +808,7 @@ function RedCount({ to }: { to: number }) {
 /**
  * The Gate clock, a band over the plan, and only once the Gate stirs, as Darkest Dungeon's torch sits over
  * its corridor: the hunter never sees the budget or the moves spent (the owner's call). Stirring, the
- * creatures' share and a bar that fills toward red, with the Gate's mark at its end; turned, the Red Gate,
+ * creatures' share and a bar that fills toward red, with the Gate's mark at its end; past it, the Dungeon Break,
  * sealed.
  */
 function GateClock({ c, more }: { c: ClockState; more: number }) {
@@ -808,8 +816,8 @@ function GateClock({ c, more }: { c: ClockState; more: number }) {
   const done = c.red ? CLOCK.red : c.over;
   return (
     <div class={`gclock ${c.red ? 'is-red' : 'is-stir'}`} role="meter" aria-valuemin={0} aria-valuemax={CLOCK.red} aria-valuenow={done}
-      aria-label={c.red ? `Red Gate. Creatures not yet fought +${more}%. The way out is sealed.` : `Stirring. Creatures not yet fought +${more}%.`}>
-      <span class="label">{c.red ? 'Red Gate' : 'Stirring'}</span>
+      aria-label={c.red ? `Dungeon Break. Creatures not yet fought +${more}%. The way out is sealed.` : `Stirring. Creatures not yet fought +${more}%.`}>
+      <span class="label">{c.red ? 'Dungeon Break' : 'Stirring'}</span>
       <span class="gclock__bar">
         <i class="gclock__fill" style={`width:${(done / CLOCK.red) * 100}%`} />
         <span class="gclock__gate" aria-hidden="true"><Glyph name="roomEntrance" /></span>

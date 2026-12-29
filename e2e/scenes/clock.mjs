@@ -1,4 +1,4 @@
-/** The Gate clock run out: a Gate stirring past its budget, then turned red with its way out sealed. */
+/** The Gate clock run out: a Gate stirring past its budget, then a Dungeon Break with its way out sealed. */
 import { fixture } from '../lib.mjs';
 
 /** About how long it takes alone, in seconds: the runner starts the longest first. */
@@ -33,20 +33,20 @@ export async function run(ctx) {
   if (/\/|left/.test(await page.locator('.arena__map .gclock').innerText())) throw new Error('THE STIRRING CLOCK COUNTS MOVES');
   await page.locator('.arena__map > .gclock').screenshot({ path: `${ctx.out}/arena-clock.png` });
   await snap('arena-map-stirring');
-  // One move short of red, one more: the Gate turns red, and the way out seals. Its window counts and shakes.
+  // One move short of a Dungeon Break, one more: it begins, and the way out seals. Its window counts and shakes.
   await motion(true);
   await clockTo({ over: 19 });
   await page.locator('.dmap button.gnode--entrance').click(); await page.waitForSelector('.syswin__foot .btn', { timeout: 8000 });
   await page.waitForFunction(() => /\+[2-9]\d%/.test(document.querySelector('.redcount')?.textContent ?? ''), null, { timeout: 5000, polling: 'raf' });
-  if (!(await page.locator('.syswin', { hasText: 'The Gate has turned red.' }).count())) throw new Error('THE GATE TURNED RED AND SAID NOTHING');
+  if (!(await page.locator('.syswin', { hasText: 'A Dungeon Break has begun.' }).count())) throw new Error('THE DUNGEON BREAK SAID NOTHING');
   // Its share counts up, slowly and then all at once, and the window shakes as it lands.
   await snap('arena-red-counting', false, { now: true });
   await page.waitForSelector('.redcount.is-done', { timeout: 6000 });
-  if (!(await page.locator('.syswin.is-shake').count())) throw new Error('THE RED GATE\'S WINDOW DID NOT SHAKE');
+  if (!(await page.locator('.syswin.is-shake').count())) throw new Error('THE DUNGEON BREAK\'S WINDOW DID NOT SHAKE');
   await snap('arena-red-window'); await drain(); await motion(false); await settle();
-  if (!(await page.locator('.arena__head .arena__red', { hasText: 'Red Gate' }).count())) throw new Error('A RED GATE KEPT ITS NAME IN THE HEAD');
-  if (!(await page.locator('.arena.is-redgate .dmapwrap.is-red').count())) throw new Error('A RED GATE\'S PLAN IS NOT RED');
-  if (await page.locator('.mapdock .btn', { hasText: /^Withdraw$/ }).count()) throw new Error('A RED GATE OFFERED A WITHDRAWAL');
+  if (!(await page.locator('.arena__head .arena__red', { hasText: 'Dungeon Break' }).count())) throw new Error('A DUNGEON BREAK KEPT ITS NAME IN THE HEAD');
+  if (!(await page.locator('.arena.is-redgate .dmapwrap.is-red').count())) throw new Error('A DUNGEON BREAK\'S PLAN IS NOT RED');
+  if (await page.locator('.mapdock .btn', { hasText: /^Withdraw$/ }).count()) throw new Error('A DUNGEON BREAK OFFERED A WITHDRAWAL');
   if (!(await page.locator('.mapdock', { hasText: 'The way out is sealed' }).count())) throw new Error('A SEALED WAY OUT SAID NOTHING');
   await snap('arena-map-red');
 }

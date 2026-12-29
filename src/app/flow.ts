@@ -378,12 +378,12 @@ export async function rewardChain(xp: XpResult | null, then?: Route): Promise<Ro
  * Walk into a Gate: past the fatigue warning first, as the brief gives it, then the run begins and the
  * arena opens on it. False if the hunter turned back, or drank a potion instead.
  */
-/** Walk into a Gate from its brief, with the Seals taken there. */
+/** Walk into a Gate from its brief, with the Seals taken there, red if it was set so. */
 /** Fatigue past which a hunter is asked before they walk in: below it, the bar on every screen says enough. */
 const TIRED = 50;
 
 /** Into a Gate. A hunter who is tired, or whom the System reads as unlikely to clear it (`rate`, the odds on the screen they came from), is told so once first. */
-export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate = 1): Promise<boolean> {
+export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate = 1, red = false): Promise<boolean> {
   const s = store.get();
   const f = vitals.read(s).fatigue;
   const tired = f > TIRED && !isPractice(d);
@@ -411,7 +411,7 @@ export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate 
     if (!want) return false;
   }
   closeAllSheets();
-  store.update((x) => raid.begin(x, d, Date.now(), seals));
+  store.update((x) => raid.begin(x, d, Date.now(), seals, red));
   sfx.gate();
   buzz([26, 40, 20, 40, 90]);
   arena.set(d.id);

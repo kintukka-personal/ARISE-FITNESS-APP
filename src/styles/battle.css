@@ -210,3 +210,23 @@
 .act.is-met:not(.is-off) { box-shadow: inset 0 0 0 1.5px #7fb6ff, 0 0 18px rgba(127, 182, 255, 0.35); }
 .act.is-met .act__ko { background: #7fb6ff; color: #06122a; }
 .act.is-small .act__ko { top: -12px; font-size: 0.66rem; line-height: 16px; }
+
+/* A room with the weak in it (`data/horde.ts`): every line takes the height the field gives it (`linesOf`, ui/battle.tsx). */
+.bf__row.is-packed:nth-child(n) { flex-wrap: nowrap; gap: 0.6cqw; margin-bottom: 0; }
+.bf__row.is-packed .foe:nth-child(n) { width: min(calc(94cqw / var(--n)), calc(var(--fh) * 1.12)); }
+.bf__row.is-crowd { gap: 0; }
+.bf__row.is-crowd .foe:nth-child(n) { width: min(calc(96cqw / var(--n)), max(44px, calc(var(--fh) * 1.12))); }
+.bf__row.is-crowd .foe.is-leader:nth-child(n) { --fh2: calc(var(--fh) * 1.4); width: calc(var(--fh) * 1.4); z-index: 1; }
+.foe.is-leader .foe__body { width: calc(var(--fh) * 1.25); margin-top: calc(var(--fh) * -0.38); }
+.foe.is-fodder .foe__body { width: min(calc(var(--fh) * 0.96), 100%); }
+.foe.is-leader.is-fodder .foe__body { width: calc(var(--fh) * 1.25); }
+.foe.is-fodder .foe__bar { width: 74%; padding-top: 1px; }
+.foe.is-fodder .hpb { height: 5px; }
+.foe.is-fodder .foe__ground { bottom: 5px; }
+.foe.is-fodder .foe__body::before { opacity: 0.55; }
+.foe.is-fodder .foe__marks { position: absolute; z-index: 2; left: 0; right: 0; bottom: 8px; min-height: 0; margin: 0; pointer-events: none; }
+.foe.is-fodder .stp { width: 15px; height: 15px; }
+.foe.is-fodder .stp__turns { display: none; }
+.foe.is-fodder .foe__intent { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); max-width: none; margin-bottom: -4px; z-index: 5; }
+.foe.is-fodder.is-aimed { z-index: 4; }
+.foe.is-fodder .foe__hit::after { content: ''; position: absolute; inset: 0 -1px; }

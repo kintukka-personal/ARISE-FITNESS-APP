@@ -1139,6 +1139,9 @@ here is built yet; each part below is its own pull request, ending with `npm run
 
 ### The Gate clock and Red Gates
 
+*Its last stage has been called a Dungeon Break since hordes were built; a Red Gate is now one the hunter chooses ("Hordes
+and Red Gates").*
+
 Walking back through cleared rooms is free and instant (`raid.moveTo`), so once a room is cleared
 the plan is a menu. Every crawler the research studied makes moving cost something, and the one that
 didn't was judged to have no tension (docs/research/labyrinth-crawlers.md).
