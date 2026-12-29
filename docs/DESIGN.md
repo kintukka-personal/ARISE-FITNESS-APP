@@ -4233,3 +4233,8 @@ icon in the game.
 - **The icons.** 500 of them, listed in `docs/ICONS.md` with what each is drawn from. Goods are sculpted; moves, creatures
   and marks are open-licensed silhouettes lit as relief and painted by meaning; plain signs beside words are one drawn set.
   Before and after: [before](icons/before.webp), [after](icons/after.webp).
+
+- **Tunings moved:** 49 of 57 Gates, E -0.7%, D +4.4%, C -0.5%, B -1.0%, A -0.5%, S +1.1%, the largest Dominion of the
+  Hell Sovereign +13.9%. 46 of 56 Spire blocks: E -0.1%, D -2.2%, C -0.4%, B -1.2%, A -1.3%, S +3.7%. 17 of 20 Spire
+  floors, -3.0% to +3.9%. Ascension 1-8 3-5% harder, 9 and 10 1.5% easier. 8 of 10 Trials 2-5% easier. New: Red Gates
+  ×1.35 at B, ×1.32 at A, ×1.92 at S.
