@@ -12,11 +12,12 @@ import { ENGRAVE_RANK } from '@/data/engravings';
 import { TEMPER_RANK } from '@/data/temper';
 import { PAR_LEVEL } from '@/data/par';
 import { ASCENSION_FROM } from '@/data/ascension';
+import { RED_FROM } from '@/data/red';
 import { RANK_LADDER, rankOf } from './progression';
 import type { Rank, Save } from './types';
 
-export type OpenKey = 'daily' | 'forge' | 'exchange' | 'rift' | 'spire' | 'seals' | 'engraving' | 'temper' | 'par' | 'ascension';
-export const OPEN_KEYS: OpenKey[] = ['daily', 'forge', 'exchange', 'rift', 'spire', 'seals', 'par', 'engraving', 'temper', 'ascension'];
+export type OpenKey = 'daily' | 'forge' | 'exchange' | 'rift' | 'spire' | 'seals' | 'engraving' | 'temper' | 'par' | 'red' | 'ascension';
+export const OPEN_KEYS: OpenKey[] = ['daily', 'forge', 'exchange', 'rift', 'spire', 'seals', 'par', 'engraving', 'temper', 'red', 'ascension'];
 
 /** Gates cleared, the Practice Gate aside, before the Forge and the Exchange open. */
 export const SHOPS_OPEN = 1;
@@ -35,6 +36,7 @@ const RULE: Record<OpenKey, { at: string; open: (s: Save) => boolean }> = {
   par: { at: `Level ${PAR_LEVEL}`, open: (s) => s.hunter.level >= PAR_LEVEL || Object.keys(s.gates.par ?? {}).length > 0 },
   engraving: { at: `${ENGRAVE_RANK}-Rank`, open: (s) => holds(s, ENGRAVE_RANK) || (s.codex ?? []).length > 0 || s.items.some((it) => !!it.engr) },
   temper: { at: `${TEMPER_RANK}-Rank`, open: (s) => holds(s, TEMPER_RANK) || s.items.some((it) => !!it.temper) },
+  red: { at: `${RED_FROM}-Rank`, open: (s) => holds(s, RED_FROM) || (s.gates.red ?? []).length > 0 },
   ascension: { at: `${ASCENSION_FROM}-Rank`, open: (s) => holds(s, ASCENSION_FROM) },
 };
 

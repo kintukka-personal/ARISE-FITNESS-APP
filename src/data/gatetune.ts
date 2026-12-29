@@ -191,5 +191,11 @@ export const BLOCK_TUNE: Record<string, number> = {
 export const SPIRE_TUNE: number[] = [0.83, 1.04, 0.98, 1.03, 0.95, 1.05, 1.02, 0.96, 0.99, 0.97, 0.94, 0.99, 1.11, 1.08, 0.86, 0.96, 1.01, 1.09, 1.03, 1.06];
 // Ascension: how much stronger every foe is at each level from 1 up, so a hunter who keeps up clears its target, each above the last.
 export const ASCENSION_TUNE: number[] = [1.07, 1.09, 1.11, 1.13, 1.15, 1.17, 1.2, 1.22, 1.3, 1.32];
+// Red Gates: how much stronger every foe is, by grade, so a hunter who keeps up clears them at `RED_AIM` (scripts/calibrate.ts).
+export const RED_TUNE: Record<string, number> = {
+  'B': 1.4,
+  'A': 1.4,
+  'S': 1.4,
+};
 // The Trial at each level from 0 up: tuned so a hunter who keeps up wins it about half the time.
 export const TRIAL_TUNE: number[] = [1.38, 1.18, 1.04, 0.93, 0.86, 0.66, 0.6, 0.55, 0.52, 0.47];

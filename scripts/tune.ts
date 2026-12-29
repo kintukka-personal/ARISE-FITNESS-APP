@@ -13,6 +13,8 @@ export type Tune = {
   BLOCK_TUNE: Record<string, number>;
   SPIRE_TUNE: number[];
   ASCENSION_TUNE: number[];
+  /** Red Gates, by grade. A file from before them has none. */
+  RED_TUNE?: Record<string, number>;
   TRIAL_TUNE: number[];
   /** What `core/weigh.ts` measures days and parties against. Measured, not tuned, so the report leaves them out. */
   GATE_USUAL: Record<string, number>;
@@ -87,6 +89,7 @@ export function describeTune(a: Tune, b: Tune, from: string, to: string): string
     ...table('Pale Spire blocks, by the Gate whose shape they take', 'BLOCK_TUNE', keyed(a.BLOCK_TUNE, b.BLOCK_TUNE), true),
     ...table('Pale Spire floors', 'SPIRE_TUNE', listed(a.SPIRE_TUNE, b.SPIRE_TUNE, (i) => `Floors ${i * BLOCK + 1}-${(i + 1) * BLOCK}`), false),
     ...table('Ascension', 'ASCENSION_TUNE', listed(a.ASCENSION_TUNE, b.ASCENSION_TUNE, (i) => `Level ${i + 1}`), false),
+    ...table('Red Gates', 'RED_TUNE', [...new Set([...Object.keys(a.RED_TUNE ?? {}), ...Object.keys(b.RED_TUNE ?? {})])].map((g) => ({ label: `${g}-Rank`, before: a.RED_TUNE?.[g], after: b.RED_TUNE?.[g] })), false),
     ...table('Trials', 'TRIAL_TUNE', listed(a.TRIAL_TUNE, b.TRIAL_TUNE, (i) => `Ascension ${i}`), false),
   ].join('\n');
 }

@@ -19,7 +19,7 @@ import { project } from '@/core/raid';
 import { blockFrom, blockOf, builtFor, seasonOf, spireBlock } from '@/core/spire';
 import { dayKey } from '@/core/util';
 import { measureGrade, strengthOf } from '@/core/weigh';
-import { ASCENSION_TUNE, BLOCK_TUNE, GATE_TUNE, GATE_USUAL, GRADE_USUAL, SPIRE_TUNE, TRIAL_TUNE } from '@/data/gatetune';
+import { ASCENSION_TUNE, BLOCK_TUNE, GATE_TUNE, GATE_USUAL, GRADE_USUAL, RED_TUNE, SPIRE_TUNE, TRIAL_TUNE } from '@/data/gatetune';
 import { trialDungeon } from '@/core/trial';
 import { setAllBySystem } from '@/core/marks';
 import { ASSOC } from '@/data/association';
@@ -221,6 +221,8 @@ writeFileSync(TUNE_FILE,
   + `export const SPIRE_TUNE: number[] = [${SPIRE_TUNE.join(', ')}];\n`
   + `// Ascension: how much stronger every foe is at each level from 1 up, so a hunter who keeps up clears its target, each above the last.\n`
   + `export const ASCENSION_TUNE: number[] = [${ASCENSION_TUNE.join(', ')}];\n`
+  + `// Red Gates: how much stronger every foe is, by grade, so a hunter who keeps up clears them at \`RED_AIM\` (scripts/calibrate.ts).\n`
+  + `export const RED_TUNE: Record<string, number> = {\n${rows(RED_TUNE)}\n};\n`
   + `// The Trial at each level from 0 up: tuned so a hunter who keeps up wins it about half the time.\n`
   + `export const TRIAL_TUNE: number[] = [${TRIAL_TUNE.join(', ')}];\n`);
 

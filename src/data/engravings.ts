@@ -9,6 +9,7 @@
  * weapons, those that leave hide cut armour, and those that leave a core cut jewellery.
  */
 import type { Rank } from '@/core/types';
+import { FODDER } from './horde';
 
 export type EngraveGroup = 'weapon' | 'armour' | 'jewellery';
 
@@ -74,7 +75,7 @@ export const ENGRAVINGS: Engraving[] = [
   // Jewellery, from the families that leave a core.
   { id: 'demon', family: 'Demon', group: 'jewellery', name: 'Hellbrand', text: 'A foe you set Burning is also Cursed for as long.' },
   { id: 'elemental', family: 'Elemental', group: 'jewellery', name: 'Overcharge', text: `Critical hits inflict Chilled for ${turns(ENGRAVE.overcharge)}.` },
-  { id: 'slime', family: 'Slime', group: 'jewellery', name: 'Engulf', text: `Defeating a foe restores ${pct(ENGRAVE.engulf)}% of each Shadow’s maximum HP.` },
+  { id: 'slime', family: 'Slime', group: 'jewellery', name: 'Engulf', text: `Defeating a foe restores ${pct(ENGRAVE.engulf)}% of each Shadow’s maximum HP, or ${Math.round(ENGRAVE.engulf * FODDER.mend * 1000) / 10}% if it is fodder.` },
   { id: 'construct', family: 'Construct', group: 'jewellery', name: 'Bulwark Core', hands: true, text: 'Guard also guards each of your Shadows until its next turn.' },
   { id: 'aberration', family: 'Aberration', group: 'jewellery', name: 'Unseen', text: `You start each fight Veiled for ${turns(ENGRAVE.unseen)}.` },
   { id: 'plant', family: 'Plant', group: 'jewellery', name: 'Overgrowth', text: `At the end of each round, each Shadow restores ${pct(ENGRAVE.overgrowth)}% of its maximum HP.` },
