@@ -212,6 +212,7 @@ describe('condition drops', () => {
         const refs: Record<string, string> = {};
         // A foe's ref, from the chamber's order of foes.
         chamberOf(d, x).foes.forEach((id, j) => { refs[`e${x.n}-${j}`] = id; });
+        const weak = new Set(ch.roster.filter((u) => u.fodder).map((u) => u.uid));
         let round = 0;
         const last: Record<string, string | null> = {};
         const dropped = new Set(ch.log.filter((e) => e.t === 'drop').map((e) => (e as { v: string }).v));
@@ -220,6 +221,8 @@ describe('condition drops', () => {
           if (e.t === 'hit') last[e.v] = e.a;
           if (e.t === 'tick') last[e.v] = null;
           if (e.t !== 'down' || !refs[e.v]) continue;
+          // Fodder leaves nothing, however it falls.
+          if (weak.has(e.v)) { expect(dropped.has(e.v), `${d.id} ${refs[e.v]} fodder`).toBe(false); continue; }
           const want = FAMILY_CONDITION[enemyById(refs[e.v])!.family];
           const by = last[e.v] ? tags[last[e.v]!] : null;
           const expected = want === 'quick' ? round <= CONDITION.quick.rounds! : want === 'own' ? by === 'hero' : want === 'shadow' ? by === 'shadow' : null;

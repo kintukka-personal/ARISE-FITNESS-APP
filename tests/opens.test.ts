@@ -48,7 +48,7 @@ describe('what opens, and when', () => {
   it('says what opens each, from the rule itself', () => {
     expect(OPEN_KEYS.map(opensAt)).toEqual([
       'Practice Gate cleared', '1 Gate cleared', '1 Gate cleared', `${RIFT_OPENS} Gates cleared`, `Level ${SPIRE_LEVEL}`,
-      `Level ${SEALS_LEVEL}`, `Level ${PAR_LEVEL}`, 'C-Rank', 'B-Rank', 'S-Rank',
+      `Level ${SEALS_LEVEL}`, `Level ${PAR_LEVEL}`, 'C-Rank', 'B-Rank', 'B-Rank', 'S-Rank',
     ]);
   });
 

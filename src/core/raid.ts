@@ -1486,10 +1486,10 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   const firstShadow = shadows.firstToCome(s);
   const fights = steps.filter((x) => x.kind === 'fight').length;
   const elites = steps.filter((x) => x.kind === 'elite').length;
-  // The contracts count what the run did, and their experience lands with the gate's.
+  // The contracts count what the run did, and their experience lands with the gate's. Fodder counts toward none of them.
   const deal = practice ? contracts.nothing() : contracts.count(s, {
-    rank: d.rank, cleared: outcome === 'cleared', fatigue: run.fatigue ?? 0, felled: [...run.felled, ...(run.fodder ?? [])],
-    shadowKills: run.squad.reduce((n, id) => n + (run.kills[id]?.kills ?? 0) + (run.kills[id]?.fodder ?? 0), 0),
+    rank: d.rank, cleared: outcome === 'cleared', fatigue: run.fatigue ?? 0, felled: run.felled,
+    shadowKills: run.squad.reduce((n, id) => n + (run.kills[id]?.kills ?? 0), 0),
     elites: elites - (run.lost && steps[steps.length - 1]?.kind === 'elite' ? 1 : 0),
     offroad: (run.path ?? []).some((id, i) => (m.tower ? id !== road[i] : !road.includes(id))),
   }, dayKey(now));
@@ -1594,6 +1594,7 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
       if (outcome === 'cleared') s.gates.together[a.id] = (s.gates.together[a.id] ?? 0) + 1;
     }
     hunters.log(s, allies.map((a) => a.id), run.kills, run.day, outcome);
+    // The hunter's own record counts every creature defeated, fodder too.
     for (const id of [...run.felled, ...(run.fodder ?? [])]) {
       const fam = enemyById(id)?.family;
       if (fam) s.stats.killsByFamily[fam] = (s.stats.killsByFamily[fam] ?? 0) + 1;
