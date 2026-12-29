@@ -22,7 +22,7 @@ import * as system from '@/ui/system';
 import { skillLine } from './Skills';
 import { SysAlert, SysFrame } from '@/ui/frame';
 import { Art } from '@/ui/art';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Icon, Sign } from '@/ui/icons';
 import { moveGlyph } from '@/ui/moves';
 import { FamilyGlyph, Insignia, ShadowEmblem } from '@/ui/emblems';
 import { Portrait } from '@/ui/portraits';
@@ -52,12 +52,12 @@ export function Shadows() {
   return (
     <div class="stack shadowhome">
       {news.length > 0 && (
-        <p class="shadownews" role="status"><Icon name="shadows" /><span>{joined ? <><b>{joined}</b> has joined your army.</> : `${news.length} Shadows have joined your army.`}</span></p>
+        <p class="shadownews" role="status"><Sign name="shadows" /><span>{joined ? <><b>{joined}</b> has joined your army.</> : `${news.length} Shadows have joined your army.`}</span></p>
       )}
       <ArmyStage news={news} />
       <OrdersBand />
-      <button type="button" class="linerow is-shadow" data-hub="shadowgear" onClick={() => { sfx.tap(); openSheet({ title: 'Shadows: Equipment', system: { icon: <Icon name="Weapon" />, kind: 'shadow' }, render: () => <ShadowArmoury /> }); }}>
-        <Icon name="Weapon" />
+      <button type="button" class="linerow is-shadow" data-hub="shadowgear" onClick={() => { sfx.tap(); openSheet({ title: 'Shadows: Equipment', system: { icon: <Sign name="Weapon" />, kind: 'shadow' }, render: () => <ShadowArmoury /> }); }}>
+        <Sign name="Weapon" />
         <span class="linerow__text"><b>Shadow Equipment</b><small>{pieces ? `Held: ${pieces}` : 'None held'}</small></span>
         <Glyph name="chevron" class="linerow__go" />
       </button>
@@ -197,7 +197,7 @@ function OrdersBand() {
       <div class="ordersband__set" role="radiogroup" aria-label="Standing orders">
         {TACTICS.map((x) => (
           <button key={x.key} type="button" role="radio" aria-checked={x.key === t} class={`ordersband__one ${x.key === t ? 'is-on' : ''}`} onClick={() => set(x.key)}>
-            <Icon name={TACTIC_GLYPH[x.key]} />
+            <Sign name={TACTIC_GLYPH[x.key]} />
             <small>{x.name}</small>
           </button>
         ))}
@@ -239,7 +239,7 @@ function sortArmy(s: Save, by: Sort): Shadow[] {
 
 /** ARMY: the squad that walks into the next Gate, and every Shadow bound, a row each, made into the squad from here. */
 export function openArmy(news: string[] = []) {
-  openSheet({ title: 'Army', system: { icon: <Icon name="shadows" />, kind: 'shadow' }, render: () => <ArmySheet news={news} /> });
+  openSheet({ title: 'Army', system: { icon: <Sign name="shadows" />, kind: 'shadow' }, render: () => <ArmySheet news={news} /> });
 }
 
 function ArmySheet({ news }: { news: string[] }) {
@@ -442,7 +442,7 @@ export const EssenceMark = ({ size = 14 }: { size?: number }) => <Art sheet="goo
 // ------------------------------------------------------------------ orders
 
 /** Each standing order's mark: an eye for their own judgement, a skull for the kill, the hunter, and the bolt of what spreads. */
-const TACTIC_GLYPH: Record<Tactic, string> = { default: 'eye', finish: 'skull', protect: 'cover', spread: 'bolt' };
+const TACTIC_GLYPH: Record<Tactic, string> = { default: 'eye', finish: 'skull', protect: 'shield', spread: 'bolt' };
 const tacticName = (t: Tactic | undefined) => TACTICS.find((x) => x.key === t)?.name ?? TACTICS[0].name;
 
 // ------------------------------------------------------------------ the card

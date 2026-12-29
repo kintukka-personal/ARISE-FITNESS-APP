@@ -44,7 +44,7 @@ import { useSave } from '@/store';
 import { Btn, RankPlate, Section } from '@/ui/components';
 import { useDrag } from '@/ui/drag';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Sign } from '@/ui/icons';
 import { InfoTag } from '@/ui/infotag';
 import { Keyed } from '@/ui/keyed';
 import { familyTip, KIN_TIER, KinHex, ROLE_TIER, roleTip, Steps } from '@/ui/kin';
@@ -129,7 +129,7 @@ export function PartyRow({ d, level, taken }: { d: Dungeon; level: number; taken
 export function openParty(d: Dungeon, level: number, taken: SealId[]) {
   openSheet({
     title: isTrial(d) ? 'Entering' : 'Party',
-    system: { icon: <Icon name="roster" />, kind: isTrial(d) ? 'gold' : 'gates' },
+    system: { icon: <Sign name="roster" />, kind: isTrial(d) ? 'gold' : 'gates' },
     render: () => <PartyWindow d={d} level={level} taken={taken} />,
   });
 }

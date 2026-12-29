@@ -24,7 +24,7 @@ import { Btn, Facts, GearArt } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
 import { MatList, bundleText } from '@/ui/forge';
 import { GearPic } from '@/ui/gearpic';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Icon, Sign } from '@/ui/icons';
 import { Reach } from '@/ui/keyed';
 import { openSheet, sys, toast } from '@/ui/overlays';
 import { powerGap, powerText } from '@/ui/power';
@@ -76,7 +76,7 @@ function Bag({ initial }: { initial: BagView }) {
       <div class="bagtabs" role="tablist" aria-label="Item Bag">
         {tabs.map((t) => (
           <button type="button" key={t.key} role="tab" aria-selected={view === t.key} class={`bagtab ${view === t.key ? 'is-on' : ''}`} onClick={() => { sfx.tap(); setView(t.key); }}>
-            <Icon name={t.glyph} />
+            <Sign name={t.glyph} />
             <b>{t.name}</b>
             <small class="num">{t.n}</small>
             {t.dot && <i class="bagtab__dot" aria-label="Better than worn" />}

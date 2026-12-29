@@ -27,7 +27,7 @@ import { TRICKS, tricksOf, type TrickId } from '@/data/tricks';
 import { useSave } from '@/store';
 import { Section } from '@/ui/components';
 import { HabitMark } from '@/ui/effects';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Icon, Sign } from '@/ui/icons';
 import { InfoTag } from '@/ui/infotag';
 import { openSheet } from '@/ui/overlays';
 import { Portrait, Unknown } from '@/ui/portraits';
@@ -129,7 +129,7 @@ function enemyPower(foes: Foe[]): number | null {
 export function openEnemies(d: Dungeon, level: number, taken: SealId[], weight: raid.Weight) {
   openSheet({
     title: isTrial(d) ? 'The Chosen' : 'Enemies',
-    system: { icon: <Icon name="roomBoss" />, kind: isTrial(d) ? 'gold' : 'gates' },
+    system: { icon: <Sign name="roomBoss" />, kind: isTrial(d) ? 'gold' : 'gates' },
     render: () => <EnemiesWindow d={d} level={level} taken={taken} weight={weight} />,
   });
 }

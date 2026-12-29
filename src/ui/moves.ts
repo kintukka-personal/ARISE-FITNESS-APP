@@ -3,8 +3,7 @@
  * same word always the same picture (every Bite a set of fangs), and failing a word, off how it reaches and what it is.
  */
 import type { Ability } from '@/core/types';
-import { painted } from './art';
-import { SKILL_GLYPH } from './icons';
+import { glyphPath, SKILL_GLYPH } from './icons';
 
 /** Read in order: the first that is in the move's name gives its picture. */
 const WORDS: [RegExp, string][] = [
@@ -53,7 +52,7 @@ const WORDS: [RegExp, string][] = [
 const REACH: Record<string, string> = { cleave: 'sunder', volley: 'scatter', wild: 'cuts', burst: 'burst', all: 'burst', spread: 'scatter', support: 'pv-rallying-wall', taunt: 'challenge' };
 
 /** A hunter's passive, by its name. */
-export const passiveGlyph = (name: string) => { const g = `pv-${name.toLowerCase().replace(/[^a-z]+/g, '-')}`; return painted(g, 'gifts') ? g : 'star'; };
+export const passiveGlyph = (name: string) => { const g = `pv-${name.toLowerCase().replace(/[^a-z]+/g, '-')}`; return glyphPath(g) ? g : 'star'; };
 
 export function moveGlyph(name: string, a?: Pick<Ability, 'type' | 'profile'>): string {
   return SKILL_GLYPH[name] ?? WORDS.find(([r]) => r.test(name))?.[1] ?? (a?.type === 'magic' ? 'foeMagic' : REACH[a?.profile ?? ''] ?? 'foeBlade');

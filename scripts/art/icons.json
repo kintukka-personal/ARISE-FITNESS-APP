@@ -1,5 +1,5 @@
 {
- "note": "Every icon ARISE draws. A source is game:<name> (game-icons.net, CC BY 3.0) or ui:<name> (Phosphor, MIT); icon-src.json holds the shapes. `python3 scripts/art/icons.py` bakes the lit art and writes src/ui/glyphdata.ts.",
+ "note": "Every icon ARISE draws. A source is game:<name> (game-icons.net, CC BY 3.0) or ui:<name> (Phosphor, MIT); icon-src.json holds the shapes. `python3 scripts/art/icons.py` bakes the lit art and writes src/ui/glyphdata.ts. `signs` are labels (a trait, a family, a status, a passive): flat, never painted.",
  "ui": {
   "profile": "ui:user-fill",
   "lock": "ui:lock-fill",
@@ -34,6 +34,84 @@
   "eye": "ui:eye-fill",
   "potion": "ui:flask-fill",
   "skull": "ui:skull-fill"
+ },
+ "signs": {
+  "hb-shield": "game:guarded-tower",
+  "hb-rally": "game:hunting-horn",
+  "hb-channel": "game:magic-swirl",
+  "hb-enrage": "game:enrage",
+  "hb-mark": "game:death-zone",
+  "hb-pickoff": "game:broken-heart",
+  "hb-aloft": "game:feathered-wing",
+  "hb-virulent": "game:gooey-molecule",
+  "hb-undying": "game:ankh",
+  "hb-frenzy": "game:fangs",
+  "hb-bloodlust": "game:bloody-sword",
+  "hb-regrowth": "game:oak-leaf",
+  "hb-hardened": "game:stone-block",
+  "hb-backlash": "game:spiked-shell",
+  "hb-secondwind": "game:glass-heart",
+  "hb-windup": "game:charged-arrow",
+  "st-Bleeding": "game:droplets",
+  "st-Poisoned": "game:poison-bottle",
+  "st-Burning": "game:small-fire",
+  "st-Staggered": "game:cracked-shield",
+  "st-Cursed": "game:cursed-star",
+  "st-Marked": "game:crosshair",
+  "st-Rooted": "game:tree-roots",
+  "st-Corroded": "game:acid",
+  "st-Stunned": "game:knocked-out-stars",
+  "st-Weakened": "game:shattered-sword",
+  "st-Chilled": "game:snowflake-1",
+  "st-Rallied": "game:hunting-horn",
+  "st-Veiled": "game:domino-mask",
+  "st-Guarded": "game:shield",
+  "st-Emboldened": "game:muscle-up",
+  "st-Enraged": "game:angry-eyes",
+  "st-Broken": "game:broken-shield",
+  "st-Shielded": "game:guarded-tower",
+  "st-Covered": "game:surrounded-shield",
+  "fam-Undead": "game:death-skull",
+  "fam-Beast": "game:paw",
+  "fam-Goblinoid": "game:goblin-head",
+  "fam-Orc": "game:orc-head",
+  "fam-Plant": "game:evil-tree",
+  "fam-Insectoid": "game:scarab-beetle",
+  "fam-Slime": "game:slime",
+  "fam-Construct": "game:golem-head",
+  "fam-Humanoid": "game:cowled",
+  "fam-Aquatic": "game:fish-monster",
+  "fam-Elemental": "game:fluffy-flame",
+  "fam-Giantkin": "game:ogre",
+  "fam-Demon": "game:devil-mask",
+  "fam-Dragonkin": "game:dragon-head",
+  "fam-Chimera": "game:griffin-symbol",
+  "fam-Aberration": "game:fangs-circle",
+  "pv-blood-up": "game:heart-drop",
+  "pv-scarred-hide": "game:scar-wound",
+  "pv-immovable-guard": "game:stone-wall",
+  "pv-rampage": "game:bull-horns",
+  "pv-undying-rage": "game:burning-skull",
+  "pv-deep-reserves": "game:health-increase",
+  "pv-spiked-guard": "game:spiked-shield",
+  "pv-stone-footing": "game:foot-trip",
+  "pv-last-word": "game:oppression",
+  "pv-unbroken": "game:armor-upgrade",
+  "pv-light-step": "game:feather",
+  "pv-ambush": "game:hidden",
+  "pv-hunter-s-read": "game:spy",
+  "pv-bladework": "game:sword-spin",
+  "pv-warded-mind": "game:psychic-waves",
+  "pv-lingering-curse": "game:cursed-star",
+  "pv-field-command": "game:hand-of-god",
+  "pv-unravel": "game:ragged-wound",
+  "pv-soul-anchor": "game:anchor",
+  "pv-killer-instinct": "game:wolf-head",
+  "pv-patient-eye": "game:hourglass",
+  "pv-true-sight": "game:third-eye",
+  "pv-deadeye": "game:headshot",
+  "pv-lethal-precision": "game:crosshair",
+  "pv-foresight": "game:crystal-ball"
  },
  "marks": {
   "gates": ["game:magic-portal", "orange"],
@@ -156,57 +234,6 @@
   "core": ["game:gems", "ice"],
   "trophy": ["game:trophy-cup", "gold"],
   "ember": ["game:small-fire", "fire"],
-  "hb-shield": ["game:guarded-tower", "rose"],
-  "hb-rally": ["game:hunting-horn", "rose"],
-  "hb-channel": ["game:magic-swirl", "rose"],
-  "hb-enrage": ["game:enrage", "rose"],
-  "hb-mark": ["game:death-zone", "rose"],
-  "hb-pickoff": ["game:broken-heart", "rose"],
-  "hb-aloft": ["game:feathered-wing", "rose"],
-  "hb-virulent": ["game:gooey-molecule", "rose"],
-  "hb-undying": ["game:ankh", "rose"],
-  "hb-frenzy": ["game:fangs", "rose"],
-  "hb-bloodlust": ["game:bloody-sword", "rose"],
-  "hb-regrowth": ["game:oak-leaf", "rose"],
-  "hb-hardened": ["game:stone-block", "rose"],
-  "hb-backlash": ["game:spiked-shell", "rose"],
-  "hb-secondwind": ["game:glass-heart", "rose"],
-  "hb-windup": ["game:charged-arrow", "rose"],
-  "st-Bleeding": ["game:droplets", "blood"],
-  "st-Poisoned": ["game:poison-bottle", "venom"],
-  "st-Burning": ["game:small-fire", "fire"],
-  "st-Staggered": ["game:cracked-shield", "gold"],
-  "st-Cursed": ["game:cursed-star", "violet"],
-  "st-Marked": ["game:crosshair", "blood"],
-  "st-Rooted": ["game:tree-roots", "leather"],
-  "st-Corroded": ["game:acid", "venom"],
-  "st-Stunned": ["game:knocked-out-stars", "gold"],
-  "st-Weakened": ["game:shattered-sword", "leather"],
-  "st-Chilled": ["game:snowflake-1", "ice"],
-  "st-Rallied": ["game:hunting-horn", "gold"],
-  "st-Veiled": ["game:domino-mask", "violet"],
-  "st-Guarded": ["game:shield", "cyan"],
-  "st-Emboldened": ["game:muscle-up", "gold"],
-  "st-Enraged": ["game:angry-eyes", "blood"],
-  "st-Broken": ["game:broken-shield", "steel"],
-  "st-Shielded": ["game:guarded-tower", "steel"],
-  "st-Covered": ["game:surrounded-shield", "cyan"],
-  "fam-Undead": ["game:death-skull", "bone"],
-  "fam-Beast": ["game:paw", "leather"],
-  "fam-Goblinoid": ["game:goblin-head", "venom"],
-  "fam-Orc": ["game:orc-head", "blood"],
-  "fam-Plant": ["game:evil-tree", "venom"],
-  "fam-Insectoid": ["game:scarab-beetle", "gold"],
-  "fam-Slime": ["game:slime", "venom"],
-  "fam-Construct": ["game:golem-head", "steel"],
-  "fam-Humanoid": ["game:cowled", "steel"],
-  "fam-Aquatic": ["game:fish-monster", "ice"],
-  "fam-Elemental": ["game:fluffy-flame", "ice"],
-  "fam-Giantkin": ["game:ogre", "leather"],
-  "fam-Demon": ["game:devil-mask", "blood"],
-  "fam-Dragonkin": ["game:dragon-head", "fire"],
-  "fam-Chimera": ["game:griffin-symbol", "gold"],
-  "fam-Aberration": ["game:fangs-circle", "violet"],
   "unknown": ["game:uncertainty", "steel"]
  },
  "goods": {
@@ -429,99 +456,25 @@
   "ryn-beard": "<path fill-rule=\"evenodd\" d=\"M33.5 47C36 51 40 53.5 44 52.5L50 51L56 52.5C60 53.5 64 51 66.5 47L66 57C64 68 56 76 50 76C44 76 36 68 34 57ZM43 58C47 56.5 53 56.5 57 58L55 60.5C52 59.5 48 59.5 45 60.5Z\" transform=\"scale(.24)\"/>"
  },
  "built": {
-  "rank-E": [
-   ["shape:plate", "plate", 0.76],
-   ["shape:frameE", "steel"],
-   ["shape:runeE", "steel"]
-  ],
-  "rank-D": [
-   ["shape:plate", "plate", 0.76],
-   ["shape:frameD", "cyan"],
-   ["shape:runeD", "cyan"]
-  ],
-  "rank-C": [
-   ["shape:plate", "plate", 0.76],
-   ["shape:frameC", "venom"],
-   ["shape:runeC", "venom"]
-  ],
-  "rank-B": [
-   ["shape:plate", "plate", 0.76],
-   ["shape:frameB", "violet"],
-   ["shape:runeB", "violet"]
-  ],
-  "rank-A": [
-   ["shape:plate", "plate", 0.76],
-   ["shape:frameA", "gold"],
-   ["shape:runeA", "gold"]
-  ],
-  "rank-S": [
-   ["shape:plate", "plate", 0.76],
-   ["shape:frameS", "blood"],
-   ["shape:runeS", "blood"]
-  ],
-  "rank-N": [
-   ["shape:plate", "plate", 0.76],
-   ["shape:frameN", "white"],
-   ["shape:runeN", "white"]
-  ],
-  "seal-swollen": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["game:hearts", "waxmark", 0.44]
-  ],
-  "seal-lightless": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["game:campfire", "waxmark", 0.44]
-  ],
-  "seal-shorthanded": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["game:three-friends", "waxmark", 0.44]
-  ],
-  "seal-wardens": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["game:heavy-helm", "waxmark", 0.44]
-  ],
-  "seal-dry": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["game:round-bottom-flask", "waxmark", 0.44]
-  ],
-  "seal-alone": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["game:daemon-skull", "waxmark", 0.44]
-  ],
-  "seal-heavier": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["game:queen-crown", "waxmark", 0.44]
-  ],
-  "seal-any": [
-   ["shape:wax", "wax"],
-   ["shape:waxring", "wax"],
-   ["shape:key", "waxmark", 0.44]
-  ],
-  "medal-bronze": [
-   ["shape:coin", "bronze"],
-   ["shape:coinring", "bronze"],
-   ["game:stopwatch", "bronze", 0.46]
-  ],
-  "medal-silver": [
-   ["shape:coin", "steel"],
-   ["shape:coinring", "steel"],
-   ["game:stopwatch", "steel", 0.46]
-  ],
-  "medal-gold": [
-   ["shape:coin", "gold"],
-   ["shape:coinring", "gold"],
-   ["game:stopwatch", "gold", 0.46]
-  ],
-  "feat": [
-   ["shape:star", "gold"]
-  ]
+  "rank-E": [["shape:plate", "plate", 0.76], ["shape:frameE", "steel"], ["shape:runeE", "steel"]],
+  "rank-D": [["shape:plate", "plate", 0.76], ["shape:frameD", "cyan"], ["shape:runeD", "cyan"]],
+  "rank-C": [["shape:plate", "plate", 0.76], ["shape:frameC", "venom"], ["shape:runeC", "venom"]],
+  "rank-B": [["shape:plate", "plate", 0.76], ["shape:frameB", "violet"], ["shape:runeB", "violet"]],
+  "rank-A": [["shape:plate", "plate", 0.76], ["shape:frameA", "gold"], ["shape:runeA", "gold"]],
+  "rank-S": [["shape:plate", "plate", 0.76], ["shape:frameS", "blood"], ["shape:runeS", "blood"]],
+  "rank-N": [["shape:plate", "plate", 0.76], ["shape:frameN", "white"], ["shape:runeN", "white"]],
+  "seal-swollen": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["game:hearts", "waxmark", 0.44]],
+  "seal-lightless": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["game:campfire", "waxmark", 0.44]],
+  "seal-shorthanded": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["game:three-friends", "waxmark", 0.44]],
+  "seal-wardens": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["game:heavy-helm", "waxmark", 0.44]],
+  "seal-dry": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["game:round-bottom-flask", "waxmark", 0.44]],
+  "seal-alone": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["game:daemon-skull", "waxmark", 0.44]],
+  "seal-heavier": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["game:queen-crown", "waxmark", 0.44]],
+  "seal-any": [["shape:wax", "wax"], ["shape:waxring", "wax"], ["shape:key", "waxmark", 0.44]],
+  "medal-bronze": [["shape:coin", "bronze"], ["shape:coinring", "bronze"], ["game:stopwatch", "bronze", 0.46]],
+  "medal-silver": [["shape:coin", "steel"], ["shape:coinring", "steel"], ["game:stopwatch", "steel", 0.46]],
+  "medal-gold": [["shape:coin", "gold"], ["shape:coinring", "gold"], ["game:stopwatch", "gold", 0.46]],
+  "feat": [["shape:star", "gold"]]
  },
  "veiled": {
   "unknown": ["game:cowled", "cyan"],
@@ -529,46 +482,15 @@
   "unknown-boss": ["game:daemon-skull", "blood"]
  },
  "bust": {
-  "ryn": [
-   ["shape:ryn-coat", "ally"],
-   ["shape:ryn-collar", "you"],
-   ["shape:ryn-face", "bone"],
-   ["shape:ryn-hair", "steel"],
-   ["shape:ryn-beard", "steel"]
-  ]
+  "ryn": [["shape:ryn-coat", "ally"], ["shape:ryn-collar", "you"], ["shape:ryn-face", "bone"], ["shape:ryn-hair", "steel"], ["shape:ryn-beard", "steel"]]
  },
  "gifts": {
-  "pv-blood-up": ["game:heart-drop", "blood"],
   "pv-bloodthirst": ["game:vampire-dracula", "blood"],
-  "pv-scarred-hide": ["game:scar-wound", "blood"],
-  "pv-immovable-guard": ["game:stone-wall", "blood"],
-  "pv-rampage": ["game:bull-horns", "blood"],
-  "pv-undying-rage": ["game:burning-skull", "blood"],
-  "pv-deep-reserves": ["game:health-increase", "rose"],
-  "pv-spiked-guard": ["game:spiked-shield", "rose"],
-  "pv-stone-footing": ["game:foot-trip", "rose"],
-  "pv-last-word": ["game:oppression", "rose"],
-  "pv-unbroken": ["game:armor-upgrade", "rose"],
   "pv-rallying-wall": ["game:rally-the-troops", "rose"],
-  "pv-light-step": ["game:feather", "venom"],
-  "pv-ambush": ["game:hidden", "venom"],
-  "pv-hunter-s-read": ["game:spy", "venom"],
-  "pv-bladework": ["game:sword-spin", "venom"],
   "pv-flurry": ["game:sword-array", "venom"],
   "pv-not-there": ["game:invisible", "venom"],
-  "pv-warded-mind": ["game:psychic-waves", "ice"],
-  "pv-lingering-curse": ["game:cursed-star", "ice"],
   "pv-overflow": ["game:water-splash", "ice"],
-  "pv-field-command": ["game:hand-of-god", "ice"],
-  "pv-unravel": ["game:ragged-wound", "ice"],
-  "pv-soul-anchor": ["game:anchor", "ice"],
-  "pv-killer-instinct": ["game:wolf-head", "gold"],
   "pv-cull": ["game:reaper-scythe", "gold"],
-  "pv-patient-eye": ["game:hourglass", "gold"],
-  "pv-true-sight": ["game:third-eye", "gold"],
-  "pv-deadeye": ["game:headshot", "gold"],
-  "pv-lethal-precision": ["game:crosshair", "gold"],
-  "pv-foresight": ["game:crystal-ball", "gold"],
   "bn-rend": ["game:claw-slashes", "blood"],
   "bn-butcher": ["game:meat-cleaver", "blood"],
   "bn-shatter": ["game:shattered-glass", "blood"],

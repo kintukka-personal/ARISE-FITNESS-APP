@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes src/ui/glyphdata.ts: every plain glyph's outline on the 24 grid, from scripts/art/icons.json (`ui` and `marks`)
+"""Writes src/ui/glyphdata.ts: every plain glyph's outline on the 24 grid, from scripts/art/icons.json (`ui`, `signs` and `marks`, and the passives of `gifts`)
 and the shapes in icon-src.json. Run it after changing what a name is drawn from: python3 scripts/art/glyphs.py"""
 import json, os, re
 
@@ -58,7 +58,7 @@ def grid(d, box, flip):
 
 
 old = {}
-for name, v in list(MAN['ui'].items()) + [(k, v) for k, v in MAN['marks'].items() if k not in MAN['ui'] and not re.match(r'(hb|st)-', k)]:
+for name, v in list({**{k: v for k, v in MAN['gifts'].items() if k.startswith('pv-')}, **MAN['marks'], **MAN['signs'], **MAN['ui']}.items()):
     src, flip = (v, False) if isinstance(v, str) else (v[0], next((x for x in v[2:]), False))
     s = SRC[src]
     old[name] = ''.join(grid(d, s['box'], flip) for d in s['d'])

@@ -19,7 +19,7 @@ import { useSave } from '@/store';
 import { Btn, Count, Empty, Facts, GearArt, Section, SetMark, Shards } from '@/ui/components';
 import { buzz, flash, reducedMotion } from '@/ui/feedback';
 import { CostGrid, MatArt, TrackMark, bundleText, track } from '@/ui/forge';
-import { Glyph, Icon, Shard, STAT_ICON } from '@/ui/icons';
+import { Glyph, Icon, Shard, STAT_ICON, Sign } from '@/ui/icons';
 import { openSheet, sys, toast } from '@/ui/overlays';
 import { powerText } from '@/ui/power';
 import * as system from '@/ui/system';
@@ -84,7 +84,7 @@ function Blueprints() {
       <div class="bagkinds" role="tablist" aria-label="Kind">
         {['All', ...KINDS].map((k) => (
           <button type="button" key={k} role="tab" aria-selected={kind === k} aria-label={k} title={k} class={`sysbox bagkind ${kind === k ? 'is-on' : ''}`} onClick={() => { sfx.tap(); setKind(k); }}>
-            {k === 'All' ? <Icon name="blueprint" /> : <Icon name={k} />}
+            {k === 'All' ? <Sign name="blueprint" /> : <Sign name={k} />}
             <small class="num">{k === 'All' ? known.length : count(k)}</small>
           </button>
         ))}
@@ -201,7 +201,7 @@ function Recipe({ defId }: { defId: string }) {
     <div class="stack itemcard recipe" data-rarity={d.rank}>
       <PieceHero d={d} art={<GearArt defId={d.id} size={104} />}
         tags={<>
-          <span class="itag is-blueprint"><Icon name="blueprint" />{known ? 'Blueprint' : 'Blueprint not known'}</span>
+          <span class="itag is-blueprint"><Sign name="blueprint" />{known ? 'Blueprint' : 'Blueprint not known'}</span>
           {d.set && <span class="itag is-set" style={`--set-h: ${gear.setHue(d.set)}`}><SetMark id={d.set} />{d.set}</span>}
         </>}
         score={<b class="num is-range" aria-label={`${powerText(base * qLo)} to ${powerText(base * gear.Q_HIGH)}`}>{powerText(base * qLo)}-{powerText(base * gear.Q_HIGH)}</b>} />
@@ -210,7 +210,7 @@ function Recipe({ defId }: { defId: string }) {
         <span class="label">Stats</span>
         <ul class="itemstats">
           {STATS.filter((k) => d.core[k]).map((k) => (
-            <li key={k}><Icon name={STAT_ICON[k]} /><span>{k} +{fmt((d.core[k] ?? 0) * qLo)}-{fmt((d.core[k] ?? 0) * gear.Q_HIGH)}</span></li>
+            <li key={k}><Sign name={STAT_ICON[k]} /><span>{k} +{fmt((d.core[k] ?? 0) * qLo)}-{fmt((d.core[k] ?? 0) * gear.Q_HIGH)}</span></li>
           ))}
         </ul>
         {(d.rolls ?? []).length > 0 && (

@@ -11,7 +11,7 @@ import * as store from '@/store';
 import { buzz, flash } from './feedback';
 import { Rail, SysHead, type FrameKind } from './frame';
 import { CoachHead } from './components';
-import { Glyph, Icon, SystemMark } from './icons';
+import { Glyph, SystemMark, Sign } from './icons';
 import { SYSTEM_KINDS } from './system';
 
 // ------------------------------------------------------------------ back stack
@@ -281,7 +281,7 @@ function SysWindow({ w }: { w: Queued }) {
           <div class={`syswin sysframe sysframe--${kind} ${w.center ? 'is-center' : ''}`} onClick={skipTyping}>
             <Rail at="top" />
             <div class="sysframe__glass syswin__glass">
-              <SysHead title={w.title ?? 'Notification'} icon={w.glyph ? <Icon name={w.glyph} /> : undefined} />
+              <SysHead title={w.title ?? 'Notification'} icon={w.glyph ? <Sign name={w.glyph} /> : undefined} />
               {body}
             </div>
             <Rail at="bottom" />
@@ -295,7 +295,7 @@ function SysWindow({ w }: { w: Queued }) {
               ? <CoachHead speaking={!typedDone} size={44} />
               : (
                 <header class="syswin__head">
-                  <span class="syswin__glyph" aria-hidden="true">{w.glyph ? <Icon name={w.glyph} /> : '!'}</span>
+                  <span class="syswin__glyph" aria-hidden="true">{w.glyph ? <Sign name={w.glyph} /> : '!'}</span>
                   <h2 class="syswin__title">{w.title ?? 'Notification'}</h2>
                 </header>
               )}

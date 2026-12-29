@@ -7,7 +7,7 @@
  */
 import { ATTRS, BOOST_CAP, STAT_CAP } from '@/core/progression';
 import type { Stat } from '@/core/types';
-import { Icon, STAT_ICON } from './icons';
+import { STAT_ICON, Sign } from './icons';
 import type { TipText } from './tip';
 
 export interface StatFacts {
@@ -37,5 +37,5 @@ export function statTip(k: Stat, f: StatFacts = {}): TipText {
     if (f.shadow.worn) lines.push(`Its equipment adds ${f.shadow.worn}.`);
     if (f.shadow.best) lines.push('Its best stat.');
   }
-  return { title: a.name, kind: 'Stat', mark: <span class="tip__mark"><Icon name={STAT_ICON[k] ?? 'star'} /></span>, lines, tone: f.shadow ? 'shadow' : 'system' };
+  return { title: a.name, kind: 'Stat', mark: <span class="tip__mark"><Sign name={STAT_ICON[k] ?? 'star'} /></span>, lines, tone: f.shadow ? 'shadow' : 'system' };
 }

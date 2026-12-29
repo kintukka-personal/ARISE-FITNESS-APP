@@ -48,7 +48,7 @@ import { ASSOC, SURVEY } from '@/data/association';
 import { BLOCK, SEASON_PAY, SPIRE_FLOORS, SPIRE_GROWTH, SPIRE_NAME, SPIRE_TOP } from '@/data/spire';
 import { useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Sign } from '@/ui/icons';
 import { openSheet } from '@/ui/overlays';
 
 /** A list as a sentence says it: `STR, AGI and VIT`. */
@@ -650,7 +650,7 @@ function GuideBody() {
         found.length
           ? found.map(({ t, lines }) => (
             <section key={t.title} class="guide__page">
-              <header class="guide__pagehead"><span class="guide__mark"><Icon name={TOPIC_GLYPH[t.title] ?? 'book'} /></span><b>{t.title}</b><small class="num">{lines.length}</small></header>
+              <header class="guide__pagehead"><span class="guide__mark"><Sign name={TOPIC_GLYPH[t.title] ?? 'book'} /></span><b>{t.title}</b><small class="num">{lines.length}</small></header>
               <ul class="guide__list">{lines.map((l) => <li key={l}>{mark(l)}</li>)}</ul>
             </section>
           ))
@@ -658,7 +658,7 @@ function GuideBody() {
       ) : topic ? (
         <section class="guide__page">
           <button type="button" class="guide__back" onClick={() => { sfx.tap(); setAt(null); }}><Glyph name="back" /> All topics</button>
-          <header class="guide__pagehead"><span class="guide__mark"><Icon name={TOPIC_GLYPH[topic.title] ?? 'book'} /></span><b>{topic.title}</b><small class="num">{topic.lines.length}</small></header>
+          <header class="guide__pagehead"><span class="guide__mark"><Sign name={TOPIC_GLYPH[topic.title] ?? 'book'} /></span><b>{topic.title}</b><small class="num">{topic.lines.length}</small></header>
           <ul class="guide__list">{topic.lines.map((l) => <li key={l}>{l}</li>)}</ul>
         </section>
       ) : (
@@ -666,7 +666,7 @@ function GuideBody() {
           {TOPICS.map((t) => (
             <li key={t.title}>
               <button type="button" class="guide__topic" onClick={() => { sfx.tap(); setAt(t.title); }}>
-                <span class="guide__mark"><Icon name={TOPIC_GLYPH[t.title] ?? 'book'} /></span>
+                <span class="guide__mark"><Sign name={TOPIC_GLYPH[t.title] ?? 'book'} /></span>
                 <b>{t.title}</b>
                 <small class="num">{t.lines.length}</small>
                 <Glyph name="chevron" class="guide__go" />

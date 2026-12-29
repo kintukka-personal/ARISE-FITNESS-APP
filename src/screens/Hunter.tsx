@@ -22,7 +22,7 @@ import { useSave } from '@/store';
 import { sfx } from '@/audio/audio';
 import { skillLine } from './Skills';
 import { Facts, RankPlate, Section } from '@/ui/components';
-import { Glyph, Icon, STAT_ICON } from '@/ui/icons';
+import { Glyph, Icon, STAT_ICON, Sign } from '@/ui/icons';
 import { moveGlyph, passiveGlyph } from '@/ui/moves';
 import { StatRow } from '@/ui/statrow';
 import { Tip, tipAt, type TipAt, type TipText } from '@/ui/tip';
@@ -73,7 +73,7 @@ export function classTip(a: Ally): TipText {
   return {
     title: c.name,
     kind: 'Class',
-    mark: <span class="tip__mark"><Icon name={STAT_ICON[c.lead] ?? 'star'} /></span>,
+    mark: <span class="tip__mark"><Sign name={STAT_ICON[c.lead] ?? 'star'} /></span>,
     tone: 'system',
     lines: [c.desc, next ? `Leads with ${stat}. Rises to ${next.name} at ${next.rank}-Rank.` : `Leads with ${stat}. The highest class of its line.`],
   };
@@ -170,7 +170,7 @@ function Kit({ a }: { a: Ally }) {
         })}
         {k.passives.map((n) => (
           <div key={n} class="sp-skill is-passive">
-            <span class="sp-skill__ico"><Icon name={passiveGlyph(n)} /></span>
+            <span class="sp-skill__ico"><Sign name={passiveGlyph(n)} /></span>
             <span class="sp-skill__body"><b>[Passive: {n}]</b><small><KeyedTips text={passiveText(n)} tone="system" /></small></span>
           </div>
         ))}

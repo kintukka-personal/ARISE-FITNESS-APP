@@ -27,6 +27,11 @@ def take(names, called=lambda k: k):
     return table([(f'`{k}`', called(k), shape(M[k][0]), M[k][1]) for k in names])
 
 
+def flat(names, called=lambda k: k):
+    return table([(f'`{k}`', called(k), shape(MAN['signs'][k]), 'flat, its line’s') for k in names])
+
+
+S = MAN['signs']
 traps = [k for k in M if k.startswith('trap') or k == 'roomTrap']
 out = [('Goods, materials and rewards', 'goods', 'Flat signs and simple bottles; a Health Potion and a Mana Potion were the same sign in two colours, every alloy the same ingot, XP the letters XP.', 'Replaced. Each is a thing of its own, sculpted and lit as the gear is.',
         table([(f'`{k}`', k.replace('-', ' '), f'sculpted: {v[0]}', v[2]) for k, v in MAN['goods'].items()])),
@@ -35,12 +40,12 @@ out = [('Goods, materials and rewards', 'goods', 'Flat signs and simple bottles;
        ('Hunters', 'people', 'Five near-identical busts told apart by a scratch; Ryn was a blue silhouette with two bars for eyes.', 'Replaced. A class is a silhouette, a hunter their metal, and Ryn has a face.',
         table([(f'`{k}`', k.replace('-', ' '), v[0], v[1]) for k, v in MAN['people'].items()] + [('`ryn`', 'Ryn Valcorde', 'own', 'silver')])),
        ('Skills and orders', 'marks', 'Thin geometric signs in one colour; Challenge and the fight room shared one.', 'Replaced. One picture to a move, coloured by its Path.', take(list(skills) + MOVES, lambda k: skills.get(k, k))),
-       ('Passives and blessings', 'gifts', 'None. A passive was a star or a crown, and a blessing wore its Path’s stat, so nine blessings looked alike.', 'New: every one has its own.',
-        table([(f'`{k}`', boons.get(k, k[3:].replace('-', ' ').title()), shape(v[0]), v[1]) for k, v in MAN['gifts'].items()])),
-       ('Habits and statuses', 'marks', 'Readable shapes, all in the one rose or the one grey.', 'Replaced. Each has a colour as well as a shape.', take([k for k in M if k[:3] in ('hb-', 'st-')], lambda k: tricks.get(k[3:], k[3:]))),
+       ('Passives and blessings', 'gifts', 'None. A passive was a star or a crown, and a blessing wore its Path’s stat, so nine blessings looked alike.', 'New: every one has its own. A blessing is painted, a passive flat, but for the few a move borrows.',
+        table([(f'`{k}`', boons.get(k, k[3:].replace('-', ' ').title()), shape(v[0]), v[1]) for k, v in MAN['gifts'].items()] + [(f'`{k}`', k[3:].replace('-', ' ').title(), shape(S[k]), 'flat, its line’s') for k in S if k.startswith('pv-')])),
+       ('Habits and statuses', None, 'Readable shapes, all in the one rose or the one grey.', 'Replaced, and flat: a label, told by its shape and coloured only as help or harm.', flat([k for k in S if k[:3] in ('hb-', 'st-')], lambda k: tricks.get(k[3:], k[3:]))),
        ('Rooms and what is in them', 'marks', 'Flat signs at 18 pixels.', 'Replaced, and drawn twice as large on the plan.', take(ROOMS + traps)),
-       ('Families', 'marks', 'Hairline drawings that blurred at 16 pixels.', 'Replaced by solid ones.', take([k for k in M if k.startswith('fam-')], lambda k: k[4:])),
-       ('Stats and vitals', 'marks', 'Flat, one colour.', 'Replaced. Each stat keeps one colour everywhere.', take(list(STATS), STATS.get)),
+       ('Families', None, 'Hairline drawings that blurred at 16 pixels.', 'Replaced by solid ones, flat.', flat([k for k in S if k.startswith('fam-')], lambda k: k[4:])),
+       ('Stats and vitals', 'marks', 'Flat, one colour.', 'Replaced. A stat or a vital beside its name or figure is flat; the painted one is a move’s that shares it.', take(list(STATS), STATS.get)),
        ('Gear slots', 'marks', 'Rough outlines.', 'Replaced. The gear itself keeps its sculpted pictures.', take(SLOTS)),
        ('Grades, Seals, medals and Feats', 'plates', 'A line-drawn plate; one wax disc with a small sign; three medals told apart by tint.', 'Replaced. Struck steel, pressed wax, milled metal.',
         table([(f'`{k}`', k.replace('-', ' '), ', '.join(shape(l[0]) for l in v), ', '.join(l[1] for l in v)) for k, v in MAN['built'].items()])),
@@ -52,6 +57,7 @@ s = f'''# Every icon in the game
 
 Written by `scripts/art/inventory.py`; change `scripts/art/icons.json` and run it, not this file. {count} icons.
 
+What the hunter owns, fights, fields, uses or is paid is a picture; what only labels or sorts is flat white (`Sign`).
 Pictures are laid in sheets in `src/assets/icons/` by `scripts/art/icons.py` and drawn by `Art` (`src/ui/art.tsx`); plain
 signs are outlines in `src/ui/glyphdata.ts`, written by `scripts/art/glyphs.py`. `npm run screens` with `E2E_ICONS=<file>`
 lists every icon on every screen it visits, with its size.
@@ -59,6 +65,8 @@ lists every icon on every screen it visits, with its size.
 | Before | After |
 | --- | --- |
 | ![The icons before](icons/before.webp) | ![The icons after](icons/after.webp) |
+
+The after sheet shows the labels painted, as they first were; the owner's call since is that a label is flat.
 
 ## Whose shapes they are
 

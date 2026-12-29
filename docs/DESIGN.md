@@ -4257,3 +4257,15 @@ Same script and hunters both sides. A usual fight and a horde are a typical hunt
 - **Days to each rank** stay within a tenth of what they were, but for C at three sessions a day, under a day sooner.
 - **Still open:** Perception has no skill that reaches several until C-Rank, and Agility and Perception never have one that
   reaches every foe. From C a horde is light for a typical party (5-8% of its HP).
+
+## Labels go flat, pictures stay pictures — built
+
+The owner's call, on the Shadows screen: icons that matter less, traits and orders among them, stood out as much as the
+creatures. Every painted icon was sorted by one question: is it a thing the hunter owns, fights, fields, uses or is paid?
+Then it is a picture. If it only says what something is or where a tab leads, it is `Sign`: the same shape, flat and white.
+
+- **Flat now:** role bonuses, families, habits, passives, statuses, stats and their nodes on the skill tree, Standing Orders,
+  HP, MP and Fatigue, a foe's next move, special drops, the bottom bar, every tab, window head and Guide topic.
+- **Still painted:** creatures, hunters, skills and actions, blessings, rooms on the plan, goods, materials, rewards, gear,
+  Seals, medals and grades.
+- A status keeps its tag's red or green, since that says harm or help. 76 pictures left the sheets, 350 KB with them.

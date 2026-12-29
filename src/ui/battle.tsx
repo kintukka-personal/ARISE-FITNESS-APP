@@ -22,7 +22,7 @@ import { conditionLine, dropGlyph } from './conditions';
 import { HabitMark, hasStatusMark, StatusMark } from './effects';
 import { buzz, reducedMotion } from './feedback';
 import { HunterFace } from './hunters';
-import { Glyph, Icon, SKILL_GLYPH, STAT_ICON, THROW_GLYPH } from './icons';
+import { Glyph, Icon, SKILL_GLYPH, STAT_ICON, THROW_GLYPH, Sign } from './icons';
 import { moveGlyph } from './moves';
 import type { Beat } from './log';
 import { Portrait } from './portraits';
@@ -164,7 +164,7 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
         <button type="button" class={`foe__intent ${x.you ? 'is-you' : ''} ${x.helps ? 'is-help' : ''} ${x.pips ? 'is-wind' : ''} ${i.broken ? 'is-broken' : ''} ${hit?.kill ? `is-lethal is-${hit.kill}` : ''}`}
           aria-label={`${u.name}, next: ${i.ab}. ${x.lines.join(' ')}${sight && hit ? ` Damage ${hit.lo} to ${hit.hi}, hit chance ${hit.chance}%.` : ''}${hit?.kill ? ` ${hit.kill === 'sure' ? 'Lethal' : 'May be lethal'}.` : ''}`}
           onClick={(e) => { sfx.blip(); tell(e.currentTarget, i.ab, x.lines, { kind: 'Next move' }); }}>
-          <Icon name={hit?.kill === 'sure' ? 'skull' : x.glyph} />
+          <Sign name={hit?.kill === 'sure' ? 'skull' : x.glyph} />
           {sight && hit && <b class="num">{hit.lo}-{hit.hi}{i.mult ? <i>×{i.mult}</i> : null}</b>}
           <span>{x.what}</span>
         </button>
@@ -184,7 +184,7 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
       </button>
       {(!u.fodder || u.status.length > 0) && <span class="foe__marks">
         {cond && u.ref && !down && (
-          <button type="button" class={`dropmark is-told ${ready ? 'is-ready' : ''}`} aria-label="Special drop" onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Special drop', [conditionLine(u.ref!, !!u.boss, u.cond!)!]); }}><Icon name={dropGlyph(u.ref, !!u.boss)} /></button>
+          <button type="button" class={`dropmark is-told ${ready ? 'is-ready' : ''}`} aria-label="Special drop" onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Special drop', [conditionLine(u.ref!, !!u.boss, u.cond!)!]); }}><Sign name={dropGlyph(u.ref, !!u.boss)} /></button>
         )}
         {(u.fodder ? u.status.slice(0, 2) : u.status).map((st) => <StatusPip key={st} u={u} st={st} tell={tell} />)}
       </span>}
@@ -227,7 +227,7 @@ function Ally({ u, foes, turn, acting, covered, onWard, tell }: { u: UnitView; f
         <span class="ally__name">{hero ? 'You' : called(u)}</span>
         <Hp pct={(u.hp / Math.max(1, u.mx)) * 100} tone={hero ? 'you' : u.tag === 'shadow' ? 'shadow' : 'ally'} />
         <b class="ally__hp num">{Math.max(0, u.hp)}</b>
-        {coming > 0 && <span class="ally__coming" aria-hidden="true"><Icon name={lethal ? 'skull' : 'power'} />{coming > 1 && <b class="num">{coming}</b>}</span>}
+        {coming > 0 && <span class="ally__coming" aria-hidden="true"><Sign name={lethal ? 'skull' : 'power'} />{coming > 1 && <b class="num">{coming}</b>}</span>}
       </button>
       {u.status.length > 0 && <span class="ally__marks">{u.status.slice(0, 4).map((st) => <StatusPip key={st} u={u} st={st} tell={tell} />)}</span>}
     </div>

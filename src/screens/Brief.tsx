@@ -47,7 +47,7 @@ import * as store from '@/store';
 import { createStore, useSave } from '@/store';
 import { Btn, Facts as Spaced, RankPlate, useNow } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Icon, Sign } from '@/ui/icons';
 import { HabitMark } from '@/ui/effects';
 import { Portrait, Unknown } from '@/ui/portraits';
 import { PartyRow, partyPower } from './Party';
@@ -293,7 +293,7 @@ function Chips({ d, level, taken, offer, fixed, proj }: { d: Dungeon; level: num
       <span class="bchip__mark" aria-hidden="true">{mark}</span><b>{name}</b><small>{value}</small>
     </button>
   );
-  const show = (title: string, icon: string, render: () => ComponentChildren) => () => openSheet({ title, system: { icon: <Icon name={icon} />, kind: trial ? 'gold' : 'gates' }, render: () => <div class="stack brief" data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>{render()}</div> });
+  const show = (title: string, icon: string, render: () => ComponentChildren) => () => openSheet({ title, system: { icon: <Sign name={icon} />, kind: trial ? 'gold' : 'gates' }, render: () => <div class="stack brief" data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>{render()}</div> });
   return (
     <div class="bchips" role="group" aria-label="More on this Gate">
       {offer.length > 0 && chip('seals', <SealArt id={taken[0] ?? offer[0]} size={24} class={taken.length ? 'is-on' : ''} />, 'Seals', taken.length ? `Ember +${emberOf(taken, d)}` : 'Off',
@@ -301,8 +301,8 @@ function Chips({ d, level, taken, offer, fixed, proj }: { d: Dungeon; level: num
       {hasFeats && chip('feats', <Glyph name="star" />, 'Feats', `${met}/${FEATS_PER_GATE}`, show('Feats', 'star', () => <FeatList d={d} met={feats.metOn(s, home)} />), met === FEATS_PER_GATE ? 'is-gold' : '')}
       {hasFeats && opens(s, 'par') && proj.par.road > 0 && chip('par', <Medal id={best ?? 'bronze'} size={22} on={!!best} />, 'Par', best ? MEDAL_NAME[best] : 'No medal', show('Par', 'timer', () => <ParCard d={d} best={best} road={proj.par.road} mine={par.bestRounds(s, home)} />))}
       {rifted && chip('score', <Glyph name="up" />, 'Score', rift.best(s) ? group(rift.best(s)) : 'None yet', show('Score', 'up', () => <RiftScoring />))}
-      {chip('map', <Icon name={known ? 'survey' : 'lock'} />, 'Map', known ? 'Open' : 'Unseen', () => { if (known) openMap(d, proj.road); else toast('The map shows once you have been inside.', 'warn'); })}
-      {chip('file', <Icon name="blueprint" />, 'File', 'Rewards', show(d.name, 'gates', () => <>
+      {chip('map', <Sign name={known ? 'survey' : 'lock'} />, 'Map', known ? 'Open' : 'Unseen', () => { if (known) openMap(d, proj.road); else toast('The map shows once you have been inside.', 'warn'); })}
+      {chip('file', <Sign name="blueprint" />, 'File', 'Rewards', show(d.name, 'gates', () => <>
         <p class="bfile is-full">{trial ? `${d.trial} of the Chosen, in a row.` : d.theme}</p>
         {trial && <p class="bfile is-full">Rest: None. Withdrawal: Not possible. Allies: None.</p>}
         {level > 0 && <p class="basc"><Glyph name="crown" /><span>Ascension {level}: {ascension.rulesAt(level).map((r) => r.name).join(', ')}{ascension.beyond(level) ? `, Foe strength +${Math.round((BEYOND.growth ** ascension.beyond(level) - 1) * 100)}%` : ''}</span></p>}
@@ -555,7 +555,7 @@ function RiftScoring() {
     <section class="bbox brift" aria-label="Score">
       <span class="label bbox__head">Score{best > 0 && <small class="bbox__aside">Best <b class="num">{group(best)}</b></small>}</span>
       <ul class="brift__lines">
-        {lines.map(([g, k, v]) => <li key={k}><span class="riftres__mark"><Icon name={g} /></span><span>{k}</span><b class="num">{v}</b></li>)}
+        {lines.map(([g, k, v]) => <li key={k}><span class="riftres__mark"><Sign name={g} /></span><span>{k}</span><b class="num">{v}</b></li>)}
       </ul>
       <small class="brift__note">Feats, pace and HP left count on a clear.</small>
     </section>
@@ -635,7 +635,7 @@ function openMap(d: Dungeon, road: string[]) {
   const trial = isTrial(d);
   openSheet({
     title: `Map: ${trial ? `Ascension ${trialLevel(d) + 1}` : d.name}`,
-    system: { icon: <Icon name={trial ? 'crown' : spire.isSpire(d) ? 'spire' : 'survey'} />, kind: trial ? 'gold' : 'gates' },
+    system: { icon: <Sign name={trial ? 'crown' : spire.isSpire(d) ? 'spire' : 'survey'} />, kind: trial ? 'gold' : 'gates' },
     render: () => <MapSheet d={d} road={road} />,
   });
 }
@@ -708,7 +708,7 @@ function Objectives({ d, level, taken }: { d: Dungeon; level: number; taken: Sea
     <section class="bbox" aria-label="Objectives">
       <span class="label bbox__head">Objectives</span>
       <ul class="blist">
-        <Line cls="is-main" mark={<Icon name={isTrial(d) ? 'crown' : 'roomBoss'} />}
+        <Line cls="is-main" mark={<Sign name={isTrial(d) ? 'crown' : 'roomBoss'} />}
           side={isTrial(d) ? <span class="num">{d.trial}</span> : met ? <span class="warn">{met.name}</span> : known ? <span class="warn">{boss.name}</span> : '?'}>
           {isTrial(d) ? 'Defeat the Chosen, one after another' : met ? 'Defeat the Chosen in the boss’s place' : 'Defeat the boss'}
         </Line>

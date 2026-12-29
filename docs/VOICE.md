@@ -401,6 +401,10 @@ for advancement, orange for Gates. The text inside follows these:
 - **A set's pieces carry the set's mark:** a small diamond low in the corner of each piece's icon, in
   the set's own hue (`gear.setHue`), and the same diamond beside the set's name wherever it is
   written. Pieces of one set read as one without a word.
+- **A label's icon is flat and white; a picture is painted** (the owner's call: traits and orders stood out as much as the
+  creatures). What the hunter owns, fights, fields, uses or is paid is a picture. What only says what a thing is or where a
+  tab leads (a role, a family, a habit, a stat, a status, a passive, an order, a window's head) is `Sign`, in `ui/icons.tsx`.
+  A status keeps its tag's colour, harm or help, and a sign not chosen is as dim as its words.
 - **Power is marked by two crossed swords** (`power` in `ui/icons.tsx`) wherever a party's or a creature's
   power is set as a figure without its word: the brief's facts and its party's head. Read aloud, it is
   `Power 50.4k`. The mark takes its figure's colour, red beside a boss's.

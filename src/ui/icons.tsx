@@ -35,6 +35,15 @@ export function Glyph({ name, size, class: cls }: { name: string; size?: number;
 /** The names whose picture is the thing itself, from the goods: `good:<name>` asks for any of them. */
 const GOODS: Record<string, string> = { potion: 'hp', blueprint: 'blueprint', survey: 'survey', flash: 'flash', cord: 'cord', fireflask: 'fireflask', ingot: 'alloy-D', bone: 'bone', core: 'core', trophy: 'trophy', ember: 'ember' };
 
+/**
+ * A label's sign: what something is (a trait, a family, a stat, a status, a passive), or where a tab or a window leads.
+ * Flat and white whatever shape it shares with a picture, so the pictures are what the eye goes to (the owner's call).
+ */
+export function Sign({ name, size, class: cls }: { name: string; size?: number; class?: string }) {
+  const at = name.startsWith('good:') ? name.slice(5) : name;
+  return GLYPHS[at] ? <Glyph name={at} size={size} class={`sign ${cls ?? ''}`} /> : <Icon name={name} size={size} class={cls} />;
+}
+
 /** A mark as a picture, where it is painted; as its plain sign where it is not. */
 export function Icon({ name, size, class: cls }: { name: string; size?: number; class?: string }) {
   const good = name.startsWith('good:') ? name.slice(5) : GOODS[name];

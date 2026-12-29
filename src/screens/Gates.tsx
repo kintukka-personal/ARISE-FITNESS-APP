@@ -32,7 +32,7 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Facts, RankPlate, Shards, useNow, Voice } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Icon, Sign } from '@/ui/icons';
 import { openSheet, sys, toast, tour } from '@/ui/overlays';
 import * as feats from '@/core/feats';
 import * as par from '@/core/par';
@@ -347,7 +347,7 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
 function openAscension() {
   openSheet({
     // The level is the window's dial, so the head names the window only.
-    title: 'Ascension', system: { icon: <Icon name="crown" />, kind: 'gold' },
+    title: 'Ascension', system: { icon: <Sign name="crown" />, kind: 'gold' },
     action: { label: 'How Ascension Works', icon: 'help', onClick: () => void ascensionTour() },
     render: () => <AscensionSheet />,
   });

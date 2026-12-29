@@ -11,7 +11,7 @@
 import type { ComponentChildren } from 'preact';
 import { STAT_CAP } from '@/core/progression';
 import type { Stat } from '@/core/types';
-import { Glyph, Icon, STAT_ICON } from './icons';
+import { Glyph, STAT_ICON, Sign } from './icons';
 
 export function StatRow({ k, value, bar, of = STAT_CAP, aside, best, open, plus, label, onTap }: {
   k: Stat;
@@ -31,7 +31,7 @@ export function StatRow({ k, value, bar, of = STAT_CAP, aside, best, open, plus,
   return (
     <button type="button" class={`statrow ${best ? 'is-best' : ''} ${open ? 'is-open' : ''} ${plus !== undefined ? 'has-plus' : ''}`}
       aria-label={label} aria-expanded={plus ? undefined : !!open} onClick={(e) => onTap(e.currentTarget as Element)}>
-      <Icon name={STAT_ICON[k] ?? 'star'} />
+      <Sign name={STAT_ICON[k] ?? 'star'} />
       <span class="statrow__k">{k}</span>
       <i class="statrow__bar" aria-hidden="true"><i style={`width: ${Math.round(Math.max(0, Math.min(1, bar / of)) * 100)}%`} /></i>
       <small class="statrow__aside num">{aside}</small>

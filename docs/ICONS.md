@@ -2,6 +2,7 @@
 
 Written by `scripts/art/inventory.py`; change `scripts/art/icons.json` and run it, not this file. 500 icons.
 
+What the hunter owns, fights, fields, uses or is paid is a picture; what only labels or sorts is flat white (`Sign`).
 Pictures are laid in sheets in `src/assets/icons/` by `scripts/art/icons.py` and drawn by `Art` (`src/ui/art.tsx`); plain
 signs are outlines in `src/ui/glyphdata.ts`, written by `scripts/art/glyphs.py`. `npm run screens` with `E2E_ICONS=<file>`
 lists every icon on every screen it visits, with its size.
@@ -9,6 +10,8 @@ lists every icon on every screen it visits, with its size.
 | Before | After |
 | --- | --- |
 | ![The icons before](icons/before.webp) | ![The icons after](icons/after.webp) |
+
+The after sheet shows the labels painted, as they first were; the owner's call since is that a label is flat.
 
 ## Whose shapes they are
 
@@ -285,41 +288,16 @@ Phosphor Icons). The goods, the plates, the wax, the medals and Ryn were made fo
 
 ## Passives and blessings
 
-**Before:** None. A passive was a star or a crown, and a blessing wore its Path’s stat, so nine blessings looked alike. **Now:** New: every one has its own.
+**Before:** None. A passive was a star or a crown, and a blessing wore its Path’s stat, so nine blessings looked alike. **Now:** New: every one has its own. A blessing is painted, a passive flat, but for the few a move borrows.
 
 | Icon | Stands for | Shape | Colour |
 | --- | --- | --- | --- |
-| `pv-blood-up` | Blood Up | heart-drop | blood |
 | `pv-bloodthirst` | Bloodthirst | vampire-dracula | blood |
-| `pv-scarred-hide` | Scarred Hide | scar-wound | blood |
-| `pv-immovable-guard` | Immovable Guard | stone-wall | blood |
-| `pv-rampage` | Rampage | bull-horns | blood |
-| `pv-undying-rage` | Undying Rage | burning-skull | blood |
-| `pv-deep-reserves` | Deep Reserves | health-increase | rose |
-| `pv-spiked-guard` | Spiked Guard | spiked-shield | rose |
-| `pv-stone-footing` | Stone Footing | foot-trip | rose |
-| `pv-last-word` | Last Word | oppression | rose |
-| `pv-unbroken` | Unbroken | armor-upgrade | rose |
 | `pv-rallying-wall` | Rallying Wall | rally-the-troops | rose |
-| `pv-light-step` | Light Step | feather | venom |
-| `pv-ambush` | Ambush | hidden | venom |
-| `pv-hunter-s-read` | Hunter S Read | spy | venom |
-| `pv-bladework` | Bladework | sword-spin | venom |
 | `pv-flurry` | Flurry | sword-array | venom |
 | `pv-not-there` | Not There | invisible | venom |
-| `pv-warded-mind` | Warded Mind | psychic-waves | ice |
-| `pv-lingering-curse` | Lingering Curse | cursed-star | ice |
 | `pv-overflow` | Overflow | water-splash | ice |
-| `pv-field-command` | Field Command | hand-of-god | ice |
-| `pv-unravel` | Unravel | ragged-wound | ice |
-| `pv-soul-anchor` | Soul Anchor | anchor | ice |
-| `pv-killer-instinct` | Killer Instinct | wolf-head | gold |
 | `pv-cull` | Cull | reaper-scythe | gold |
-| `pv-patient-eye` | Patient Eye | hourglass | gold |
-| `pv-true-sight` | True Sight | third-eye | gold |
-| `pv-deadeye` | Deadeye | headshot | gold |
-| `pv-lethal-precision` | Lethal Precision | crosshair | gold |
-| `pv-foresight` | Foresight | crystal-ball | gold |
 | `bn-rend` | Rending Strike | claw-slashes | blood |
 | `bn-butcher` | Butcher’s Edge | meat-cleaver | blood |
 | `bn-shatter` | Shatter | shattered-glass | blood |
@@ -375,48 +353,73 @@ Phosphor Icons). The goods, the plates, the wax, the medals and Ryn were made fo
 | `bn-snap` | Snapshot | bow-arrow | venom |
 | `bn-deep` | Deep Cuts | bloody-sword | venom |
 | `bn-eye` | Evil Eye | all-seeing-eye | ice |
+| `pv-blood-up` | Blood Up | heart-drop | flat, its line’s |
+| `pv-scarred-hide` | Scarred Hide | scar-wound | flat, its line’s |
+| `pv-immovable-guard` | Immovable Guard | stone-wall | flat, its line’s |
+| `pv-rampage` | Rampage | bull-horns | flat, its line’s |
+| `pv-undying-rage` | Undying Rage | burning-skull | flat, its line’s |
+| `pv-deep-reserves` | Deep Reserves | health-increase | flat, its line’s |
+| `pv-spiked-guard` | Spiked Guard | spiked-shield | flat, its line’s |
+| `pv-stone-footing` | Stone Footing | foot-trip | flat, its line’s |
+| `pv-last-word` | Last Word | oppression | flat, its line’s |
+| `pv-unbroken` | Unbroken | armor-upgrade | flat, its line’s |
+| `pv-light-step` | Light Step | feather | flat, its line’s |
+| `pv-ambush` | Ambush | hidden | flat, its line’s |
+| `pv-hunter-s-read` | Hunter S Read | spy | flat, its line’s |
+| `pv-bladework` | Bladework | sword-spin | flat, its line’s |
+| `pv-warded-mind` | Warded Mind | psychic-waves | flat, its line’s |
+| `pv-lingering-curse` | Lingering Curse | cursed-star | flat, its line’s |
+| `pv-field-command` | Field Command | hand-of-god | flat, its line’s |
+| `pv-unravel` | Unravel | ragged-wound | flat, its line’s |
+| `pv-soul-anchor` | Soul Anchor | anchor | flat, its line’s |
+| `pv-killer-instinct` | Killer Instinct | wolf-head | flat, its line’s |
+| `pv-patient-eye` | Patient Eye | hourglass | flat, its line’s |
+| `pv-true-sight` | True Sight | third-eye | flat, its line’s |
+| `pv-deadeye` | Deadeye | headshot | flat, its line’s |
+| `pv-lethal-precision` | Lethal Precision | crosshair | flat, its line’s |
+| `pv-foresight` | Foresight | crystal-ball | flat, its line’s |
 
 ## Habits and statuses
 
-**Before:** Readable shapes, all in the one rose or the one grey. **Now:** Replaced. Each has a colour as well as a shape.
+**Before:** Readable shapes, all in the one rose or the one grey. **Now:** Replaced, and flat: a label, told by its shape and coloured only as help or harm.
 
 | Icon | Stands for | Shape | Colour |
 | --- | --- | --- | --- |
-| `hb-shield` | shield | guarded-tower | rose |
-| `hb-rally` | rally | hunting-horn | rose |
-| `hb-channel` | channel | magic-swirl | rose |
-| `hb-enrage` | enrage | enrage | rose |
-| `hb-mark` | mark | death-zone | rose |
-| `hb-pickoff` | pickoff | broken-heart | rose |
-| `hb-aloft` | aloft | feathered-wing | rose |
-| `hb-virulent` | virulent | gooey-molecule | rose |
-| `hb-undying` | undying | ankh | rose |
-| `hb-frenzy` | frenzy | fangs | rose |
-| `hb-bloodlust` | bloodlust | bloody-sword | rose |
-| `hb-regrowth` | regrowth | oak-leaf | rose |
-| `hb-hardened` | hardened | stone-block | rose |
-| `hb-backlash` | backlash | spiked-shell | rose |
-| `hb-secondwind` | secondwind | glass-heart | rose |
-| `hb-windup` | windup | charged-arrow | rose |
-| `st-Bleeding` | Bleeding | droplets | blood |
-| `st-Poisoned` | Poisoned | poison-bottle | venom |
-| `st-Burning` | Burning | small-fire | fire |
-| `st-Staggered` | Staggered | cracked-shield | gold |
-| `st-Cursed` | Cursed | cursed-star | violet |
-| `st-Marked` | Marked | crosshair | blood |
-| `st-Rooted` | Rooted | tree-roots | leather |
-| `st-Corroded` | Corroded | acid | venom |
-| `st-Stunned` | Stunned | knocked-out-stars | gold |
-| `st-Weakened` | Weakened | shattered-sword | leather |
-| `st-Chilled` | Chilled | snowflake-1 | ice |
-| `st-Rallied` | Rallied | hunting-horn | gold |
-| `st-Veiled` | Veiled | domino-mask | violet |
-| `st-Guarded` | Guarded | shield | cyan |
-| `st-Emboldened` | Emboldened | muscle-up | gold |
-| `st-Enraged` | Enraged | angry-eyes | blood |
-| `st-Broken` | Broken | broken-shield | steel |
-| `st-Shielded` | Shielded | guarded-tower | steel |
-| `st-Covered` | Covered | surrounded-shield | cyan |
+| `hb-shield` | shield | guarded-tower | flat, its line’s |
+| `hb-rally` | rally | hunting-horn | flat, its line’s |
+| `hb-channel` | channel | magic-swirl | flat, its line’s |
+| `hb-enrage` | enrage | enrage | flat, its line’s |
+| `hb-mark` | mark | death-zone | flat, its line’s |
+| `hb-pickoff` | pickoff | broken-heart | flat, its line’s |
+| `hb-aloft` | aloft | feathered-wing | flat, its line’s |
+| `hb-virulent` | virulent | gooey-molecule | flat, its line’s |
+| `hb-undying` | undying | ankh | flat, its line’s |
+| `hb-frenzy` | frenzy | fangs | flat, its line’s |
+| `hb-bloodlust` | bloodlust | bloody-sword | flat, its line’s |
+| `hb-regrowth` | regrowth | oak-leaf | flat, its line’s |
+| `hb-hardened` | hardened | stone-block | flat, its line’s |
+| `hb-backlash` | backlash | spiked-shell | flat, its line’s |
+| `hb-secondwind` | secondwind | glass-heart | flat, its line’s |
+| `hb-windup` | windup | charged-arrow | flat, its line’s |
+| `st-Bleeding` | Bleeding | droplets | flat, its line’s |
+| `st-Poisoned` | Poisoned | poison-bottle | flat, its line’s |
+| `st-Burning` | Burning | small-fire | flat, its line’s |
+| `st-Staggered` | Staggered | cracked-shield | flat, its line’s |
+| `st-Cursed` | Cursed | cursed-star | flat, its line’s |
+| `st-Marked` | Marked | crosshair | flat, its line’s |
+| `st-Rooted` | Rooted | tree-roots | flat, its line’s |
+| `st-Corroded` | Corroded | acid | flat, its line’s |
+| `st-Stunned` | Stunned | knocked-out-stars | flat, its line’s |
+| `st-Weakened` | Weakened | shattered-sword | flat, its line’s |
+| `st-Chilled` | Chilled | snowflake-1 | flat, its line’s |
+| `st-Rallied` | Rallied | hunting-horn | flat, its line’s |
+| `st-Veiled` | Veiled | domino-mask | flat, its line’s |
+| `st-Guarded` | Guarded | shield | flat, its line’s |
+| `st-Emboldened` | Emboldened | muscle-up | flat, its line’s |
+| `st-Enraged` | Enraged | angry-eyes | flat, its line’s |
+| `st-Broken` | Broken | broken-shield | flat, its line’s |
+| `st-Shielded` | Shielded | guarded-tower | flat, its line’s |
+| `st-Covered` | Covered | surrounded-shield | flat, its line’s |
 
 ## Rooms and what is in them
 
@@ -459,30 +462,30 @@ Phosphor Icons). The goods, the plates, the wax, the medals and Ryn were made fo
 
 ## Families
 
-**Before:** Hairline drawings that blurred at 16 pixels. **Now:** Replaced by solid ones.
+**Before:** Hairline drawings that blurred at 16 pixels. **Now:** Replaced by solid ones, flat.
 
 | Icon | Stands for | Shape | Colour |
 | --- | --- | --- | --- |
-| `fam-Undead` | Undead | death-skull | bone |
-| `fam-Beast` | Beast | paw | leather |
-| `fam-Goblinoid` | Goblinoid | goblin-head | venom |
-| `fam-Orc` | Orc | orc-head | blood |
-| `fam-Plant` | Plant | evil-tree | venom |
-| `fam-Insectoid` | Insectoid | scarab-beetle | gold |
-| `fam-Slime` | Slime | slime | venom |
-| `fam-Construct` | Construct | golem-head | steel |
-| `fam-Humanoid` | Humanoid | cowled | steel |
-| `fam-Aquatic` | Aquatic | fish-monster | ice |
-| `fam-Elemental` | Elemental | fluffy-flame | ice |
-| `fam-Giantkin` | Giantkin | ogre | leather |
-| `fam-Demon` | Demon | devil-mask | blood |
-| `fam-Dragonkin` | Dragonkin | dragon-head | fire |
-| `fam-Chimera` | Chimera | griffin-symbol | gold |
-| `fam-Aberration` | Aberration | fangs-circle | violet |
+| `fam-Undead` | Undead | death-skull | flat, its line’s |
+| `fam-Beast` | Beast | paw | flat, its line’s |
+| `fam-Goblinoid` | Goblinoid | goblin-head | flat, its line’s |
+| `fam-Orc` | Orc | orc-head | flat, its line’s |
+| `fam-Plant` | Plant | evil-tree | flat, its line’s |
+| `fam-Insectoid` | Insectoid | scarab-beetle | flat, its line’s |
+| `fam-Slime` | Slime | slime | flat, its line’s |
+| `fam-Construct` | Construct | golem-head | flat, its line’s |
+| `fam-Humanoid` | Humanoid | cowled | flat, its line’s |
+| `fam-Aquatic` | Aquatic | fish-monster | flat, its line’s |
+| `fam-Elemental` | Elemental | fluffy-flame | flat, its line’s |
+| `fam-Giantkin` | Giantkin | ogre | flat, its line’s |
+| `fam-Demon` | Demon | devil-mask | flat, its line’s |
+| `fam-Dragonkin` | Dragonkin | dragon-head | flat, its line’s |
+| `fam-Chimera` | Chimera | griffin-symbol | flat, its line’s |
+| `fam-Aberration` | Aberration | fangs-circle | flat, its line’s |
 
 ## Stats and vitals
 
-**Before:** Flat, one colour. **Now:** Replaced. Each stat keeps one colour everywhere.
+**Before:** Flat, one colour. **Now:** Replaced. A stat or a vital beside its name or figure is flat; the painted one is a move’s that shares it.
 
 | Icon | Stands for | Shape | Colour |
 | --- | --- | --- | --- |

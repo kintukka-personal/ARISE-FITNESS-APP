@@ -457,7 +457,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .alerts > .hint { margin: 0; text-align: center; }
 
 /* The family glyphs, the insignia and the Shadow badge (ui/emblems.tsx). */
-.famglyph path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .insignia path { fill: currentColor; }
 .emblem { display: block; overflow: visible; }
 .emblem__shield { fill: rgba(16, 8, 36, 0.92); stroke: var(--arcane); stroke-width: 1; stroke-linejoin: round; }

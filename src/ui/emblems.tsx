@@ -6,8 +6,7 @@
  * `ui/arrival.ts`), the family's mark in the face's place.
  */
 import { SHADOW_RANKS } from '@/data/shadows';
-import { Art, painted } from './art';
-import { glyphPath } from './icons';
+import { glyphPath, Sign } from './icons';
 import { Portrait } from './portraits';
 
 /** A family's mark, as path data. */
@@ -36,7 +35,7 @@ export const emblemParts = (family: string, rank: number): EmblemParts => ({ fra
 
 /** A creature's family, alone. */
 export const FamilyGlyph = ({ family, size = 24, class: cls }: { family: string; size?: number; class?: string }) => (
-  <Art name={painted(`fam-${family}`) ? `fam-${family}` : 'unknown'} size={size} class={`famglyph ${cls ?? ''}`} label={family} />
+  <span class="famsign" role="img" aria-label={family}><Sign name={glyphPath(`fam-${family}`) ? `fam-${family}` : 'unknown'} size={size} class={`famglyph ${cls ?? ''}`} /></span>
 );
 
 /** A rank's insignia, alone. */

@@ -8,7 +8,7 @@ import { useSave } from '@/store';
 import { Btn } from '@/ui/components';
 import { askName } from '@/ui/ask';
 import { confirm, openSheet, sys, toast } from '@/ui/overlays';
-import { Glyph, Icon } from '@/ui/icons';
+import { Glyph, Sign } from '@/ui/icons';
 import { openRecords, unread } from './Records';
 import { openGuide } from './Guide';
 
@@ -38,14 +38,14 @@ function Settings() {
     <div class="stack settings">
       {/* The Guide first, as a card: every rule, with its numbers read from the engine. */}
       <button type="button" class="setguide" onClick={() => { sfx.tap(); openGuide(); }}>
-        <span class="setguide__mark"><Icon name="book" /></span>
+        <span class="setguide__mark"><Sign name="book" /></span>
         <span class="setguide__text"><b>How Arise Works</b><small>The Guide: every rule, with its numbers.</small></span>
         <Glyph name="chevron" class="setguide__go" />
       </button>
 
       {s.story.length > 0 && (
         <button type="button" class="setguide" onClick={() => { sfx.tap(); openRecords(); }}>
-          <span class="setguide__mark"><Icon name="crown" /></span>
+          <span class="setguide__mark"><Sign name="crown" /></span>
           <span class="setguide__text"><b>Records</b><small>{unread(s) ? `New: ${unread(s)}` : 'Everything said to you so far.'}</small></span>
           <Glyph name="chevron" class="setguide__go" />
         </button>

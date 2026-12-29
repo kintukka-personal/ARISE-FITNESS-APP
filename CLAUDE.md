@@ -259,8 +259,9 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   (`GearPic`, `HunterFigure`). Never edit the baked files; change the sculpt, bake and commit what it writes.
 - The icons (`docs/ICONS.md` lists all of them): `scripts/art/icons.json` says what each is drawn from, `scripts/art/icons.py
   [sheet …]` bakes the painted sheets into `src/assets/icons/`, `scripts/art/glyphs.py` writes the plain signs
-  (`src/ui/glyphdata.ts`), and `scripts/art/inventory.py` rewrites the list. A picture is `Art` (`ui/art.tsx`) or `Icon`, a sign
-  beside words is `Glyph` (`ui/icons.tsx`); a move's is `moveGlyph` (`ui/moves.ts`), read off its name. A new creature, skill,
+  (`src/ui/glyphdata.ts`), and `scripts/art/inventory.py` rewrites the list. What the hunter owns, fights, fields, uses or is paid is
+  a picture, `Art` (`ui/art.tsx`) or `Icon`; what only labels or sorts (a trait, a role, a family, a stat, a status, a
+  passive, an order, a tab, a window's head) is flat white, `Sign` (`ui/icons.tsx`), never a picture; a move's is `moveGlyph` (`ui/moves.ts`), read off its name. A new creature, skill,
   passive, blessing, habit, status, Seal, family or material needs its own (`tests/portraits.test.ts`), and a new outline's author
   goes in the Credits (`screens/Settings.tsx`).
 - Every sheet but a moment (`stage`) stands at one height, whatever it shows (`styles/gear.css`), and a System window is laid
