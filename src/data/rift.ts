@@ -10,7 +10,7 @@ export const RIFT_NAME = 'Daily Rift';
 export const RIFT_THEME = 'A Gate that opens at midnight and is gone by the next. Every hunter of a grade walks the same one, once.';
 
 /** Gates cleared before the Rift opens. */
-export const RIFT_OPENS = 3;
+export const RIFT_OPENS = 8;
 
 /** How many of the Seals' rules a Rift plays, drawn from its date: its modifiers. */
 export const RIFT_MODIFIERS = 2;

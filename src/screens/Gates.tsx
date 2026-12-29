@@ -1,22 +1,24 @@
 /** The Gates: the board, and the way to each Gate's brief (`./Brief`). */
 import { powerText } from '@/ui/power';
-import { useEffect, useState } from 'preact/hooks';
+import { Scene } from '@/ui/battle';
+import { Portrait } from '@/ui/portraits';
+import { VitalsStrip } from '@/ui/vitals';
+import { enterGate } from '@/app/flow';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
 import { board, bossKnown, dungeonById, enemyById, entryBlock, isPractice } from '@/core/gates';
 import { powerOf } from '@/core/combat';
 import { licensedRank } from '@/core/licence';
-import * as gear from '@/core/gear';
-import { SETS } from '@/data/sets';
 import * as forge from '@/core/forge';
 import { GATE_XP } from '@/core/progression';
 import * as contracts from '@/core/contracts';
 import * as ascension from '@/core/ascension';
 import { ASCENSION_FROM, ASCENSION_PAY, ASCENSION_RULED, BEYOND, MARK_MAX, MARKS, OVERCHARGE, PROOF, type Mark } from '@/data/ascension';
 import * as marks from '@/core/marks';
-import { GATES_LINE, GATES_TOUR } from '@/data/narrative';
+import { GATES_LINE } from '@/data/narrative';
 import * as system from '@/ui/system';
 import * as raid from '@/core/raid';
-import * as shadows from '@/core/shadows';
+import * as gear from '@/core/gear';
 import * as shop from '@/core/shop';
 import * as story from '@/core/story';
 import type { Dungeon, Rank, Save } from '@/core/types';
@@ -26,27 +28,25 @@ import * as vitals from '@/core/vitals';
 import { arena } from '@/app/router';
 import * as store from '@/store';
 import { useSave } from '@/store';
-import { Btn, Facts, Shards, useNow, Voice } from '@/ui/components';
-import { SysFrame } from '@/ui/frame';
+import { Btn, Facts, RankPlate, Shards, useNow, Voice } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
 import { Glyph } from '@/ui/icons';
 import { openSheet, sys, toast, tour } from '@/ui/overlays';
-import { VitalsBlock } from './Inventory';
 import * as feats from '@/core/feats';
 import * as par from '@/core/par';
 import { MedalHeld } from '@/ui/par';
 import { FEATS_PER_GATE } from '@/data/feats';
-import { markOf, openBrief } from './Brief';
+import { markOf, oddsHeld, oddsOf, openBrief } from './Brief';
 
 export { openBrief };
 
-function coachLine(s = store.get()) {
+/** Ryn speaks here only when something is wrong. */
+function coachLine(s = store.get()): string | null {
   const v = vitals.read(s);
   // Carried out of the last one and still feeling it: below half health, or tired.
   if (s.gates.last === 'defeated' && (v.fatigue > 50 || v.hp < v.hpMax / 2)) return GATES_LINE.carried;
   if (v.fatigue > 50) return GATES_LINE.tired;
-  if (!s.gates.clears) return GATES_LINE.first;
-  return GATES_LINE.settled;
+  return null;
 }
 
 export function Gates() {
@@ -55,10 +55,7 @@ export function Gates() {
   const day = dayKey();
 
   useEffect(() => {
-    if (!story.seen(s, 'gates-visited')) {
-      store.update((x) => story.markOnce(x, 'gates-visited'));
-      setTimeout(() => void intro(), 500);
-    }
+    if (!story.seen(s, 'gates-visited')) store.update((x) => story.markOnce(x, 'gates-visited'));
   }, []);
   // The board marks the Gates today's Daily Quests name, so showing it issues them, if nothing has yet.
   useEffect(() => {
@@ -69,104 +66,162 @@ export function Gates() {
   const practice = gates.find(isPractice);
   const run = s.gates.raid;
   const open = run ? dungeonById(run.dungeonId) : null;
+  const line = coachLine(s);
+  // The Practice Gate is the whole screen until it is cleared; the day's Gates follow it.
+  const deck = open ? [open] : practice ? [practice] : deckOf(s, gates, day);
   return (
-    <div class="stack gatehome">
-      <Voice>{coachLine(s)}</Voice>
-      {/* A run left open is one tap from where it stopped; its brief, from the board, holds Abandon. */}
-      {open && run && <RunCard d={open} steps={raid.stepsOf(raid.mapOf(open, run))} at={run.at} />}
-      {/* The practice Gate stands first, until it is cleared: Valcorde's tour points at it. */}
-      {practice && <ul class="glist gatehome__practice" data-tour="board"><GateRow s={s} d={practice} mark={markOf(s, practice, false, day)} i={0} /></ul>}
-      <GateRadar s={s} gates={gates} />
+    <div class="gatehome">
+      <VitalsStrip />
+      <GateDeck s={s} deck={deck} day={day} at={run && open ? run.at : null} />
+      {!practice && <GradeRail s={s} gates={gates} day={day} />}
       <HunterRow s={s} />
+      {line && <Voice>{line}</Voice>}
     </div>
   );
 }
 
-/** The run left open, gold while it waits: its Gate's portal, its name, how far in, and the way back. */
-function RunCard({ d, steps, at }: { d: Dungeon; steps: number; at: number }) {
+/**
+ * The Gates a hunter can enter, the one to take next first: Ryn's job, a Gate the day's quests name, one never cleared,
+ * strongest grade first; the rest by grade, down.
+ */
+function deckOf(s: Save, gates: Dungeon[], day: string): Dungeon[] {
+  const named = contracts.named(s, day);
+  const worth = (d: Dungeon) => {
+    const mark = markOf(s, d, named.has(d.id), day);
+    return (mark === 'Association' ? 60 : mark === 'Quest' ? 14 : mark === 'Chosen' ? 10 : 0) + (s.gates.cleared.includes(d.id) ? 0 : 12) + RANKS.indexOf(d.rank as Rank) * 10;
+  };
+  const by = gates.filter((d) => entryBlock(s, d) !== 'licence' && !s.gates.raid).sort((a, b) => worth(b) - worth(a));
+  // The deck never opens on a Gate that carries the hunter out: those they can hardly clear go to its end.
+  const at = by.findIndex((d) => leads(s, d, day));
+  return at > 0 ? [...by.slice(at), ...by.slice(0, at)] : by;
+}
+
+/** Whether a Gate may stand first: a few of the System's runs, enough to tell a hopeless one, read once for a hunter as they stand. */
+const LEAD = { runs: 8, rate: 0.25 };
+const led = new Map<string, boolean>();
+function leads(s: Save, d: Dungeon, day: string): boolean {
+  const key = `${day}|${d.id}|${s.hunter.level}|${Math.round(gear.power(s))}|${s.shadows.squad.join()}`;
+  const held = led.get(key);
+  if (held !== undefined) return held;
+  if (led.size > 60) led.clear();
+  const ok = raid.project(s, d, LEAD.runs).rate >= LEAD.rate;
+  led.set(key, ok);
+  return ok;
+}
+
+/** The day's Gates as cards, swiped through: each its own place, what waits at its end, the System's odds, and the way in. */
+function GateDeck({ s, deck, day, at }: { s: Save; deck: Dungeon[]; day: string; at: number | null }) {
+  const [now, setNow] = useState(0);
+  const rail = useRef<HTMLDivElement>(null);
+  const seen = () => {
+    const el = rail.current;
+    if (!el || !el.firstElementChild) return;
+    const w = (el.firstElementChild as HTMLElement).offsetWidth + 12;
+    setNow(Math.max(0, Math.min(deck.length - 1, Math.round(el.scrollLeft / w))));
+  };
+  const named = contracts.named(s, day);
+  if (!deck.length) return <div class="empty"><b>No open Gate</b><span>The next draw is at midnight.</span></div>;
   return (
-    <button type="button" class="runcard" style={`--rc: var(--rank-${d.rank})`} aria-label={`${d.name}, ${at} of ${steps}: Go Back In`}
-      onClick={() => { sfx.gate(); arena.set(d.id); }}>
-      <span class="gaterow__portal ga-portal"><i class="ga-portal__swirl" /><i class="ga-portal__core" /><Glyph name="roomEntrance" /></span>
-      <span class="runcard__body">
-        <b class="runcard__name">[{d.name}]</b>
-        <span class="runcard__steps" aria-hidden="true">{Array.from({ length: steps }, (_, i) => <i key={i} class={i < at ? 'is-on' : i === at ? 'is-here' : ''} />)}</span>
-        <small class="num">{at}/{steps}</small>
-      </span>
-      <span class="runcard__go">Go Back In<Glyph name="chevron" /></span>
-    </button>
+    <section class="gdeck" aria-label="Gates open to you" data-tour="board">
+      <div class={`gdeck__rail ${deck.length === 1 ? 'is-one' : ''}`} ref={rail} onScroll={seen}>
+        {deck.map((d, i) => <GateCard key={d.id} s={s} d={d} near={Math.abs(i - now) < 2} mark={markOf(s, d, named.has(d.id), day)} at={at} />)}
+      </div>
+      {deck.length > 1 && <div class="gdeck__dots" aria-hidden="true">{deck.map((d, i) => <i key={d.id} class={i === now ? 'is-on' : ''} />)}</div>}
+    </section>
   );
 }
 
-/**
- * The day's Gates as a radar, after the portals scattered over Solo Leveling: Arise's city: a sweep turning over
- * its rings, the count open at its hub with the redraw under it, and a portal to each grade round it, its count
- * beside it, starred where a marked Gate stands and locked beyond the licence. A portal opens the board on its
- * grade; View All Gates opens it whole.
- */
-function GateRadar({ s, gates }: { s: Save; gates: Dungeon[] }) {
-  const day = dayKey();
+const MARK_TEXT: Record<string, string> = { Training: 'Practice', Association: "Ryn's job", Quest: 'Daily Quest', Chosen: 'Chosen' };
+
+function GateCard({ s, d, near, mark, at }: { s: Save; d: Dungeon; near: boolean; mark?: string; at: number | null }) {
+  const known = bossKnown(s, d);
+  const boss = enemyById(d.boss);
+  const fresh = !isPractice(d) && !s.gates.cleared.includes(d.id);
+  const odds = useOdds(s, d, near && at === null);
+  const run = s.gates.raid;
+  const steps = at !== null && run ? raid.stepsOf(raid.mapOf(d, run)) : 0;
+  return (
+    <article class={`gcard ${near ? 'is-near' : ''}`} data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>
+      <button type="button" class="gcard__open" aria-label={`${d.name}, ${d.rank}-Rank: open its brief`} onClick={() => { sfx.tap(); openBrief(d); }}>
+        {near && <Scene d={d} horizon={0.74} />}
+        <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true"><Portrait id={d.boss} tone="red" /></span>
+        <span class="gcard__top">
+          <RankPlate rank={d.rank} size={38} />
+          {mark ? <span class={`gmark is-${mark.toLowerCase()}`}>{MARK_TEXT[mark]}</span> : fresh ? <span class="gmark is-fresh">Never cleared</span> : null}
+        </span>
+        <span class="gcard__text">
+          <b class="gcard__name">{d.name}</b>
+          <small>{known ? boss?.name : 'Boss unknown'}</small>
+        </span>
+      </button>
+      <div class="gcard__foot">
+        {at !== null
+          ? <span class="gcard__odds"><b class="num">{at}/{steps}</b><small>cleared so far</small></span>
+          : <span class="gcard__odds" data-tone={odds?.tone ?? 'wait'}><b class="num">{odds ? `${odds.rate}%` : '...'}</b><small>{odds?.text ?? 'Assessing'}</small></span>}
+        {at !== null
+          ? <Btn kind="primary" sound="gate" onClick={() => arena.set(d.id)}>Go Back In</Btn>
+          : <Btn kind="primary" sound="none" tour="enter" onClick={() => { if (entryBlock(s, d)) openBrief(d); else void enterGate(d, [], odds ? odds.rate / 100 : 1); }}>Enter</Btn>}
+      </div>
+    </article>
+  );
+}
+
+/** The System's odds on a Gate, worked out once the screen is drawn and the card is near. */
+function useOdds(s: Save, d: Dungeon, on: boolean) {
+  const [, bump] = useState(0);
+  const held = on ? oddsHeld(s, d) : null;
+  useEffect(() => {
+    if (!on || held) return;
+    const t = setTimeout(() => { oddsOf(store.get(), d); bump((n) => n + 1); }, 90);
+    return () => clearTimeout(t);
+  });
+  if (!held) return null;
+  const v = raid.verdict(held.rate);
+  return { rate: Math.round(held.rate * 100), text: v.text, tone: v.tone };
+}
+
+/** The day by grade, a tap on one opening the board on it, and the board whole at its head. */
+function GradeRail({ s, gates, day }: { s: Save; gates: Dungeon[]; day: string }) {
   const named = contracts.named(s, day);
   return (
-    <SysFrame kind="gates" class="gradar" tour="bands" label="Open Gates">
-      {/* The hunter's condition heads the radar's frame (the owner's call: one frame, where a strip of its own stood). */}
-      <div class="vitalstrip gradar__vitals" aria-label="Condition"><VitalsBlock /></div>
-      <div class="gradar__scope">
-        <i class="gradar__ring" /><i class="gradar__ring" /><i class="gradar__ring" />
-        <i class="gradar__sweep" aria-hidden="true" />
-        <span class="gradar__hub">
-          <b class="num">{gates.length}</b>
-          <small>Open Gates</small>
-          <small class="gradar__redraw">Redraw <b class="num">{hhmmss(msUntilMidnight())}</b></small>
-        </span>
-        {RANKS.map((r, i) => {
+    <section class="grail" data-tour="bands" aria-label="Today's Gates">
+      <button type="button" class="grail__head gradar__all" aria-label={`All Gates, ${gates.length} open`} onClick={() => { sfx.tap(); openBoard('all'); }}>
+        <b>All Gates</b><span class="num">{gates.length}</span>
+        <small class="num"><Glyph name="timer" />{hhmmss(msUntilMidnight())}</small><Glyph name="chevron" class="grail__go" />
+      </button>
+      <div class="grail__row">
+        {RANKS.map((r) => {
           const here = gates.filter((d) => d.rank === r);
           const shut = here.length > 0 && here.every((d) => entryBlock(s, d) === 'licence');
           const marked = here.some((d) => markOf(s, d, named.has(d.id), day) && !isPractice(d));
-          const a = ((-90 + i * 60) * Math.PI) / 180;
-          const pos = `left: ${50 + Math.cos(a) * 39}%; top: ${50 + Math.sin(a) * 39}%; --rc: var(--rank-${r})`;
           return (
-            <button type="button" key={r} class={`gradar__gate ${here.length ? '' : 'is-none'} ${shut ? 'is-shut' : ''}`} style={pos}
+            <button type="button" key={r} class={`gradar__gate ${here.length ? '' : 'is-none'} ${shut ? 'is-shut' : ''}`} style={`--rc: var(--rank-${r})`}
               aria-label={`${r}-Rank: ${here.length} open${shut ? ', beyond your licence' : ''}${marked ? ', one marked' : ''}`}
               onClick={() => { sfx.tap(); if (!here.length) toast(`No ${r}-Rank Gate opened today.`, 'warn'); else openBoard(r); }}>
-              <span class="ga-portal ga-portal--mini"><i class="ga-portal__swirl" /><i class="ga-portal__core" /><b>{r}</b></span>
-              {marked && <Glyph name="star" class="gradar__mark" />}
-              {shut && <Glyph name="lock" class="gradar__lock" />}
-              <small class="num">{here.length}</small>
+              <b>{r}</b>{shut ? <Glyph name="lock" /> : <small class="num">{here.length}</small>}
+              {marked && <i class="gradar__mark" />}
             </button>
           );
         })}
       </div>
-      <button type="button" class="gradar__all" onClick={() => { sfx.tap(); openBoard('all'); }}>View All Gates<Glyph name="chevron" /></button>
-    </SysFrame>
+    </section>
   );
 }
 
-/**
- * Under the radar, from Ascension's grade, the hunter's Ascension. Their licence stood here too; it is the Inventory's
- * alone now (the owner's call), at the foot of the hunter's page.
- */
+/** From Ascension's grade, the hunter's Ascension, as one row. */
 function HunterRow({ s }: { s: Save }) {
   const a = s.ascension;
   const unset = marks.unset(s);
   const told = story.seen(s, 'ascension-told');
   if (!ascension.ascensionOpen(s)) return null;
   return (
-    <section class="ghunter" aria-label="Hunter">
-      <div class="ghunter__cards">
-        {ascension.ascensionOpen(s) && (
-          // Gold only while something waits: a mark to set, or the card not yet opened.
-          <button type="button" class={`ghcard is-ascension ${unset > 0 || !told ? 'is-call' : ''}`} onClick={() => { sfx.tap(); openAscension(); }}>
-            <span class="ghcard__art"><Glyph name="crown" /><b class="num">{a.level}</b></span>
-            <span class="ghcard__text">
-              <small class="label">Ascension</small>
-              <b>{unset > 0 ? `${unset} ${unset === 1 ? 'mark' : 'marks'}` : !told ? 'New' : `${a.level}/${a.unlocked}`}</b>
-              <small>{a.level ? ascension.levelInfo(a.level).name : 'The board as it stands.'}</small>
-            </span>
-          </button>
-        )}
-      </div>
-    </section>
+    // Gold only while something waits: a mark to set, or the card not yet opened.
+    <button type="button" class={`ghcard is-ascension ${unset > 0 || !told ? 'is-call' : ''}`} onClick={() => { sfx.tap(); openAscension(); }}>
+      <Glyph name="crown" />
+      <span class="ghcard__text"><b>Ascension {a.level}</b><small>{a.level ? ascension.levelInfo(a.level).name : 'The board as it stands'}</small></span>
+      <span class="ghcard__side">{unset > 0 ? `${unset} ${unset === 1 ? 'mark' : 'marks'}` : !told ? 'New' : `Highest ${a.unlocked}`}</span>
+      <Glyph name="chevron" />
+    </button>
   );
 }
 
@@ -194,35 +249,25 @@ function BoardSheet() {
   const [band, setBand] = useState<Band>(boardBand === 'marked' && !marked ? 'all' : boardBand);
   const pick = (b: Band) => { sfx.tap(); boardBand = b; setBand(b); };
   const shown = gates.filter((d) => band === 'all' || (band === 'marked' ? !!marks.get(d.id) : d.rank === band));
-  const closed = s.gates.sealed.day === day ? s.gates.sealed.ids.length : 0;
-  // The open Gates the hunter has walked into, ever: a Gate cleared before the list was kept counts too.
-  const entered = gates.filter((d) => !isPractice(d) && (s.gates.entered.includes(d.id) || s.gates.cleared.includes(d.id))).length;
   const grades = RANKS.filter((r) => shown.some((d) => d.rank === r));
   return (
     <div class="stack gboard">
-      {/* The day at a glance, read not tapped, so no box: the facts between hairlines, as the brief sets its own. */}
-      <dl class="bfacts gboard__facts">
-        <div><dt>Open</dt><dd class="num">{gates.length}</dd></div>
-        <div><dt>Entered</dt><dd class="num">{entered}</dd></div>
-        <div><dt>Closed</dt><dd class="num">{closed}</dd></div>
-        <div class="is-redraw"><dt>Redraw</dt><dd class="num countdown"><Glyph name="timer" />{hhmmss(msUntilMidnight())}</dd></div>
-      </dl>
       {/* The rail, as the reference games filter their stages: a portal to each grade in its colour, lit and underlined when picked. */}
       <div class="gbands" role="tablist" aria-label="Filter Gates">
         <button type="button" role="tab" aria-selected={band === 'all'} aria-label={`All, ${gates.length}`} class={`gband-tab is-all ${band === 'all' ? 'is-on' : ''}`} onClick={() => pick('all')}>
-          <span class="gband-tab__ring"><b>All</b></span><small class="num">{gates.length}</small>
+          <b>All</b><small class="num">{gates.length}</small>
         </button>
         {marked > 0 && (
           <button type="button" role="tab" aria-selected={band === 'marked'} aria-label={`Marked, ${marked}`} title="Marked" class={`gband-tab is-marked ${band === 'marked' ? 'is-on' : ''}`} onClick={() => pick('marked')}>
-            <span class="gband-tab__ring"><Glyph name="star" /></span><small class="num">{marked}</small>
+            <Glyph name="star" /><small class="num">{marked}</small>
           </button>
         )}
         {RANKS.map((r) => {
           const n = gates.filter((d) => d.rank === r).length;
           return (
-            <button type="button" role="tab" key={r} aria-selected={band === r} aria-label={`${r}-Rank, ${n}`} data-rank={r} class={`gband-tab ${band === r ? 'is-on' : ''} ${n ? '' : 'is-empty'}`}
+            <button type="button" role="tab" key={r} aria-selected={band === r} aria-label={`${r}-Rank, ${n}`} data-rank={r} style={`--rc: var(--rank-${r})`} class={`gband-tab ${band === r ? 'is-on' : ''} ${n ? '' : 'is-empty'}`}
               onClick={() => { if (n) pick(r); else { sfx.tap(); toast(`No ${r}-Rank Gate opened today.`, 'warn'); } }}>
-              <span class="gband-tab__ring ga-portal ga-portal--mini"><i class="ga-portal__swirl" /><i class="ga-portal__core" /><b>{r}</b></span><small class="num">{n}</small>
+              <b style={`color: var(--rank-${r})`}>{r}</b><small class="num">{n}</small>
             </button>
           );
         })}
@@ -242,7 +287,7 @@ function GradeBand({ s, r, gates, marks, k }: { s: Save; r: Rank; gates: Dungeon
       {/* A grade is a divider, not a box: its letter in its colour, what a clear pays, how many stand open, a rule in its colour. */}
       <header class="gband__head">
         <b class="gband__rank"><span class="gband__letter">{r}</span>-Rank</b>
-        <small class="gband__pay">Clear: <Facts items={[<>XP <b class="num">{Math.round(GATE_XP[r] * pay)}</b></>, <Shards n={shop.gateShards(r, pay)} />]} /></small>
+        <small class="gband__pay"><Facts items={[<>XP <b class="num">{Math.round(GATE_XP[r] * pay)}</b></>, <Shards n={shop.gateShards(r, pay)} />]} /></small>
         <span class="gband__count">{shut ? <><Glyph name="lock" /> Licence</> : <><b class="num">{gates.length}</b> {gates.length === 1 ? 'Gate' : 'Gates'}</>}</span>
       </header>
       <ul class="glist">
@@ -253,9 +298,8 @@ function GradeBand({ s, r, gates, marks, k }: { s: Save; r: Rank; gates: Dungeon
 }
 
 /**
- * A Gate's row: its portal, its name and what stands at its end, what marks it, its first-clear bounty
- * while it has never been cleared, the set it is home to, and how many of the creatures known to walk
- * in it already serve as Shadows. It opens the brief.
+ * A Gate's row: its place in small, its name, its boss, and at the right the boss's power. One chip at most says why it
+ * is worth a look today; its stars and its medal show once any is held. Everything else about it is its brief's.
  */
 function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefined; i: number }) {
   const locked = entryBlock(s, d) === 'licence';
@@ -263,74 +307,32 @@ function GateRow({ s, d, mark, i }: { s: Save; d: Dungeon; mark: string | undefi
   const boss = enemyById(d.boss);
   const practice = isPractice(d);
   const cleared = s.gates.cleared.includes(d.id);
-  // The creatures it holds; the boss counts once it is known, as the brief shows it.
-  const inside = [...new Set([...d.mobs, d.elite, known ? d.boss : undefined].filter((x): x is string => !!x))];
-  const bound = inside.filter((id) => shadows.isBound(s, id)).length;
-  // The set blueprints its clears leave, as one count: the designs of its home sets known, of all of them.
-  const sets = SETS.filter((x) => x.home === d.id);
-  const pieces = sets.flatMap((x) => gear.setPieces(x.id).map((p) => p.id));
-  const held = pieces.filter((id) => forge.knows(s, id)).length;
-  // What a first clear adds: the bounty, at the level the hunter walks in at.
-  const bounty = !cleared && !practice ? shop.gateShards(d.rank, 2 * ascension.payShare(ascension.entryLevel(s, d, false))) : 0;
-  // The materials the hunter has tagged to find that this Gate leaves: the Forge's anvil, and their names.
+  const met = practice ? 0 : feats.featsOf(d).filter((id) => feats.metOn(s, d).includes(id)).length;
+  const best = practice ? null : par.bestOn(s, d);
   const tracked = practice ? [] : forge.trackedAt(s, d, ascension.entryLevel(s, d, false));
-  // The boss's power once it is known, at the card's right as the reference games set a stage's recommended level.
   const might = known && boss ? powerOf(boss.base) : null;
   return (
     <li style={`--i: ${Math.min(i, 8)}`}>
-      <button type="button"
-        class={`sysbox gaterow ${locked ? 'is-shut' : ''} ${practice ? 'is-practice' : ''} ${cleared ? 'is-cleared' : ''} ${mark ? `is-${mark.toLowerCase()}` : ''} ${d.id === 'DNG-HOLLOW' ? 'is-monarch' : ''}`}
+      <button type="button" class={`gaterow ${locked ? 'is-shut' : ''} ${practice ? 'is-practice' : ''} ${cleared ? 'is-cleared' : ''} ${d.id === 'DNG-HOLLOW' ? 'is-monarch' : ''}`}
         onClick={() => { sfx.tap(); if (locked) toast(`Your licence does not cover ${d.rank}-Rank yet.`, 'warn'); else openBrief(d); }}>
-        <span class="gaterow__portal ga-portal">
-          <i class="ga-portal__swirl" /><i class="ga-portal__core" />
-          {locked ? <Glyph name="lock" /> : <Glyph name={known ? 'roomBoss' : 'unknown'} />}
-          {/* Cleared once: a tick on the portal's corner, the name left as it is. */}
+        <span class="gaterow__art">
+          <Scene d={d} horizon={0.7} />
+          {locked ? <Glyph name="lock" /> : known ? <Portrait id={d.boss} tone="red" /> : null}
           {cleared && !practice && <span class="gaterow__done" aria-label="Cleared"><Glyph name="check" /></span>}
         </span>
         <span class="gaterow__body">
-          <span class="gaterow__name"><b>[{d.name}]</b></span>
-          <small class="gaterow__boss">{locked ? `Licence: ${d.rank}-Rank` : known ? <>Boss: <span class="warn">{boss?.name}</span></> : 'Boss: ?'}</small>
-          {/* The counts first, the Shadows bound and the set blueprints known, so they line up row to row; then what marks it. */}
-          <span class="gaterow__tags">
-            {inside.length > 0 && !practice && (
-              <span class={`gtag is-shadows ${bound === inside.length ? 'is-full' : ''}`} aria-label={`Shadows bound: ${bound} of ${inside.length}`}>
-                <Glyph name="shadows" /><span class="num">{bound}/{inside.length}</span>
-              </span>
-            )}
-            {/* Its Feats: a star to each, gold once met here. */}
-            {!practice && (() => {
-              const met = feats.featsOf(d).filter((id) => feats.metOn(s, d).includes(id)).length;
-              return (
-                <span class={`gtag is-feats ${met === FEATS_PER_GATE ? 'is-full' : ''}`} aria-label={`Feats met: ${met} of ${FEATS_PER_GATE}`}>
-                  {Array.from({ length: FEATS_PER_GATE }, (_, i) => <i key={i} class={i < met ? 'is-on' : ''} aria-hidden="true">★</i>)}
-                </span>
-              );
-            })()}
-            {/* Its medal against par: the best held, dashed while none is. */}
-            {!practice && <MedalHeld best={par.bestOn(s, d)} />}
-            {pieces.length > 0 && (
-              <span class={`gtag is-pieces ${held >= pieces.length ? 'is-full' : ''}`} title={`Set blueprints known: ${sets.map((x) => x.id).join(', ')}`} aria-label={`Set blueprints known: ${held} of ${pieces.length}`}>
-                <Glyph name="blueprint" /><span class="num">{held}/{pieces.length}</span>
-              </span>
-            )}
-            {mark && <span class={`gtag is-${mark.toLowerCase()}`}>{mark}</span>}
-            {bounty > 0 && <span class="gtag is-bounty" title="First-clear bounty">Bounty <Shards n={bounty} /></span>}
-            {tracked.length > 0 && (
-              <span class="gtag is-tracked" title={`Tracked: ${tracked.map((id) => forge.materialById(id)?.name).join(', ')}`}
-                aria-label={`Tracked materials here: ${tracked.map((id) => forge.materialById(id)?.name).join(', ')}`}>
-                <Glyph name="forge" />{tracked.length > 1 && <span class="num">{tracked.length}</span>}
-              </span>
-            )}
-          </span>
-        </span>
-        {locked
-          ? <span aria-hidden="true" />
-          : (
-            <span class={`gaterow__might ${might === null ? 'is-unknown' : ''}`} aria-label={might === null ? 'Boss power unknown' : `Boss power ${powerText(might)}`}>
-              <Glyph name="power" /><b class="num">{might === null ? '?' : powerText(might)}</b>
+          <b class="gaterow__name">{d.name}</b>
+          <small class="gaterow__boss">{locked ? `Licence: ${d.rank}-Rank` : known ? boss?.name : 'Boss unknown'}</small>
+          {(mark || met > 0 || best || tracked.length > 0) && (
+            <span class="gaterow__tags">
+              {mark && <span class={`gmark is-${mark.toLowerCase()}`}>{MARK_TEXT[mark]}</span>}
+              {met > 0 && <span class="gaterow__stars" aria-label={`Feats met: ${met} of ${FEATS_PER_GATE}`}>{Array.from({ length: FEATS_PER_GATE }, (_, k) => <i key={k} class={k < met ? 'is-on' : ''} aria-hidden="true">★</i>)}</span>}
+              {best && <MedalHeld best={best} />}
+              {tracked.length > 0 && <span class="gtag is-tracked" title={`Tracked: ${tracked.map((id) => forge.materialById(id)?.name).join(', ')}`} aria-label={`Tracked materials here: ${tracked.map((id) => forge.materialById(id)?.name).join(', ')}`}><Glyph name="forge" /></span>}
             </span>
           )}
-        <Glyph name="chevron" class="gaterow__go" />
+        </span>
+        {!locked && <span class={`gaterow__might ${might === null ? 'is-unknown' : ''}`} aria-label={might === null ? 'Boss power unknown' : `Boss power ${powerText(might)}`}><Glyph name="power" /><b class="num">{might === null ? '?' : powerText(might)}</b></span>}
       </button>
     </li>
   );
@@ -590,10 +592,4 @@ function MarkList() {
       <small class="ascension__proof">Upgrade limit: Perfect +{ascension.overCap(s)}</small>
     </section>
   );
-}
-
-async function intro() {
-  await tour({
-    who: 'coach', title: 'The Gates', steps: GATES_TOUR,
-  });
 }

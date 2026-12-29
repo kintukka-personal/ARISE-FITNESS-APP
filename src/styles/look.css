@@ -1,0 +1,101 @@
+/* ------------------------------------------------------------------ the bars */
+
+.topbar { position: fixed; inset: 0 0 auto; z-index: var(--z-chrome); display: flex; align-items: center; gap: 10px; height: calc(var(--topbar-h) + var(--safe-t)); padding: var(--safe-t) 14px 0; background: linear-gradient(180deg, var(--void) 62%, transparent); }
+.topbar__mid { flex-direction: row; align-items: center; gap: 8px; max-width: none; }
+.topbar__who { flex: 1; min-width: 0; }
+.topbar__name { font-size: 1.02rem; letter-spacing: 0; line-height: 1.15; }
+.topbar__name .facts__one + .facts__one { color: var(--ink-3); font-weight: 500; opacity: 1; }
+.xpbar { display: flex; align-items: center; gap: 7px; margin-top: 3px; }
+.xpbar > b { font-size: 0.8rem; color: var(--ink-2); line-height: 1; }
+.xpbar__track { position: relative; flex: 1; max-width: 190px; height: 5px; overflow: hidden; border-radius: 3px; background: var(--lift-2); }
+.xpbar__fill { position: absolute; inset: 0; border-radius: inherit; transform-origin: left; background: var(--gold); transition: transform 600ms var(--ease); }
+.topbar__purse, .topbar__cog { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 36px; padding: 0 11px; border-radius: 18px; background: var(--lift); font-size: 0.94rem; font-weight: 700; }
+.topbar__purse::after, .topbar__cog::after { content: ''; position: absolute; inset: -5px -2px; }
+.topbar__cog { width: 36px; padding: 0; color: var(--ink-2); }
+.topbar__cog .ico { width: 18px; height: 18px; }
+
+.navbar { position: fixed; inset: auto 0 0; z-index: var(--z-chrome); display: grid; grid-template-columns: repeat(4, 1fr); height: calc(var(--nav-h) + var(--safe-b)); padding: 0 6px var(--safe-b); background: rgba(9, 13, 24, 0.97); box-shadow: 0 -1px 0 var(--sys-hair); }
+.nav__btn { font-size: 0.78rem; font-weight: 600; letter-spacing: 0; transition: color 160ms; }
+.nav__btn .ico { width: 23px; height: 23px; }
+.nav__btn > .ico { position: relative; z-index: 1; }
+.nav__btn::before { content: ''; position: absolute; top: 7px; left: 50%; width: 54px; height: 30px; margin-left: -27px; border-radius: 15px; background: color-mix(in srgb, var(--accent) 20%, transparent); opacity: 0; transform: scaleX(0.5); transition: opacity 160ms, transform 220ms var(--ease); }
+.nav__btn.is-active { color: #fff; }
+.nav__btn.is-active > .ico { color: var(--accent); }
+.nav__btn.is-active::before { opacity: 1; transform: none; }
+.nav__btn .badge { z-index: 2; top: 6px; right: calc(50% - 24px); min-width: 16px; height: 16px; font-size: 0.72rem; line-height: 16px; }
+.nav__btn .badge.is-dot { top: 8px; right: calc(50% - 16px); min-width: 9px; width: 9px; height: 9px; padding: 0; box-shadow: 0 0 0 2px #090d18; background: var(--gold); }
+
+/* A glass plane with one lit edge along its top in its kind's colour. The boxes the frame used to be made of are gone. */
+.sysframe {
+  --win: var(--mana);
+  --win-glow: var(--mana-glow);
+  --accent: var(--win);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--win) 9%, #0d1322), #0b101d 120px);
+  color: var(--sys-ink);
+  font-family: var(--font-sys);
+}
+.sysframe--gold { --win: var(--gold); --win-glow: var(--gold-glow); }
+.sysframe--gates { --win: var(--ember); --win-glow: var(--ember-glow); }
+.sysframe--shadow { --win: var(--arcane); --win-glow: var(--arcane-glow); }
+.sysframe--redgate { --win: var(--sysred); --win-glow: rgba(255, 47, 62, 0.6); }
+.sysframe__glass { position: relative; display: flex; flex-direction: column; gap: 14px; min-height: 0; padding: 16px; }
+.sysrail { position: absolute; z-index: 1; top: 0; left: 20px; right: 20px; height: 2px; border-radius: 1px; pointer-events: none; background: linear-gradient(90deg, transparent, var(--win) 30% 70%, transparent); }
+.sysrail--bottom { display: none; }
+.sysbox { border-radius: var(--r-md); background: var(--lift); }
+
+/* Its head: the title at the left, plain, the way out at the right. */
+.syshead { position: relative; display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.syshead__title { display: block; flex: 1; min-width: 0; padding: 0; overflow: hidden; background: none; font-size: 1.32rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; text-overflow: ellipsis; }
+.syshead__title.is-card { font-size: 1.15rem; }
+.syshead__title.is-card small { display: block; margin-bottom: 1px; color: color-mix(in srgb, var(--win) 80%, #fff); font-size: 0.75rem; font-weight: 600; letter-spacing: 0; }
+.syshead__icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: color-mix(in srgb, var(--win) 16%, transparent); color: var(--win); }
+.syshead__icon > .ico { width: 22px; height: 22px; }
+.syshead__boxwrap { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; }
+.syshead__extra { flex: none; }
+.syshead__tools { display: flex; flex: none; align-items: center; gap: 6px; }
+
+/* ------------------------------------------------------------------ sheets */
+
+.sheet__scrim { background: rgba(1, 3, 9, 0.72); }
+.sheet__panel.sysframe { width: 100%; max-width: 560px; max-height: calc(100dvh - var(--safe-t) - 18px); margin: 0 auto; padding: 0; border: 0; border-radius: 24px 24px 0 0; }
+.sheet__glass { gap: 0; padding: 12px 0 0; }
+.sheet__glass > .syshead { flex: none; padding: 0 10px 8px 18px; }
+.sheet__glass .sheet__body { flex: 1; min-height: 0; padding: 8px 16px calc(20px + var(--safe-b)); scrollbar-width: none; }
+.sheet__body::-webkit-scrollbar { display: none; }
+.sheet__panel:not(.sysframe) { border: 0; border-radius: 24px 24px 0 0; background: #0c1220; }
+.sheet__panel .toggle__track, .sheet__panel .toggle__track::after { border-radius: 99px; }
+
+/* ------------------------------------------------------------------ buttons: one filled, the rest quiet */
+
+.btn { border: 0; border-radius: var(--r-md); background: var(--lift-2); color: var(--ink); font-size: 0.94rem; font-weight: 700; letter-spacing: 0; transition: transform 90ms ease-out, filter 120ms, opacity 160ms; }
+.btn:active { transform: scale(0.96); filter: brightness(1.2); }
+.btn--ghost { background: var(--lift); color: var(--ink-2); }
+.btn--sm { min-height: 38px; }
+.btn--lg { min-height: 54px; font-size: 1.05rem; }
+.btn--primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 84%, #fff), var(--accent)); color: #04121c; }
+.btn--gold { background: linear-gradient(180deg, #ffdd8d, var(--gold)); color: #231600; }
+.btn--danger { background: rgba(255, 77, 109, 0.16); color: #ff8ea2; }
+.btn--light { background: #fff; color: #06121c; }
+.sysframe .btn { font-family: var(--font-sys); font-weight: 600; }
+.sysframe .btn:not(.btn--primary, .btn--gold, .btn--danger, .btn--light, .holdbtn):hover { filter: brightness(1.15); }
+.sysframe .btn--primary, .sysframe .btn--gold { font-weight: 700; }
+.sysframe .btn--gold .ico { color: inherit; }
+.sysframe .btn[disabled] { opacity: 1; background: var(--lift); color: var(--ink-3); }
+.iconbtn { width: 44px; height: 44px; border: 0; border-radius: 14px; background: none; color: var(--ink-2); }
+.sysframe .iconbtn { color: var(--ink-2); }
+.iconbtn.is-on, .sysframe .iconbtn.is-on { background: rgba(255, 203, 92, 0.14); }
+.seg { gap: 3px; padding: 3px; border: 0; border-radius: var(--r-md); background: var(--lift); }
+.seg > button { flex: 1; min-height: 36px; padding: 0 11px; border-radius: 9px; background: none; color: var(--ink-2); font-size: 0.86rem; font-weight: 600; text-align: center; }
+.seg > button.is-on { background: var(--lift-2); color: #fff; box-shadow: inset 0 0 0 1px var(--sys-hair); }
+.sysframe .seg.bag__views { border: 0; border-radius: var(--r-md); }
+.sysframe .bag__views .seg__btn { background: none; box-shadow: none; }
+.sysframe .bag__views .seg__btn.is-on { background: var(--lift-2); box-shadow: none; }
+
+.panel { border: 0; border-radius: var(--r-lg); box-shadow: none; }
+.card { border: 0; border-radius: var(--r-md); }
+.fold { border: 0 !important; background: var(--lift) !important; border-radius: var(--r-md) !important; }

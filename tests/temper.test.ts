@@ -17,7 +17,7 @@ function perfect(s: Save, slot = 'Weapon', rank = 'A', id = 'temper-test'): Item
   return s.items.find((x) => x.id === id)!;
 }
 
-const rich = (s: Save) => { s.wallet.shards = 1e6; s.materials = { ...s.materials, [EMBER.id]: 1e4 }; return s; };
+const rich = (s: Save) => { s.wallet.shards = 1e6; s.materials = { ...s.materials, [EMBER.id]: 1e4 }; s.hunter.rank = 'B'; return s; };
 
 describe('Tempering', () => {
   it('opens on a perfect piece of C-Rank or higher, never on issued kit or a piece short of perfect', () => {
@@ -83,6 +83,7 @@ describe('Tempering', () => {
     expect(s.wallet.shards).toBe(shards);
     // Short of Ember, no temper.
     const poor = defaults();
+    poor.hunter.rank = 'B';
     const p = perfect(poor, 'Weapon', 'A', 'p');
     poor.wallet.shards = 1e6;
     expect(temper.blocked(poor, p.id, 'Critical Chance')).toBe('short');
@@ -105,6 +106,11 @@ describe('Tempering', () => {
   it('the balance tools’ hunter who keeps up carries the System’s property at the middle of its range', () => {
     const s = defaults();
     const it = perfect(s, 'Weapon', 'S', 'w');
+    // Below B-Rank, tempering is shut to the System's hunter as to anyone.
+    temper.autoTemper(s);
+    expect(it.temper).toBeUndefined();
+    expect(temper.blocked(s, it.id, 'Critical Chance')).toBe('shut');
+    s.hunter.rank = 'B';
     temper.autoTemper(s);
     expect(it.temper?.stat).toBe(temper.systemStat(it));
     expect(temper.share(it, it.temper!)).toBeCloseTo(0.5, 2);

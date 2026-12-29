@@ -19,13 +19,37 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - name: Typecheck, unit tests and build
+        run: npm run check
+
+  # Beside the check, not after it: it builds for itself, which takes seconds.
+  smoke:
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.playwright
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npx vite build
+      - name: Playwright's version
+        id: playwright
+        run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Chromium, from the last run of the same Playwright
+        id: chromium
+        uses: actions/cache@v4
+        with:
+          path: .playwright
+          key: chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - if: steps.chromium.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+      - if: steps.chromium.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
       - name: Smoke test in Chromium
-        run: |
-          npx playwright install --with-deps chromium
-          npm run smoke
+        run: npm run smoke
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

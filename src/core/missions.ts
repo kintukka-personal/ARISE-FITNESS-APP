@@ -13,6 +13,7 @@ import { setById } from '@/data/sets';
 import { gateRank, STAT_CAP } from './progression';
 import type { Attrs, Save, Stat } from './types';
 import { STATS } from './types';
+import { powerText } from './shown';
 
 export type MissionTier = 'minor' | 'major' | 'legend' | 'myth';
 export const TIER_NAMES: Record<MissionTier, string> = { minor: 'Citation', major: 'Directive', legend: 'Edict', myth: 'Testament' };
@@ -24,6 +25,10 @@ export interface Mission { id: string; name: string; tier: MissionTier; did: str
 const fromGate = (s: Save) => s.items.some((it) => !defOf(it)?.issued);
 const metGrades = (s: Save) => new Set(s.gates.met.map((id) => id.split('-')[1]));
 const felled = (s: Save) => Object.values(s.stats.killsByFamily).reduce((a, b) => a + b, 0);
+/** The equipment score of Kitted Properly, in the engine's figure; its line reads it as the screens show it. */
+const KITTED = 300;
+/** Transmissions a hunter need not receive to hold the whole record: being carried out is no part of it. */
+const MISSABLE = new Set(['first_defeat']);
 const families = (s: Save) => Object.keys(s.stats.killsByFamily).length;
 /** The most creatures one Shadow has helped fell. */
 const bestShadow = (s: Save) => s.shadows.army.reduce((n, x) => Math.max(n, x.kills), 0);
@@ -75,10 +80,10 @@ export const MISSIONS: Mission[] = [
   { id: 'delver', name: 'Delver', tier: 'major', did: 'Clear 10 Gates.', grant: { STR: 2, VIT: 1 }, check: (s) => s.gates.clears >= 10 },
   { id: 'legendary_find', name: 'Legendary Find', tier: 'major', did: 'Recover an S-Rank item.', grant: { PER: 3 }, check: (s) => s.items.some((it) => defOf(it)?.rank === 'S') },
   { id: 'fully_kitted', name: 'Fully Kitted', tier: 'major', did: `Fill all ${SLOTS.length} equipment slots.`, grant: { free: 2 }, check: (s) => worn(s).length >= SLOTS.length },
-  { id: 'well_equipped', name: 'Kitted Properly', tier: 'major', did: 'Reach 300 Equipment Score.', grant: { STR: 1, VIT: 2 }, check: (s) => power(s) >= 300 },
+  { id: 'well_equipped', name: 'Kitted Properly', tier: 'major', did: `Reach ${powerText(KITTED)} Equipment Power.`, grant: { STR: 1, VIT: 2 }, check: (s) => power(s) >= KITTED },
   { id: 'shadow_army', name: 'An Army Of Your Own', tier: 'major', did: 'Bind 5 Shadows.', grant: { free: 3 }, check: (s) => s.shadows.army.length >= 5 },
   { id: 'shadow_legion', name: 'A Legion', tier: 'major', did: 'Bind 10 Shadows.', grant: { slot: 1 }, check: (s) => s.shadows.army.length >= 10 },
-  { id: 'read_everything', name: 'The Whole Record', tier: 'major', did: 'Receive every transmission.', grant: { INT: 2, PER: 1 }, check: (s) => BEATS.every((b) => s.story.includes(b.id)) },
+  { id: 'read_everything', name: 'The Whole Record', tier: 'major', did: 'Receive every transmission.', grant: { INT: 2, PER: 1 }, check: (s) => BEATS.every((b) => MISSABLE.has(b.id) || s.story.includes(b.id)) },
   { id: 'regular_company', name: 'Regular Company', tier: 'major', did: 'Clear 10 Gates with the same hunter.', grant: { STR: 1, VIT: 1 }, check: (s) => Object.values(s.gates.together).some((n) => n >= 10) },
   { id: 'wide_acquaintance', name: 'A Wide Acquaintance', tier: 'major', did: 'Raid with 100 different hunters.', grant: { PER: 2, INT: 1 }, check: (s) => s.gates.met.length >= 100 },
   { id: 'every_grade', name: 'The Whole Ladder', tier: 'major', did: 'Raid with a hunter of every grade, E to S.', grant: { PER: 3 }, check: (s) => ['E', 'D', 'C', 'B', 'A', 'S'].every((r) => metGrades(s).has(r)) },

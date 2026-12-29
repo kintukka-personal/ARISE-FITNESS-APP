@@ -19,11 +19,13 @@ import * as blessings from './blessings';
 import { SETS } from '@/data/sets';
 import { tricksOf, type TrickId } from '@/data/tricks';
 import { battle, counts, POTION_HEAL, STATUS, THROWABLES, thrownBy, throwOrder, Unit, type Ev, type FightResult, type ThrowId, type Turn, type UnitSpec } from './combat';
-import { across, build, chamberOf, choiceLayers, isFight, mapSeed, next, pairKey, sealOf, passages, reach, sight, systemPick, systemRoad, systemWalk, type Chamber, type GateMap, type MapNode, type Openings } from './map';
-import { dungeonById, enemyById, allies as alliesFor, isPractice, type Ally, seal, rankIdx } from './gates';
+import { across, asOpened, build, LAYOUT, chamberOf, choiceLayers, isFight, mapSeed, next, pairKey, sealOf, passages, reach, sight, systemPick, systemRoad, systemWalk, type Chamber, type GateMap, type MapNode, type Openings } from './map';
+import { PRACTICE_CHARGE, PRACTICE_KIT } from '@/data/special';
+import { dungeonById, enemyById, allies as alliesFor, HOLLOW_THRONE, isPractice, type Ally, seal, rankIdx } from './gates';
 import { boosted, grant, make, ofRank, rollBonuses, setBonuses, setBoons, setPieces, sumBonuses, worn as wornItems } from './gear';
 import * as forge from './forge';
 import { BOOST_CAP, GATE_XP, grantXP, kitFor, practiceAward, type XpResult } from './progression';
+import { opens } from './opens';
 import * as tree from './skilltree';
 import { licensedRank } from './licence';
 import * as asc from './ascension';
@@ -52,7 +54,7 @@ import type { MedalId } from '@/data/par';
 import { LOG_MAX } from './save';
 import type { AssocMove } from './association';
 import * as shop from './shop';
-import type { Dungeon, Item, OpenRaid, Order, Rank, RunTally, Save, Shadow, ShadowItem, Tactic } from './types';
+import type { Dungeon, Enemy, Item, OpenRaid, Order, Rank, RunTally, Save, Shadow, ShadowItem, StockId, Tactic } from './types';
 import { RANKS } from './types';
 import { clamp, dayKey, rng } from './util';
 import * as vitals from './vitals';
@@ -63,6 +65,13 @@ export const HERO = { hp: 2, atk: 1.5 };
 /** Enemies scale to an expected party, never the actual one, so every extra body helps. */
 export const EXPECTED_PARTY: Record<string, number> = { E: 4, D: 4, C: 5, B: 5, A: 6, S: 6 };
 const BOSS_HP = 2.5;
+/**
+ * How long a grade's creatures stand: a share of their HP, and a further share of a boss's. Calibration answers a lower
+ * share with harder hits, so this sets how many rounds a fight takes and never how often it is won.
+ */
+export const PACE: Record<string, { hp: number; boss: number }> = {
+  E: { hp: 0.6, boss: 0.9 }, D: { hp: 1, boss: 0.75 }, C: { hp: 1, boss: 1 }, B: { hp: 1, boss: 1 }, A: { hp: 1, boss: 1 }, S: { hp: 1, boss: 1 },
+};
 const ROOM_RECOVERY = 0.25;
 /** A downed hunter is pulled back up between chambers if the party held. */
 const REVIVE = 0.15;
@@ -120,7 +129,10 @@ export function partySpecs(s: Save, d: Dungeon, day: string, squadIds?: string[]
   const squad = isPractice(d) ? [] : squadIds ? squadIds.map((id) => s.shadows.army.find((x) => x.id === id)).filter((x): x is Shadow => !!x) : shadows.squad(s);
   const bonus = marks.shadowBonus(s);
   const built = kin.makeOf(squad);
-  const hero = heroSpec(s, now, level);
+  const own = heroSpec(s, now, level);
+  // Nobody walks into the Practice Gate with nothing but a Strike: a hunter with no skill yet fights with their Path's first.
+  const taught = isPractice(d) && !(own.kit ?? []).length ? tree.starterOf(s) : null;
+  const hero = taught ? { ...own, kit: [taught.name], own: [tree.skillAt(taught, 1)] } : own;
   const lead = Object.keys(built.aura).length ? { ...hero, bonus: sumBonuses(hero.bonus ?? {}, built.aura) } : hero;
   const allies = alliesAt(d, day, licensedRank(s), level, seals).map(allySpec).map((a) => (Object.keys(built.aura).length ? { ...a, bonus: sumBonuses(a.bonus ?? {}, built.aura) } : a));
   return [lead, ...allies, ...squad.map((sh, i) => shadowSpec(sh, i, sumBonuses(bonus, built.aura, kin.kinBonusOf(sh, built))))];
@@ -201,15 +213,25 @@ export const conditionOf = (ref: string, boss: boolean) => (boss ? BOSS_CONDITIO
 /** Per-gate difficulty, from calibration, or a Spire block's own. Exported so the calibrator can drive it. */
 export const tuneOf = (d: Dungeon) => d.scale ?? GATE_TUNE[d.id] ?? 1;
 
+/**
+ * How a creature's wind-up runs. A heavy strikes with nothing else, and at the hunter; in an E-Rank Gate every wind-up is
+ * at the hunter, whose Guard answers it, so the first Gates teach it. Past them a boss picks its target as it always has.
+ */
+function chargeOf(e: Enemy, d: Dungeon, head: boolean): Pick<UnitSpec, 'charge'> {
+  if (head) return isPractice(d) ? { charge: PRACTICE_CHARGE } : d.rank === 'E' ? { charge: { hunts: true } } : {};
+  return e.heavy ? { charge: { hunts: true, always: true } } : {};
+}
+
 function foeUnits(c: Chamber, d: Dungeon, index: number, level = 0, might = 1, seals: readonly SealId[] = []): Unit[] {
-  // The run's Seals: Heavier Air fights a level up, Wardens Wake wakes the Gatekeeper, Swollen swells every creature.
-  const k = (EXPECTED_PARTY[d.rank] ?? 4) / 3 * sealing.hpShare(seals);
-  const t = tuneOf(d) * asc.ascensionTune(level + sealing.levelsUp(seals)) * (c.elite ? asc.eliteShare(level) * sealing.eliteShare(seals) : 1) * might;
+  // The run's Seals: Heavier Air makes every creature stronger, Wardens Wake wakes the Gatekeeper, Swollen swells every creature.
+  const pace = PACE[d.rank] ?? PACE.C;
+  const k = (EXPECTED_PARTY[d.rank] ?? 4) / 3 * sealing.hpShare(seals) * pace.hp;
+  const t = tuneOf(d) * asc.ascensionTune(level) * sealing.foeShare(seals) * (c.elite ? asc.eliteShare(level) * sealing.eliteShare(seals) : 1) * might;
   const units = c.foes.map((id, j) => {
     const e = enemyById(id)!;
     // Its behaviours: its role's, its family's from C-Rank, and a wind-up for the chamber's boss or Gatekeeper.
     const head = j === 0 && (c.boss || c.elite || !!c.champion);
-    return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', base: e.base, kit: e.kit, passives: e.passive ? [e.passive] : [], imm: e.imm, res: e.res, hpMult: k * t * ((c.boss || c.champion) && (j === 0 || !c.retinue) ? BOSS_HP : 1), atkMult: t, tag: 'foe', ref: e.id, tricks: tricksOf(e, head), grade: String(e.rank), ...ranks.byRole(e.role, (c.boss || !!c.champion) && j === 0) });
+    return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', base: e.base, kit: e.kit, passives: e.passive ? [e.passive] : [], imm: e.imm, res: e.res, hpMult: k * t * ((c.boss || c.champion) && (j === 0 || !c.retinue) ? BOSS_HP * pace.boss : 1), atkMult: t, tag: 'foe', ref: e.id, tricks: tricksOf(e, head), grade: String(e.rank), ...chargeOf(e, d, head), ...ranks.byRole(e.role, (c.boss || !!c.champion) && j === 0) });
   });
   const seen: Record<string, number> = {};
   for (const u of units) seen[u.name] = (seen[u.name] ?? 0) + 1;
@@ -486,7 +508,7 @@ export function begin(s: Save, d: Dungeon, now = Date.now(), seals: readonly Sea
   const frac = vitals.read(s, now).hp / Math.max(1, vitals.maxima(s).hp);
   hero.hp = Math.max(1, Math.round(hero.maxHp * frac));
   // A Gate's clock is set as the run walks in; a tower and the Practice Gate have none.
-  const budget = isPractice(d) ? 0 : clock.budgetOf(build(d, mapSeed(d, day), 'labyrinth5'));
+  const budget = isPractice(d) ? 0 : clock.budgetOf(build(d, mapSeed(d, day)));
   // A map charted from the brief today is charted for the run: its hidden passages need no noticing.
   const charted = (s.gates.charted ?? []).includes(mapSeed(d, day));
   // The throwable readied is the one its fights throw, whatever is readied while it is open.
@@ -497,7 +519,7 @@ export function begin(s: Save, d: Dungeon, now = Date.now(), seals: readonly Sea
     squad: isPractice(d) ? [] : shadows.squad(s).map((x) => x.id),
     carried: snapshot(party), won: 0, felled: [], kills: {}, startHp: hero.hp, bossFaced: false,
     party: specs, tactic: s.gates.tactic, orders: [],
-    map: mapSeed(d, day), layout: 'labyrinth5', path: [], rested: [], haul: [], stash: {}, purse: 0, blessings: [], lost: false, fatigue, ascension: level, weapon: forge.weaponOf(s),
+    map: mapSeed(d, day), layout: LAYOUT, path: [], rested: [], haul: [], stash: {}, purse: 0, blessings: [], lost: false, fatigue, ascension: level, weapon: forge.weaponOf(s),
     lean: blessings.leanOf(s), levels: levelsOf(s),
     chosen: walkers.meets(s, d, day, level),
     ...(budget ? { clock: budget, moves: 0, held: s.hunter.rank } : {}),
@@ -1111,7 +1133,7 @@ export function resume(s: Save, d: Dungeon, run: OpenRaid, now = Date.now()) {
   // The satchel has already paid for the potions this chamber's orders drank, and the bag for what they threw.
   const potions = sealing.potionsAllowed(sealing.of(run)) ? shop.held(s, 'hp') + orders.filter((o) => o?.use === 'Potion').length : 0;
   const throws = Object.fromEntries(THROWABLES.filter((t) => !run.throw || t.id === run.throw).map((t) => [t.id, shop.held(s, t.id) + orders.filter((o) => o?.use === throwOrder(t.id)).length]));
-  const ch = openChamber(d, run.seed, x.n, party, chamberAt(d, x, asc.levelOf(run), run.chosen ?? null, sealing.of(run)), { manual: true, tactic: run.tactic ?? 'default', potions, throws, orders, ascension: asc.levelOf(run), might: mightOf(d, run), seals: sealing.of(run) });
+  const ch = openChamber(d, run.seed, x.n, party, chamberAt(asOpened(d, run.layout ?? 'layers'), x, asc.levelOf(run), run.chosen ?? null, sealing.of(run)), { manual: true, tactic: run.tactic ?? 'default', potions, throws, orders, ascension: asc.levelOf(run), might: mightOf(d, run), seals: sealing.of(run) });
   return { party, ch, node: x };
 }
 
@@ -1188,7 +1210,12 @@ export interface Lingering {
   enemyId: string; boss: boolean; cost: number; tries: number; bound?: boolean;
   /** Set when one like it already serves in the army: the Shadow Essence it gives when it holds. */
   essence?: number;
+  /** The hunter's first Shadow: the reach always holds (`shadows.firstToCome`). */
+  sure?: boolean;
 }
+
+/** The odds the next reach for it holds: certain for a hunter's first Shadow. */
+export const holdOdds = (s: Save, l: Lingering) => (l.sure ? 1 : shadows.holdChance(s));
 
 /** What the next reach for a lingering Shadow costs: the first reach's MP, doubled for every one that failed. */
 export const reachCost = (l: Lingering) => Math.round(l.cost * Math.pow(shadows.EXTRACT_TRIES.step, l.tries ?? 0));
@@ -1253,6 +1280,11 @@ export interface RaidResult {
    */
   par: { rounds: number; par: number; medal: MedalId | null; best: MedalId | null; fresh: MedalId[]; ember: number } | null;
   allies: string[];
+  /** Carried out: the HP the hunter was left on, and the Fatigue it added. Null unless defeated in a real Gate. */
+  carried: { hp: number; fatigue: number } | null;
+  /** The skill the Practice Gate left the hunter knowing, and what it put in the bag. Null anywhere else. */
+  learned: string | null;
+  kit: Partial<Record<StockId, number>> | null;
 }
 
 export const withdrawShare = (done: number, total: number) => FAIL_SHARE + (1 - FAIL_SHARE) * WITHDRAW_CAP * Math.min(1, done / Math.max(1, total));
@@ -1394,7 +1426,13 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   // Read the grade before the experience lands: a level-up must not decide whether this was a
   // reach, or redraw the allies who were actually in the party.
   const reach = outcome === 'cleared' && rankIdx(d.rank) > rankIdx(licensedRank(s));
-  const allies = alliesAt(d, run.day, licensedRank(s), level);
+  // Whoever walked in, as the run holds them: never drawn again, which would miss a Seal taken or a rank claimed since.
+  const allies = (run.party ?? []).filter((u) => u.tag === 'ally').map((u) => ({ id: u.ref ?? u.uid, name: u.name }));
+  const practiceSkill = practice && outcome === 'cleared' && !tree.spent(s) ? tree.starterOf(s).id : null;
+  const wounds = vitals.read(s, now);
+  // The hunter's first time carried out costs no Fatigue, and their first Shadow is no roll.
+  const firstDefeat = s.gates.fails === 0;
+  const firstShadow = shadows.firstToCome(s);
   const fights = steps.filter((x) => x.kind === 'fight').length;
   const elites = steps.filter((x) => x.kind === 'elite').length;
   // The contracts count what the run did, and their experience lands with the gate's.
@@ -1412,12 +1450,12 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   const cleared = outcome === 'cleared';
   const vault = steps.filter((x) => x.kind === 'vault').length;
   // The Feats a clear met, of the Gate's three: each pays once, the first time it is met here.
-  const asked = feats.featsOf(d);
+  const asked = practice ? [] : feats.featsOf(d);
   // A run opened before Feats were counted has no tally, and is judged on none.
   const met = cleared && !practice && !tower && run.tally ? feats.judge(asked, run.tally, !m.tower && chartedFloors(m, explored(m, run)) === m.floors.length) : [];
   const fresh = feats.settle(s, home, met);
   // The clear against its par: the medal its rounds earn, each medal paying once on its Gate, the first time.
-  const runPar = cleared && !practice && !tower && run.tally?.par !== undefined ? run.tally.par : 0;
+  const runPar = cleared && !practice && !tower && opens(s, 'par') && run.tally?.par !== undefined ? run.tally.par : 0;
   const medal = runPar > 0 ? par.medalOf(run.tally?.rounds ?? 0, runPar) : null;
   const medals = par.settle(s, home, medal);
   // Every graded clear is held against the Gate's best, medal or none.
@@ -1437,13 +1475,19 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   if (rifted && cleared) mats = forge.addUp(mats, { [forge.EMBER.id]: RIFT_EMBER[d.rank as Rank] ?? 0 });
   if (medals.length) mats = forge.addUp(mats, { [forge.EMBER.id]: par.emberFor(d.rank, medals) });
   forge.give(s, mats);
+  // The first real clear opens the Forge, and leaves something to forge there with what is already in hand.
+  if (cleared && !practice && !tower && s.gates.clears === 0) {
+    const id = forge.firstBlueprint(s, 'E', r);
+    if (id) left.blueprints.push(id);
+  }
   // Shadow equipment found in a Shadows' cache, kept as the rest of the haul is.
   const shadowLoot = kept ? run.shadowHaul ?? [] : [];
   shadowgear.give(s, shadowLoot);
   const loot = lootIds.map((id, i) => grant(s, id, `${run.seed}|${i}`) ?? make(id)).filter(Boolean);
   // A clear's boss and Gatekeeper leave a piece found whole with their family's engraving, at stated odds,
   // drawn apart from everything else the run leaves.
-  if (cleared && kept && !practice) {
+  // None before engraving opens to the hunter.
+  if (cleared && kept && !practice && opens(s, 'engraving')) {
     for (const [k, x] of engravings.engravedDrops(d, run.seed, !!run.tally?.keeper).entries()) {
       const it = grant(s, x.defId, `${run.seed}|engrave|${k}`);
       if (it) { it.engr = x.engr; loot.push(it); }
@@ -1462,9 +1506,11 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
       seen.add(id);
       const boss = id === d.boss || (!!run.chosen && id === walkers.walkerOf(run.chosen, d.rank as Rank).id);
       const owned = shadows.isBound(s, id);
-      if (r() >= shadows.lingerChance(s, boss, owned)) continue;
+      // The Throne's boss always lingers, and so does the boss of a Gate cleared before the hunter's first Shadow.
+      const sure = boss && firstShadow && !tower;
+      if (r() >= shadows.lingerChance(s, boss, owned) && !sure && !(boss && d.id === HOLLOW_THRONE.id)) continue;
       // One already in the army gives only Essence, so it costs less to reach for.
-      const l: Lingering = { enemyId: id, boss, cost: Math.round((shadows.EXTRACT_MP[e.rank] ?? 50) * asc.manaShare(level) * (owned ? shadows.ECHO_COST : 1)), tries: 0 };
+      const l: Lingering = { enemyId: id, boss, cost: sure ? shadows.FIRST_MP : Math.round((shadows.EXTRACT_MP[e.rank] ?? 50) * asc.manaShare(level) * (owned ? shadows.ECHO_COST : 1)), tries: 0, ...(sure ? { sure } : {}) };
       // One like it already serves: extracted again, it gives Shadow Essence.
       if (owned) l.essence = shadows.essenceOf(e, boss);
       lingering.push(l);
@@ -1533,15 +1579,21 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
     if (!s.gates.cleared.includes(home.id)) s.gates.cleared.push(home.id);
     if (!rifted) seal(s, d, dayKey(now));
   }
-  if (outcome === 'defeated' && !practice) vitals.wipe(s, now);
-  const v = vitals.read(s, now);
+  const carried = outcome === 'defeated' && !practice ? vitals.wipe(s, d.rank, firstDefeat, now) : null;
   // A Rift is scored as it ends, a line at a time, and the day's attempt is written with it.
   const scored = rifted ? rift.settle(s, d, outcome, rift.scoreOf({
-    won: run.won, keeper: !!run.tally?.keeper, cleared, feats: met.length, rounds: run.tally?.rounds ?? 0, hp: v.hp / Math.max(1, v.hpMax),
+    won: run.won, keeper: !!run.tally?.keeper, cleared, feats: met.length, rounds: run.tally?.rounds ?? 0,
+    // The HP the fights left, before a level refilled it or a defeat patched it up.
+    hp: wounds.hp / Math.max(1, wounds.hpMax),
     full: rift.fullMarks({ fights: road.filter((id) => m.byId[id]?.kind === 'fight').length, keeper: !!d.elite, feats: asked.length }),
   })) : null;
   // Whoever carried them, the hunter walks out alive: their health never below `WIPE_HP`, once the Rift has read it.
   if (!practice) vitals.standUp(s, now);
+  if (xp?.levels) vitals.refill(s, now);
+  // The Practice Gate leaves the hunter knowing the skill they fought it with, and something to throw.
+  const learned = practiceSkill ? tree.learn(s, practiceSkill)?.node.name ?? null : null;
+  const kit = practice && outcome === 'cleared' ? { ...PRACTICE_KIT } : null;
+  if (kit) for (const [id, n] of Object.entries(kit)) shop.stockUp(s, id as StockId, Math.min(n, shop.throwRoom(s, id as ThrowId)));
   const out = vitals.read(s, now);
   s.gates.raid = null;
   s.log.unshift({ day: dayKey(now), kind: 'gate', name: `${d.name}, ${outcome}`, xp: xp?.gained ?? 0 });
@@ -1549,7 +1601,7 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   return {
     outcome, dungeonId: d.id, shards, banked, bounty, xp, loot, shadowLoot, mats, blueprints: left.blueprints, familiarity, lingering,
     steps: run.at, depth, rooms: m.tower ? null : m.nodes.length - 1, contracts: deal, spire: climb, grew, ready, assoc: job, ascended, chosen,
-    heroHp: out.hp, heroMax: out.hpMax, allies: allies.map((a) => a.name),
+    heroHp: out.hp, heroMax: out.hpMax, carried, learned, kit, allies: allies.map((a) => a.name),
     seals: extra.seals.slice(), feats: { asked, met, fresh, pay: featPay(fresh, bpFeat, left.feat) }, drops: kept ? extra.drops.length : 0,
     par: runPar > 0 ? { rounds: run.tally?.rounds ?? 0, par: par.whole(runPar), medal, best: par.bestOn(s, home), fresh: medals, ember: par.emberFor(d.rank, medals) } : null,
     ...(scored ? { rift: scored } : {}),
@@ -1566,7 +1618,7 @@ export function extract(s: Save, l: Lingering, roll: number, now = Date.now()): 
   if (reachesLeft(l) <= 0) return 'lost';
   if (!vitals.spendMp(s, reachCost(l), now)) return 'no-mana';
   s.stats.extractions++;
-  if (roll < shadows.holdChance(s)) {
+  if (roll < holdOdds(s, l)) {
     s.stats.extractionsWon++;
     l.bound = true;
     const e = enemyById(l.enemyId);
@@ -1594,8 +1646,10 @@ export function project(s: Save, d: Dungeon, runs = 24, now = Date.now(), seals:
   const day = dayKey(now);
   // The run would be entered at the level chosen (a Trial, at its own): the projection plays every rule it brings, and every Seal taken.
   const level = asc.entryLevel(s, d, isPractice(d));
-  const offer = seals.length ? sealing.offered(s, d, day) : [];
-  const taken = seals.filter((id) => offer.includes(id));
+  // A Rift plays its own modifiers, whatever is asked, as `begin` does.
+  const rifted = rift.isRift(d);
+  const offer = !rifted && seals.length ? sealing.offered(s, d, day) : [];
+  const taken = rifted ? sealing.riftSeals(d) : seals.filter((id) => offer.includes(id));
   const walker = walkers.meets(s, d, day, level);
   const specs = partySpecs(s, d, day, undefined, now, level, taken);
   // How often the System met each of the Gate's Feats, on the clears it made.
@@ -1684,6 +1738,9 @@ export const GRADES = [
   { min: 0.15, text: 'Unlikely', tone: 'over' },
   { min: 0, text: 'Lethal', tone: 'over' },
 ] as const;
+
+/** Below this clear rate a hunter is asked before they walk in: the grades from Unlikely down. */
+export const RISKY = 0.4;
 
 export function verdict(rate: number): { tone: 'ready' | 'even' | 'over'; text: string } {
   const g = GRADES.find((x) => rate >= x.min) ?? GRADES[GRADES.length - 1];

@@ -102,6 +102,7 @@ describe('past perfect', () => {
   function perfect() {
     const def = gear.ofRank('C').find((d) => (d.rolls ?? []).length > 0)!;
     const s = defaults();
+    s.gates.clears = 1;
     // Past perfect is Ascension's, and Ascension is played from S-Rank.
     s.hunter.rank = 'S';
     gear.grant(s, def.id, 'past|0');

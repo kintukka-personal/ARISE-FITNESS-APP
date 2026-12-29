@@ -1,0 +1,78 @@
+/* One place from the first line to the last: the licence, him under it, and what he waits for. Nothing moves as he speaks. */
+.awaken.office { justify-content: flex-start; gap: 14px; padding-top: calc(var(--safe-t) + clamp(24px, 14dvh, 132px)); cursor: pointer; }
+/* The splash: the name, then where the hunter is. */
+.awaken--splash .awaken__sub { max-width: 340px; letter-spacing: 0.14em; line-height: 1.7; }
+.awaken--splash .awaken__sub b { display: block; font-weight: 600; color: var(--ink-2); }
+
+.office .office__licence { border-radius: var(--r-md); animation: windowIn 420ms var(--ease) both; }
+.office__licence:not(.is-graded) { border-color: var(--edge); }
+.office__licence dd.is-none { color: var(--ink-3); font-weight: 500; }
+.office__grade { display: grid; place-items: center; width: 40px; height: 44px; }
+.office__licence:not(.is-graded) .office__grade::before { content: ''; width: 34px; height: 38px; background: var(--edge); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); opacity: 0.6; }
+.office__licence.is-graded .office__grade .sigil { animation: stamped 420ms var(--ease) both; }
+@keyframes stamped { 0% { opacity: 0; transform: scale(2.4) rotate(-9deg); } 55% { opacity: 1; transform: scale(0.94) rotate(0); } 100% { transform: none; } }
+/* As tall as its longest line needs, always: the button under it never moves. */
+.office .office__say { min-height: 250px; cursor: pointer; }
+.office .office__say .coachcard__line { flex: 1; min-height: 5.4em; font-size: 1.12rem; line-height: 1.5; color: #fff; }
+.office__cue { opacity: 0; transition: opacity 180ms; min-height: 24px; }
+.office__cue.is-on { opacity: 1; }
+.office__foot { min-height: 56px; }
+.office__form { display: flex; flex-direction: column; gap: 10px; cursor: default; }
+.office__form .input { font-size: 1.15rem; min-height: 52px; }
+
+/* ------------------------------------------------------------------ Records */
+
+.records { display: flex; flex-direction: column; gap: 30px; padding: 6px 2px 22px; }
+
+/* A chapter: its numeral, thin and large, behind its name. */
+.rchap { position: relative; }
+.rchap__head { position: relative; display: flex; align-items: flex-end; min-height: 62px; padding: 0 0 12px 34px; }
+.rchap__no { position: absolute; right: 2px; bottom: 4px; font-size: 4rem; font-weight: 500; line-height: 0.8; letter-spacing: 0.04em; color: color-mix(in srgb, var(--ink) 13%, transparent); pointer-events: none; }
+.rchap__head h3 { position: relative; font-size: 1.32rem; font-weight: 600; line-height: 1.1; color: #fff; text-wrap: balance; }
+
+/* The thread every telling hangs on, fading out at each end. */
+.rthread { position: relative; display: flex; flex-direction: column; }
+.rthread::before { content: ''; position: absolute; left: 11px; top: -6px; bottom: -6px; width: 1px; background: linear-gradient(to bottom, transparent, var(--edge-hot) 18px, var(--edge-hot) calc(100% - 18px), transparent); opacity: 0.55; }
+
+.rtell { --hc: var(--mana); position: relative; }
+.rtell--coach { --hc: var(--coach); }
+.rtell--gold { --hc: var(--gold); }
+.rtell--other { --hc: var(--sysred); }
+
+.rtell__head { position: relative; display: grid; grid-template-columns: 23px minmax(0, auto) auto minmax(0, 1fr) 14px; align-items: center; column-gap: 11px; width: 100%; min-height: 48px; text-align: left; }
+.rtell__head b { grid-column: 2; font-size: 1.04rem; font-weight: 600; line-height: 1.2; color: var(--ink); }
+.rtell__new { grid-column: 3; font-size: 0.75rem; font-weight: 700; color: var(--gold); }
+.rtell__head small { grid-column: 4; justify-self: end; font-size: 0.82rem; font-weight: 500; line-height: 1.15; text-align: right; color: color-mix(in srgb, var(--hc) 62%, var(--ink-3)); }
+.rtell__chev { grid-column: 5; width: 12px; height: 12px; color: var(--ink-3); opacity: 0.7; transition: transform 220ms var(--ease); }
+.rtell.is-open .rtell__chev { transform: rotate(90deg); }
+.rtell.is-open .rtell__head b { color: #fff; }
+
+/* The bead: round for a voice, a lozenge for the System, lit once open. */
+.rtell__bead { grid-column: 1; justify-self: center; width: 9px; height: 9px; background: var(--panel-solid); border: 1.5px solid var(--hc); border-radius: 50%; box-shadow: 0 0 0 4px var(--bead-ground, #0a1122); transition: background 200ms, box-shadow 200ms; }
+.rtell--system .rtell__bead, .rtell--gold .rtell__bead { border-radius: 1px; transform: rotate(45deg); }
+.rtell--gold .rtell__bead, .rtell--other .rtell__bead { background: var(--hc); }
+.rtell.is-open .rtell__bead { background: var(--hc); box-shadow: 0 0 0 4px var(--bead-ground, #0a1122), 0 0 14px 2px var(--hc); }
+
+/* News of what opened: quieter than anything anyone said. */
+.rtell.is-small .rtell__head { min-height: 38px; }
+.rtell.is-small .rtell__head b { font-size: 0.94rem; font-weight: 500; color: var(--ink-2); }
+.rtell.is-small .rtell__bead { width: 6px; height: 6px; border-width: 1px; }
+
+/* What was said, in the hand of whoever said it. */
+.rtell__said { display: flex; flex-direction: column; gap: 11px; margin: 0 4px 0 34px; padding: 2px 0 20px; }
+.rtell__said p { font-size: 1.06rem; line-height: 1.52; color: var(--ink); animation: saidIn 420ms var(--ease) both; animation-delay: calc(var(--i) * 70ms); }
+@keyframes saidIn { from { opacity: 0; transform: translateY(5px); } }
+.rtell--coach .rtell__said p { color: color-mix(in srgb, var(--coach-ink) 88%, #fff); }
+.rtell--system .rtell__said p, .rtell--gold .rtell__said p { font-family: var(--font-sys); font-size: 0.92rem; line-height: 1.6; color: var(--sys-ink); }
+.rtell--system .rtell__said, .rtell--gold .rtell__said { gap: 5px; }
+.rtell__said strong { font-style: italic; color: #fff; }
+.rtell--other .rtell__said p { color: var(--ink-2); }
+.rtell--other .rtell__said em { font-style: italic; font-weight: 500; color: color-mix(in srgb, var(--sysred) 34%, #fff); }
+
+.records__ahead { display: flex; align-items: center; gap: 11px; margin-top: -8px; font-size: 0.94rem; color: var(--ink-3); }
+.records__ahead i { width: 23px; height: 23px; background: radial-gradient(circle, var(--ink-3) 1.5px, transparent 2px) center / 7px 23px; opacity: 0.8; }
+.records__ahead b { color: var(--ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rtell__said p, .office__licence.is-graded .office__grade .sigil { animation: none; }
+}

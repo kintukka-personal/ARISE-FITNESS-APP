@@ -10,6 +10,8 @@ import type { Rank } from '@/core/types';
 
 /** The lowest rarity a piece can be tempered at: the first whose designs carry properties. */
 export const TEMPER_FROM: Rank = 'C';
+/** The rank a hunter must hold to temper at all (`opens(s, 'temper')`, core/opens.ts). */
+export const TEMPER_RANK: Rank = 'B';
 
 /** A first temper's Ascendant Ember, by the piece's rarity. */
 export const TEMPER_EMBER: Record<Rank, number> = { E: 0, D: 0, C: 8, B: 12, A: 20, S: 30 };

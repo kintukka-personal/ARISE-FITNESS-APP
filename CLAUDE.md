@@ -9,7 +9,8 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
 
 ## Commands
 
-- `npm run check` — typecheck, unit tests, build. Run before every commit.
+- `npm run check` — typecheck, unit tests and build, side by side (`scripts/check.mjs`). Run before every commit.
+- `npm run e2e` — builds, then runs the smoke test and the visual tour side by side.
 - `npm run smoke` — after a build, plays a new hunter through the practice gate and a first real
   gate in Chromium. Run it whenever you change anything a player can see or tap. Playwright and
   Chromium are already installed here.
@@ -93,7 +94,9 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   toll doors paid (`run.tolls`). Pass it to `reach`, `sight`, `passages` and the clock's walks; never store
   what it decides. Landmarks, secrets, wings and toll doors are off the System's way, so they move no road;
   what they pay needs the campaign rerun.
-- Toll doors' seals (`data/nodes.ts`, `TOLL`, `SEALS`): new runs open on `labyrinth5`, the plans of `labyrinth4` with each
+- New runs open on `labyrinth6`: the plans of `labyrinth5` with shorter roads at A (12 rooms) and S (18). Open runs keep
+  the layout and the creatures they opened with.
+- Toll doors' seals (`data/nodes.ts`, `TOLL`, `SEALS`): from `labyrinth5`, the plans of `labyrinth4` with each
   seal asking HP, MP, the Gate's alloy or, rarely and only on the one way into a cache, Shadow Essence (`sealed` in
   `core/map.ts`, its own seed apart from every other draw, `GateMap.seals`, read through `map.sealOf`). That cache is a
   Shadows' cache (`MapNode.shadow`): it banks a piece of Shadow equipment on the run (`run.shadowHaul`), paid in
@@ -207,7 +210,7 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   creatures, both ranks where the Gate's creatures stand in both, and one behind a Gatekeeper or boss
   (`Chamber.retinue`, whose health is the creature's own, never `BOSS_HP`). A run opened on `labyrinth2` keeps its
   fights. Change `PACK` or how a pack is drawn and you must run mapstats, recalibrate, rerun parstats and the campaign.
-- Traps (`data/nodes.ts`, `TRAPS`): new runs open on `labyrinth4`, the plans of `labyrinth3` with each trap one of its
+- Traps (`data/nodes.ts`, `TRAPS`): from `labyrinth4`, the plans of `labyrinth3` with each trap one of its
   kinds and two of the five stats to meet it with (`trapped` in `core/map.ts`, its own seed apart from every other draw,
   its kind's leaning stats `TRAP_LEAN` times as likely and at `TRAP_ODDS.lean`). `raid.eventAt` builds its choice
   (`trapEvent`); a run opened on `labyrinth3` keeps the one plate (`TRAP`). The System takes the way its hunter is likelier
@@ -218,6 +221,22 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   never the Association's hunters (`combat.aim`). They are set on the Shadows screen
   (`raid.setTactic`). A step underway keeps the orders it opened with: orders set during one reach
   the run when its next step is chosen (`raid.choose`). No Shadow takes orders of its own.
+- What opens when is `core/opens.ts` alone: `opens(s, key)` for whether, `opensAt(key)` for the words. A screen leaves out
+  what is shut, the engine refuses it, and nothing a hunter has already used is ever taken back. Add a feature there first.
+- A defeat (`vitals.wipe`, `CARRIED`) leaves a share of HP and adds Fatigue; the first costs none. The hunter acts first in
+  round one, `Guard` takes `GUARD_REST` off every cooldown, and the first boss cleared always leaves a Shadow that is sure
+  to rise. Each Path's first skill is learned at E and equips itself (`tree.starterOf`).
+- A timed blow is `Order.timed` (1 Good, 2 Perfect; `TIMED` in `core/combat.ts`), written to the run like any order, so a
+  replay plays it the same. Auto and the projection never time, so it moves no tuning; keep it so.
+- The fight is drawn by `src/ui/battle.tsx` (the field, the foes, the party, the action bar, the ring) over a place painted by
+  `src/ui/scene.ts`. One tap acts and a hold reads: no picker, no confirm. What it teaches is `FIGHT_COACH`, a line at a
+  time on the field (`lessonOf` in `screens/Arena.tsx`), never a window over the fight.
+- A screen shows what the hunter acts on now; the rest is one tap away in a sheet, never cut. Before adding a line to a
+  screen, look for what it replaces.
+- A moment that deserves the whole screen (an extraction, a piece forged) is a sheet opened with `stage`
+  (`ui/overlays.tsx`, `styles/moments.css`). Keep them few. Toasts show one at a time, and no report takes itself off a
+  screen before it is read.
+- The styles are loaded in order (`src/main.tsx`), the later sheets over the older. New rules go in the later ones.
 - Copy that quotes a number reads it from the engine's constants (see `screens/Guide.tsx`), so the
   text cannot drift from the rules.
 - Every power and equipment score a player reads goes through `powerText` (`ui/power.ts`): `POWER_SHOWN` (150) times

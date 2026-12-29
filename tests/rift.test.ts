@@ -42,6 +42,17 @@ function hunter(rank: Rank = 'C', seed = 'rift') {
 }
 
 describe('the Daily Rift', () => {
+  it('is assessed as it is walked: its modifiers in the odds, whether or not they are named', () => {
+    for (const r of ['C', 'B'] as const) {
+      const s = hunter(r);
+      const d = rift.riftDungeon(day, r);
+      const plain = raid.project(s, d, 24, now);
+      expect(raid.project(s, d, 24, now, sealing.riftSeals(d))).toEqual(plain);
+      // The Gate it takes the shape of, with no modifiers, is not what it reads.
+      expect(plain.par.perFight).not.toEqual(raid.project(s, dungeonById(d.shape!)!, 24, now).par.perFight);
+    }
+  });
+
   it('is drawn from the date and the grade alone: the same Gate, the same map, every time', () => {
     for (const r of RANKS) {
       const a = rift.riftDungeon(day, r);

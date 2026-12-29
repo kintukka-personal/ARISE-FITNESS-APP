@@ -95,6 +95,9 @@ export const GROUPS: { key: EngraveGroup; name: string; slots: string[] }[] = [
 /** The odds a Gate's boss, and its Gatekeeper, leave a piece found whole with their family's engraving. */
 export const ENGRAVED = { boss: 0.08, keeper: 0.12 } as const;
 
+/** The rank a hunter must hold before Gates leave engraved pieces and powers can be cut (`opens(s, 'engraving')`, core/opens.ts). */
+export const ENGRAVE_RANK: Rank = 'C';
+
 /** What cutting a power from the Codex into a piece costs, in Ascendant Ember, by the piece's rarity. */
 export const ENGRAVE_EMBER: Record<Rank, number> = { E: 15, D: 25, C: 40, B: 60, A: 90, S: 120 };
 

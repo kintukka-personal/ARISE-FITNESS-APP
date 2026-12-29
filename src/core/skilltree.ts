@@ -34,8 +34,15 @@ export const points = (s: Save) => Math.max(0, earned(s) - spent(s));
 
 /** The highest tier the rank held opens: -1 at E-Rank, 0 at D, 4 at S and beyond. */
 export const rankTier = (s: Save) => Math.min(TIER_RANKS.length - 1, RANK_LADDER.indexOf(rankOf(s)) - 1);
-/** The tree opens with the class, at D-Rank. */
-export const isOpen = (s: Save) => rankTier(s) >= 0;
+/** The first skill of each Path: open at E-Rank, before the class and the rest of the tree, so no hunter fights with Strike alone. */
+export const isStarter = (n: TreeNode) => n.kind === 'skill' && n.tier === 0 && n.col === 0;
+export const STARTERS = NODES.filter(isStarter);
+/** The starter of the hunter's own Path: their highest stat's. */
+export const starterOf = (s: Save): TreeNode => STARTERS.find((n) => n.path === pathOrder(s)[0])!;
+/** The rank tier a node asks for: its own, or none for a starter. */
+export const tierNeeded = (n: TreeNode) => (isStarter(n) ? -1 : n.tier);
+/** The tree's tiers open with the class, at D-Rank; its starters are open from the first Skill Point. */
+export const isOpen = (s: Save) => rankTier(s) >= 0 || points(s) > 0 || spent(s) > 0;
 
 /** Points spent in a Path. */
 export const inPath = (s: Save, path: string) => NODES.reduce((t, n) => t + (n.path === path ? levelOf(s, n.id) : 0), 0);
@@ -45,7 +52,7 @@ export const tierOpen = (s: Save, path: string, tier: number) => rankTier(s) >= 
 export type Block = 'max' | 'rank' | 'path' | 'req' | 'fork' | 'points';
 export function blocked(s: Save, n: TreeNode): Block | null {
   if (levelOf(s, n.id) >= n.max) return 'max';
-  if (rankTier(s) < n.tier) return 'rank';
+  if (rankTier(s) < tierNeeded(n)) return 'rank';
   if (inPath(s, n.path) < TIER_GATE[n.tier]) return 'path';
   if (n.req && levelOf(s, n.req) < 1) return 'req';
   if (n.fork && levelOf(s, n.fork) > 0) return 'fork';
@@ -222,7 +229,6 @@ function worth(s: Save, n: TreeNode): number {
  * The balance tools' hunters, and a hunter who presses Auto Assign. Mutates.
  */
 export function autoLearn(s: Save): number {
-  if (!isOpen(s)) return 0;
   let n = 0;
   for (const path of pathOrder(s)) {
     for (let guard = 0; guard < 200; guard++) {

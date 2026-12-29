@@ -36,7 +36,15 @@ export const PRACTICE_GATE: Dungeon = {
   name: 'The Practice Gate',
   theme: 'Collapsed training cellar, kept shut by the Association for first-day licences. Threat: contained.',
   identity: 'Undead-led',
-  mobs: ['ENM-001'],
-  boss: 'ENM-001',
+  // One that stands and hits, and one that marks who it hits next: two things to read before the boss.
+  mobs: ['ENM-001', 'ENM-010'],
+  boss: 'ENM-005',
   mobRounds: 2,
 };
+
+/** The Practice Gate's boss always gathers its heaviest blow at the hunter, and breaks to a few hits: there to be learned from. */
+export const PRACTICE_CHARGE = { chance: 1, pips: 3, hunts: true } as const;
+/** What the Practice Gate's instructor hands over besides, into the bag: something to throw. */
+export const PRACTICE_KIT = { flash: 2 } as const;
+/** What a run opened before the Practice Gate held two kinds of creature walked into. */
+export const PRACTICE_BEFORE = { mobs: ['ENM-001'], boss: 'ENM-001' };

@@ -7,15 +7,17 @@
  */
 import { DUNGEONS } from '@/data/dungeons';
 import { BLOCK_TUNE, SPIRE_TUNE } from '@/data/gatetune';
-import { BLOCK, SEASON_PAY, SPIRE_FLOORS, SPIRE_GROWTH, SPIRE_NAME, SPIRE_OPENS, SPIRE_THEME, SPIRE_TOP } from '@/data/spire';
+import { BLOCK, SEASON_PAY, SPIRE_FLOORS, SPIRE_GROWTH, SPIRE_NAME, SPIRE_THEME, SPIRE_TOP } from '@/data/spire';
 import * as forge from './forge';
 import { licensedRank } from './licence';
+import { opens } from './opens';
 import * as shop from './shop';
 import type { Dungeon, Rank, Save, SeasonPay } from './types';
 import { RANKS } from './types';
 import { dayKey, rng, weekStart } from './util';
 
-export const spireOpen = (s: Save) => s.gates.clears >= SPIRE_OPENS;
+/** The Spire opens to a hunter at `SPIRE_LEVEL` (`core/opens.ts`). */
+export const spireOpen = (s: Save) => opens(s, 'spire');
 
 /** A week on the Spire is named for the Monday it began. */
 export const seasonOf = (day: string) => weekStart(day);
@@ -37,9 +39,9 @@ export function spireTune(b: number): number {
   return b < n ? SPIRE_TUNE[b] : SPIRE_TUNE[n - 1] * SPIRE_GROWTH ** (b - n + 1);
 }
 
-/** The gate whose shape a block takes this week: one of its grade's. */
+/** The gate whose shape a block takes this week: one of its grade's on file by then. */
 export function shapeOf(season: string, b: number): Dungeon {
-  const pool = DUNGEONS.filter((d) => d.rank === floorGrade(firstFloor(b)));
+  const pool = DUNGEONS.filter((d) => d.rank === floorGrade(firstFloor(b)) && (d.since ?? '') <= season);
   return pool[Math.floor(rng(`arise|spire|${season}|${b}`)() * pool.length)];
 }
 

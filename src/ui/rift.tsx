@@ -128,7 +128,9 @@ const LINE: Record<rift.ScoreKey, { glyph: string; name: string; count?: (n: num
 export function RiftResults({ d, r, title, line, xp, shards, ember, mods }: {
   d: Dungeon; r: rift.RiftResult; title: string; line: string | null; xp: number; shards: ComponentChildren; ember: number; mods: readonly SealId[];
 }) {
-  const rows = r.lines.filter((x) => x.key !== 'keeper' || !!d.elite);
+  const all = r.lines.filter((x) => x.key !== 'keeper' || !!d.elite);
+  const rows = all.filter((x) => x.pts);
+  const none = all.filter((x) => !x.pts);
   const total = useCount(r.total, 900, 300 + rows.length * 120);
   const rating = r.rating ?? 'E';
   return (
@@ -156,15 +158,16 @@ export function RiftResults({ d, r, title, line, xp, shards, ember, mods }: {
         {rows.map((x, i) => {
           const L = LINE[x.key];
           return (
-            <li key={x.key} class={x.pts ? '' : 'is-none'} style={`--i: ${i}`}>
+            <li key={x.key} style={`--i: ${i}`}>
               <span class="riftres__mark"><Glyph name={L.glyph} /></span>
               <span class="riftres__name">{L.name}</span>
-              <span class="riftres__count num">{x.pts && L.count ? L.count(x.n) : ''}</span>
-              <b class="num">{x.pts ? `+${group(x.pts)}` : '0'}</b>
+              <span class="riftres__count num">{L.count ? L.count(x.n) : ''}</span>
+              <b class="num">+{group(x.pts)}</b>
             </li>
           );
         })}
       </ol>
+      {none.length > 0 && <p class="riftres__none">No points: {none.map((x) => LINE[x.key].name).join(', ')}</p>}
       <div class="rpay riftres__pay">
         <div class="rpay__one"><small>XP</small><b class="num grant">+{group(xp)}</b></div>
         <div class="rpay__one"><small>Shards</small><b>{shards}</b></div>

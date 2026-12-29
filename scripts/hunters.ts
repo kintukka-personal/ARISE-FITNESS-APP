@@ -1,8 +1,9 @@
 /** Synthetic hunters for the balance tools: a typical player at a given level. */
 import { defaults } from '@/core/save';
-import { grant, autoEquip, equippedIn, ofRank, upgradeStep, worn } from '@/core/gear';
+import { grant, autoEquip, equippedIn, issueKit, ofRank, upgradeStep, worn } from '@/core/gear';
 import { FAMILIARITY } from '@/data/forge';
-import { ALL_DUNGEONS } from '@/core/gates';
+import { ALL_DUNGEONS, PRACTICE_GATE } from '@/core/gates';
+import * as raid from '@/core/raid';
 import * as shadows from '@/core/shadows';
 import { autoAllocate, POINTS_PER_LEVEL, RANK_LADDER, RANK_UP_POINTS, rankFor, syncClass } from '@/core/progression';
 import { autoLearn } from '@/core/skilltree';
@@ -11,11 +12,32 @@ import { autoTemper } from '@/core/temper';
 import type { Rank } from '@/core/types';
 import { RANKS, STATS } from '@/core/types';
 import { rng } from '@/core/util';
+import * as vitals from '@/core/vitals';
 
 /** Levels across each grade: its floor, its middle, its top. */
 export const LEVELS: Record<Rank, [number, number, number]> = {
-  E: [3, 6, 9], D: [10, 15, 19], C: [20, 27, 34], B: [35, 42, 49], A: [50, 60, 69], S: [70, 85, 100],
+  // From the level the Practice Gate leaves: nobody walks into a real Gate below it.
+  E: [5, 7, 9], D: [10, 15, 19], C: [20, 27, 34], B: [35, 42, 49], A: [50, 60, 69], S: [70, 85, 100],
 };
+
+/**
+ * A hunter fresh from the Practice Gate: the kit they were issued, what that Gate paid, every point spent by Auto Assign,
+ * and nothing else. Who the first real Gates are for.
+ */
+export function newHunter(name: string, now: number) {
+  const s = defaults();
+  issueKit(s);
+  s.hunter.name = name;
+  const run = raid.begin(s, PRACTICE_GATE, now);
+  run.felled = [PRACTICE_GATE.boss];
+  run.bossFaced = true;
+  raid.finish(s, PRACTICE_GATE, run, 'cleared', now);
+  autoAllocate(s);
+  autoLearn(s);
+  autoEquip(s);
+  vitals.refill(s, now);
+  return s;
+}
 
 export function typicalHunter(level: number, gearRank: Rank, seed: string) {
   const s = defaults();

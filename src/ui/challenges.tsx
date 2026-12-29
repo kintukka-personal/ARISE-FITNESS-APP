@@ -61,17 +61,13 @@ export function Challenges({ r, turn, onOpen }: { r: RaidResult; turn: ReturnTyp
           const pay = r.feats.pay[id];
           const finds = (pay?.blueprints ?? []).map(() => find++);
           return (
-            <li key={id} class={`rchal__row ${met ? 'is-met' : 'is-missed'} ${isLit(id) ? 'is-lit' : ''}`}>
+            <li key={id} class={`rchal__row rchal__feat ${met ? 'is-met' : 'is-missed'} ${isLit(id) ? 'is-lit' : ''}`} title={FEATS[id].text}>
               <span class="rchal__mark"><FeatStar on={isLit(id)} />{isLit(id) && <Burst />}</span>
               <span class="rchal__body"><b>{FEATS[id].name}</b><small>{FEATS[id].text}</small></span>
-              <span class="rchal__side">
-                {!met ? <small class="muted">Not met</small>
-                  : pay ? <Paid pay={pay}>{finds.map((i) => (
-                    <LootCell key={i} small loot={found[i]} i={i} state={turn.stateOf(i)} onTap={() => turn.reveal(i)}
-                      onOpen={() => { sfx.tap(); onOpen((found[i] as { defId: string }).defId); }} />
-                  ))}</Paid>
-                    : <small class="rchal__met">Met</small>}
-              </span>
+              {met && pay && <span class="rchal__side"><Paid pay={pay}>{finds.map((i) => (
+                <LootCell key={i} small loot={found[i]} i={i} state={turn.stateOf(i)} onTap={() => turn.reveal(i)}
+                  onOpen={() => { sfx.tap(); onOpen((found[i] as { defId: string }).defId); }} />
+              ))}</Paid></span>}
             </li>
           );
         })}
@@ -98,7 +94,7 @@ function ParRow({ r, lit }: { r: NonNullable<RaidResult['par']>; lit: boolean })
       <span class="rchal__side">
         {r.medal && r.fresh.length > 0
           ? <Paid pay={{ mats: { [EMBER.id]: r.ember }, blueprints: [] }} />
-          : <small class="muted">{r.best ? `Best: ${NAME[r.best]}` : 'Par'}</small>}
+          : r.best ? <small class="muted">Best: {NAME[r.best]}</small> : null}
       </span>
     </li>
   );

@@ -1,10 +1,10 @@
 /**
- * Inventory: the hunter's page, after the character screens of Genshin Impact and Honkai: Star Rail and
- * Solo Leveling: Arise's hunter page. The hunter at its head, their figure wearing what is worn beside
- * their name and condition; the stats and the skills as two cards; the bag, the Forge and the Exchange as
- * three stations; the licence along the foot. Each opens its window.
+ * Inventory: the hunter's page. The hunter themselves at its head, wearing what is worn; their condition; six doors
+ * alike, each with the one fact that brings a hunter through it; and the licence at its foot. Each opens its window.
  */
 import { powerText } from '@/ui/power';
+import { VitalsStrip } from '@/ui/vitals';
+import { opens } from '@/core/opens';
 import { RankCrest } from '@/ui/rankcrest';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
@@ -29,8 +29,8 @@ import * as store from '@/store';
 import { useSave } from '@/store';
 import { weekBest } from '@/core/spire';
 import * as system from '@/ui/system';
-import { Btn, Empty, Facts, GearArt, HpBar, useNow } from '@/ui/components';
-import { Field, SysFrame } from '@/ui/frame';
+import { Btn, Empty, Facts, GearArt, useNow } from '@/ui/components';
+import { Field } from '@/ui/frame';
 import { Tip, tipAt, type TipAt } from '@/ui/tip';
 import { buzz } from '@/ui/feedback';
 import { Glyph, Shard, STAT_ICON, Sigil } from '@/ui/icons';
@@ -56,187 +56,83 @@ export function Inventory() {
   useNow(5000);
   return (
     <div class="stack hubpage" aria-label="Inventory">
-      <HunterHero s={s} />
-      <div class="hubpair">
-        <StatsCard s={s} />
-        <SkillsCard s={s} />
-      </div>
-      <Stations s={s} />
+      <HunterStage s={s} />
+      <VitalsStrip />
+      <Doors s={s} />
       <LicenceRow s={s} />
     </div>
   );
 }
 
-/** Skill Points with somewhere to go, in advancement's gold. */
-function SkillDue({ n }: { n: number }) {
-  return <span class="apdue"><span class="apdue__mark" aria-hidden="true">+</span>Skill Points: <b class="num">{n}</b></span>;
-}
-
-/** A rank the level has reached and the hunter has not yet claimed, in advancement's gold. */
-function RankDue({ to }: { to: string }) {
-  return <span class="apdue"><span class="apdue__mark" aria-hidden="true"><Glyph name="up" /></span>{to}: requirements met</span>;
-}
-
-/** Unspent Ability Points, in advancement's gold: a lit + mark, then the count. */
-function PointsDue({ n }: { n: number }) {
-  return <span class="apdue"><span class="apdue__mark" aria-hidden="true">+</span>Ability Points: <b class="num">{n}</b></span>;
-}
-
 /**
- * The hunter at the head of their page: their figure, wearing what is worn, opening Equipment (its score
- * under it, a gold ▲ while Auto Equip has something better); beside it who they are and their condition,
- * opening Status. The frame turns gold while Status waits on them: points to spend, a rank to claim.
+ * The hunter at the head of their page, standing in their own light and wearing what is worn: the page's one picture.
+ * A tap opens Equipment, its score at the foot; gold once Auto Equip has something better.
  */
-function HunterHero({ s }: { s: Save }) {
-  const r = rankOf(s);
-  const shown = r.key === 'N' ? 'N' : licensedRank(s);
+function HunterStage({ s }: { s: Save }) {
   const cls = classById(s.hunter.classId);
-  const v = vitals.read(s);
-  const rc = reclassification(s);
   const ups = gear.upgradeCount(s);
-  const pts = s.hunter.points;
-  const call = !!rc?.ready || pts > 0;
   const score = powerText(gear.power(s));
   return (
-    <SysFrame kind={call ? 'gold' : 'system'} class={`hhero ${call ? 'is-call' : ''}`} label="Hunter" tour="hero">
-      <div class="hhero__grid">
-        <button type="button" class={`hhero__gear ${ups ? 'is-call' : ''}`} data-hub="equipment"
-          aria-label={`Equipment: score ${score}${ups ? `, Auto Equip ${ups}` : ''}`} onClick={() => { sfx.tap(); openEquipment(); }}>
-          <span class="hhero__aura" aria-hidden="true" />
-          <span class="hhero__fig" aria-hidden="true"><Avatar s={s} hot={null} /></span>
-          <span class="hhero__score">
-            <b class="num">{score}</b>
-            {ups > 0 && <span class="hhero__up" aria-hidden="true">▲ {ups}</span>}
-          </span>
-        </button>
-        <button type="button" class="hhero__status" data-hub="status" aria-label={`Status: ${s.hunter.name}${pts ? `, ${pts} Ability Points` : ''}`}
-          onClick={() => { sfx.tap(); openStatus(); }}>
-          <span class="hhero__who">
-            <Sigil rank={shown} size={42} />
-            <span class="hhero__name"><b>{s.hunter.name}</b><small><Facts items={[cls?.name ?? 'Unclassified', r.name]} /></small></span>
-          </span>
-          <span class="hhero__bars">
-            <MiniBar label="HP" cur={v.hp} max={v.hpMax} tone="hp" />
-            <MiniBar label="MP" cur={v.mp} max={v.mpMax} tone="mp" />
-            <MiniBar label="FTG" cur={v.fatigue} max={vitals.FATIGUE_MAX} tone="ftg" />
-          </span>
-          <span class="hhero__foot">
-            {rc?.ready ? <RankDue to={rc.to.name} /> : pts ? <PointsDue n={pts} /> : <span class="label">Status</span>}
-            <Glyph name="chevron" class="hhero__go" />
-          </span>
-        </button>
-      </div>
-    </SysFrame>
+    <button type="button" class={`hstage ${ups ? 'is-call' : ''}`} data-hub="equipment" data-tour="hero" style={`--rc: var(--rank-${licensedRank(s)})`}
+      aria-label={`Equipment: score ${score}${ups ? `, Auto Equip ${ups}` : ''}`} onClick={() => { sfx.tap(); openEquipment(); }}>
+      <span class="hstage__beam" aria-hidden="true" />
+      <span class="hstage__fig" aria-hidden="true"><Avatar s={s} hot={null} /></span>
+      <span class="hstage__who"><b>{s.hunter.name}</b><small><Facts items={[cls?.name ?? 'Unclassified', rankOf(s).name]} /></small></span>
+      <span class="hstage__foot">
+        <span class="hstage__score"><small>Equipment</small><b class="num"><Glyph name="power" />{score}</b></span>
+        {ups > 0 ? <span class="hstage__up">Better gear: {ups}</span> : <Glyph name="chevron" class="hubcard__go" />}
+      </span>
+    </button>
   );
 }
 
-/** The five stats as their figure, the one they lean on, and their sum. It opens Stats. */
-function StatsCard({ s }: { s: Save }) {
+/** The page's doors, six alike: a picture, a name and the one fact that brings a hunter through it, gold while it waits on them. */
+function Doors({ s }: { s: Save }) {
+  const cls = classById(s.hunter.classId);
   const total = statsNow(s);
   const lead = STATS.reduce((a, b) => (total[b] > total[a] ? b : a));
-  return (
-    <button type="button" class="hubcard" data-hub="stats" aria-label={`Stats: ${lead} ${Math.round(total[lead])}`} onClick={() => { sfx.tap(); openStats(); }}>
-      <span class="hubcard__head"><span class="label">Stats</span><b class="num"><Glyph name={STAT_ICON[lead]} />{lead} {Math.round(total[lead])}</b></span>
-      <span class="hubcard__art"><Radar values={total} /></span>
-      <span class="hubcard__foot"><small>{STATS.map((k) => Math.round(total[k])).reduce((a, b) => a + b, 0)} in all</small><Glyph name="chevron" class="hubcard__go" /></span>
-    </button>
-  );
-}
-
-/** The skill tree's sky, and its points while they have somewhere to go, in gold. It opens Skills. */
-function SkillsCard({ s }: { s: Save }) {
-  const cls = classById(s.hunter.classId);
+  const rc = reclassification(s);
+  const pts = s.hunter.points;
   const sp = skilltree.canSpend(s) ? skilltree.points(s) : 0;
-  return (
-    <button type="button" class={`hubcard ${sp ? 'is-call' : ''}`} data-hub="skills" aria-label={`Skills${sp ? `: ${sp} Skill Points` : ''}`} onClick={() => { sfx.tap(); openSkills(); }}>
-      <span class="hubcard__head"><span class="label">Skills</span><b class="num">{cls ? `${cls.rank}-Rank` : '-- --'}</b></span>
-      <span class="hubcard__art"><span class="ia-sky"><Constellation s={s} mini /></span></span>
-      <span class="hubcard__foot">{sp ? <SkillDue n={sp} /> : <small>{cls ? `[Class: ${cls.name}]` : 'Unclassified'}</small>}<Glyph name="chevron" class="hubcard__go" /></span>
-    </button>
-  );
-}
-
-/** What is held, what can be forged and what can be bought: three stations side by side. */
-function Stations({ s }: { s: Save }) {
   const fresh = (s.newItems ?? []).length;
-  // The three best pieces held, fanned out with the best in the middle.
-  const best = s.items.slice().sort((a, b) => gear.score(b) - gear.score(a)).slice(0, 3);
-  const top = best.length === 3 ? [best[1], best[0], best[2]] : best;
-  const known = (s.blueprints ?? []).length;
+  const best = s.items.slice().sort((a, b) => gear.score(b) - gear.score(a))[0];
   const ready = forge.FORGEABLE.filter((d) => forge.canForge(s, d)).length;
   const better = forge.betterForges(s).length;
+  const door = (key: string, name: string, art: ComponentChildren, fact: ComponentChildren, open: () => void, call = false) => (
+    <button type="button" key={key} class={`door ${call ? 'is-call' : ''}`} data-hub={key} onClick={() => { sfx.tap(); open(); }}>
+      <span class="door__art" aria-hidden="true">{art}</span>
+      <b>{name}</b>
+      <small>{fact}</small>
+    </button>
+  );
   return (
-    <div class="hubstations">
-      <button type="button" class="hubst" data-hub="inventory" aria-label={`Item Bag: ${s.items.length} items${fresh ? `, ${fresh} new` : ''}`} onClick={() => { sfx.tap(); openInventory(); }}>
-        <span class="hubst__art">
-          {top.length
-            ? <span class="hubst__fan">{top.map((it, i) => <span key={it.id} class="hubst__card" style={`--i: ${i - (top.length - 1) / 2}`}><GearArt item={it} size={36} /></span>)}</span>
-            : <Glyph name="bag" />}
-        </span>
-        <b class="hubst__name">Item Bag</b>
-        <small>{s.items.length} items</small>
-        {fresh > 0 && <span class="hubst__badge">{fresh} new</span>}
-      </button>
-      {/* A blueprint that can be forged into something rarer than what is worn waits on the hunter: gold. */}
-      <button type="button" class={`hubst is-forge ${better ? 'is-call' : ''}`} data-hub="forge" aria-label={`Forge: ${better ? `${better} ${better === 1 ? 'upgrade' : 'upgrades'}` : `can forge ${ready}`}`} onClick={() => { sfx.tap(); openForge(); }}>
-        <span class="hubst__art"><span class="ia-forge"><i class="ia-forge__glow" /><Glyph name="forge" /><i class="ia-forge__spark" /><i class="ia-forge__spark" /><i class="ia-forge__spark" /></span></span>
-        <b class="hubst__name">Forge</b>
-        <small>{ready ? `Can forge: ${ready}` : `Blueprints: ${known}`}</small>
-        {better > 0 && <span class="hubst__badge is-gold">▲ {better}</span>}
-      </button>
-      <button type="button" class="hubst is-exchange" data-hub="exchange" aria-label="Exchange" onClick={() => { sfx.tap(); openExchange(); }}>
-        <span class="hubst__art"><span class="ia-shard"><i class="ia-shard__ring" /><Shard size={34} /></span></span>
-        <b class="hubst__name">Exchange</b>
-        <small class="hubst__clock" aria-label={`New stock in ${hhmmss(msUntilMidnight())}`}><Glyph name="timer" /><span class="num">{hhmmss(msUntilMidnight())}</span></small>
-      </button>
+    <div class="doors">
+      {door('status', 'Status', <Sigil rank={rankOf(s).key === 'N' ? 'N' : licensedRank(s)} size={40} />, rc?.ready ? 'Rank ready' : pts ? <>Points: <span class="num">{pts}</span></> : <>Level <span class="num">{s.hunter.level}</span></>, openStatus, !!rc?.ready || pts > 0)}
+      {door('skills', 'Skills', <span class="door__sky"><Constellation s={s} mini /></span>, sp ? <>Points: <span class="num">{sp}</span></> : cls?.name ?? 'Unclassified', openSkills, sp > 0)}
+      {door('stats', 'Stats', <Radar values={total} />, <>{lead} <span class="num">{Math.round(total[lead])}</span></>, openStats)}
+      {door('inventory', 'Item Bag', best ? <GearArt item={best} size={46} plain /> : <Glyph name="bag" />, fresh ? <span class="door__new">New: {fresh}</span> : <>Items: <span class="num">{s.items.length}</span></>, openInventory)}
+      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Glyph name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
+      {opens(s, 'exchange') && door('exchange', 'Exchange', <Shard size={34} />, <span class="num" aria-label={`New stock in ${hhmmss(msUntilMidnight())}`}>{hhmmss(msUntilMidnight())}</span>, openExchange)}
     </div>
   );
 }
 
-/**
- * The hunter's licence at the page's foot, drawn as the Association issues it (the owner's call: the Gates page's card,
- * moved here so the licence stands in one place): the grade's crest behind it, its seal, `Hunter` over their name and
- * `Licence` over its number, and `Grade` over the grade with what it opens. Gold while the Association Licence waits
- * to be bought. It opens the dossier.
- */
+/** The licence, one row at the page's foot: the number and what it opens, gold while the Association Licence waits to be bought. */
 function LicenceRow({ s }: { s: Save }) {
   const mine = licensedRank(s);
   const holding = licenceHolding(s);
-  const opens = holding ? `Held at ${mine}-Rank` : `Gates up to ${RANKS[Math.min(5, RANKS.indexOf(mine) + 1)]}-Rank`;
+  const up = holding ? `Held at ${mine}-Rank` : `Gates up to ${RANKS[Math.min(5, RANKS.indexOf(mine) + 1)]}-Rank`;
   return (
-    <button type="button" class={`glicence__card ghlicence ${holding && licenceRequired(s) && storeReady() ? 'is-hot' : ''}`} data-hub="dossier" data-tour="licence" style={`--rc: var(--rank-${mine})`}
-      aria-label={`Hunter ${s.hunter.name}, licence ${s.hunter.regNo || 'none'}, ${mine}-Rank, ${opens}. Open your page`}
-      onClick={() => { sfx.tap(); openDossier(); }}>
-      <RankCrest rank={mine} class="glicence__crest" />
-      <span class="glicence__seal"><Sigil rank={mine} size={44} /></span>
-      <span class="glicence__who">
-        <small class="label">Hunter</small>
-        <b>{s.hunter.name}</b>
-        <small class="label">Licence</small>
-        <b class="num">{s.hunter.regNo || '-- --'}</b>
-      </span>
-      <span class="ghlicence__grade">
-        <small class="label">Grade</small>
-        <b>{mine}-Rank</b>
-        <small>{opens}</small>
-      </span>
-      <Glyph name="chevron" class="ghlicence__go" />
+    <button type="button" class={`linerow ${holding && licenceRequired(s) && storeReady() ? 'is-call' : ''}`} data-hub="dossier" data-tour="licence" onClick={() => { sfx.tap(); openDossier(); }}>
+      <Glyph name="cert" />
+      <span class="linerow__text"><b>Hunter Licence</b><small><Facts items={[s.hunter.regNo || '-- --', up]} /></small></span>
+      <Glyph name="chevron" class="linerow__go" />
     </button>
   );
 }
 
 /** Every stat as it fights: Ability Points, class and gear together. */
 const statsNow = (s: Save) => gear.boosted(s.hunter.attrs, gear.worn(s), skilltree.flatBonus(s), BOOST_CAP);
-
-/** One vital as a thin bar with its count, for a tile. */
-export function MiniBar({ label, cur, max, tone }: { label: string; cur: number; max: number; tone: string }) {
-  return (
-    <span class="ia-bar" data-tone={tone}>
-      <span class="ia-bar__top"><small>{label}</small><span class="num">{Math.round(cur)}</span></span>
-      <span class="ia-bar__track"><i style={`transform: scaleX(${Math.max(0, Math.min(1, cur / Math.max(1, max)))})`} /></span>
-    </span>
-  );
-}
 
 /**
  * How far the figure's axes reach: the largest stat shown, rounded up to the next 50, and never less
@@ -332,7 +228,7 @@ function StatusSheet() {
             : <small>Further ranks: none.</small>}
         {licenceHolding(s) && <small class="muted">Gate grade: {licensedRank(s)}-Rank without the Association Licence.</small>}
       </div>
-      <VitalsBlock />
+      <VitalsStrip />
       <Attributes />
     </div>
   );
@@ -423,34 +319,6 @@ function StatsSheet() {
       <header class="exsec__head"><span class="label">In a fight</span><i aria-hidden="true" /><small>Tap one for what it does</small></header>
       <div class="sysfields">{fight.map(([k, val, why]) => <Field key={k} k={k} v={<span class="num">{val}</span>} help={why} kind="In a fight" />)}</div>
       {v.fatigue > 0 && <small class="muted">Fatigue {v.fatigue}: every stat ×{v.drag.toFixed(2)}.</small>}
-    </div>
-  );
-}
-
-export function VitalsBlock() {
-  const s = useSave();
-  const v = vitals.read(s);
-  const pip = (id: shop.PotionId) => {
-    const p = shop.POTIONS.find((x) => x.id === id)!;
-    const idle = shop.potionIdle(s, id);
-    const have = shop.held(s, id);
-    const dear = !have && s.wallet.shards < p.price;
-    // One held shows how many, and is drunk before one is bought.
-    return (
-      <button type="button" class={`pip ${idle ? 'is-idle' : dear ? 'is-dear' : 'is-live'} ${have ? 'is-held' : ''}`} aria-label={have ? `${p.name}, ${have} held` : `${p.name}, ${p.price} shards`} title={have ? `${p.name}: ${have} held` : `${p.name}: ${p.price} Mana Shards`}
-        onClick={() => drinkFlow(id)}>
-        <Glyph name="potion" /><span class="num">{have ? `×${have}` : p.price}</span>
-      </button>
-    );
-  };
-  const ftone = v.fatigue >= 70 ? 'blood' : v.fatigue >= 35 ? 'ember' : 'gold';
-  return (
-    <div class="vitals" data-tour="vitals">
-      <div class="vrow"><Glyph name="hp" /><span class="label">HP</span><HpBar cur={v.hp} max={v.hpMax} tone="hp" />{pip('hp')}</div>
-      <div class="vrow"><Glyph name="mp" /><span class="label">MP</span><HpBar cur={v.mp} max={v.mpMax} tone="mp" />{pip('mp')}</div>
-      <div class="vrow" title={`Stats ×${v.drag.toFixed(2)}. Fatigue -${vitals.FATIGUE_PER_HOUR} each hour.`}>
-        <Glyph name="bolt" /><span class="label">FTG</span><HpBar cur={v.fatigue} max={vitals.FATIGUE_MAX} tone={ftone} />{pip('fatigue')}
-      </div>
     </div>
   );
 }
@@ -551,10 +419,9 @@ function Attributes() {
 
 /** The System's card on the hunter: the licence, what is in force, the lifetime record, and the log. */
 export function openDossier() {
-  const s = store.get();
   openSheet({
     // The grade is on the licence itself, so the head names the hunter and holds no seal (the owner's call: C-Rank once, not three times).
-    title: `Hunter: ${s.hunter.name}`, system: { icon: null },
+    title: 'Licence', system: { icon: null },
     render: () => {
       const s = store.get();
       const felled = Object.values(s.stats.killsByFamily).reduce((a, b) => a + b, 0);

@@ -294,7 +294,7 @@ export type Tone = 'foe' | 'red' | 'shadow';
  * A creature's portrait, in its tone: `foe` in the colour it is set in, its eyes red; `red` red, its eyes white-hot;
  * `shadow` dark, rimmed in violet, its eyes violet. Every creature has one (`tests/portraits.test.ts`).
  */
-export function Portrait({ id, size = 24, tone = 'foe', class: cls }: { id: string; size?: number; tone?: Tone; class?: string }) {
+export function Portrait({ id, size = 24, tone = 'foe', class: cls }: { id: string; size?: number | string; tone?: Tone; class?: string }) {
   const kind = kindOf(id);
   const e = enemyById(id);
   if (!kind) return null;

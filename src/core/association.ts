@@ -58,9 +58,11 @@ export function make(n: number, g: Rank): AssocQuest {
   const gates = ladder(g);
   // Early jobs keep to the grade's weakest Gates; every time round the loop reaches one further.
   const reach = Math.min(gates.length, ASSOC.reach.first + ASSOC.reach.step * round);
-  const gate = gates[Math.floor(r() * reach)];
+  const drawn = gates[Math.floor(r() * reach)];
+  const first = n === 0 && g === 'E' ? gates.find((d) => d.id === ASSOC.first.gate) : undefined;
+  const gate = first ?? drawn;
   const target = kind === 'hunt' ? gate.mobs[Math.floor(r() * gate.mobs.length)] : kind === 'boss' ? gate.boss : undefined;
-  const need = kind === 'hunt' ? Math.min(ASSOC.hunt.max, ASSOC.hunt.base + ASSOC.hunt.step * round) : 1;
+  const need = first ? ASSOC.first.need : kind === 'hunt' ? Math.min(ASSOC.hunt.max, ASSOC.hunt.base + ASSOC.hunt.step * round) : 1;
   return { n, kind, grade: g, gate: gate.id, target, need, got: 0, xp: Math.round(GATE_XP[g] * ASSOC.xp), reward: rewardAt(n, g) };
 }
 

@@ -156,6 +156,7 @@ describe('a job', () => {
 
   it('the Exchange sells a Gate Survey, and a full day of Daily Quests pays one', () => {
     const s = hunter();
+    s.gates.clears = 1;
     s.wallet.shards = SURVEY.price - 1;
     expect(shop.buySurvey(s)).toBe(false);
     s.wallet.shards = SURVEY.price;

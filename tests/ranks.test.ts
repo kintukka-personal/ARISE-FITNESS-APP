@@ -8,7 +8,7 @@ import { rng } from '@/core/util';
 import { MOVE, PACK, REAR_MELEE, ROLE_ROW } from '@/data/ranks';
 import { ALL_DUNGEONS, ALL_ENEMIES, enemyById, isPractice } from '@/core/gates';
 import * as shadows from '@/core/shadows';
-import { build, mapSeed } from '@/core/map';
+import { asOpened, build, LAYOUT, mapSeed } from '@/core/map';
 
 const base = { STR: 10, AGI: 10, PER: 10, VIT: 10, INT: 10 };
 const unit = (uid: string, side: 'p' | 'e', more: Partial<UnitSpec> = {}) => new Unit({ uid, name: uid, side, base, hpMult: 20, ...more });
@@ -111,11 +111,13 @@ describe('front and rear', () => {
     for (const d of ALL_DUNGEONS.filter((x) => !isPractice(x))) {
       for (const day of ['2026-03-01', '2026-03-02']) {
         const seed = mapSeed(d, day);
+        // The first plans to field packs, against the ones just before: the same creatures, so only the packs differ.
         const old = build(d, seed, 'labyrinth2');
-        const m = build(d, seed);
+        const m = build(d, seed, 'labyrinth3');
         // The plan is the same plan: only who waits in its fights has grown.
         expect(m.nodes.map((x) => [x.id, x.kind])).toEqual(old.nodes.map((x) => [x.id, x.kind]));
-        const both = d.mobs.some((id) => place(id) === 'front') && d.mobs.some((id) => place(id) === 'rear');
+        const { mobs } = asOpened(d, 'labyrinth3');
+        const both = mobs.some((id) => place(id) === 'front') && mobs.some((id) => place(id) === 'rear');
         for (const x of m.nodes) {
           const was = old.byId[x.id].foes ?? [];
           if (x.kind === 'fight') {
@@ -138,7 +140,7 @@ describe('front and rear', () => {
     const d = ALL_DUNGEONS.find((x) => x.rank === 'C')!;
     const s = defaults();
     const run = raid.begin(s, d, Date.parse('2026-03-01T12:00:00'));
-    expect(run.layout).toBe('labyrinth5');
+    expect(run.layout).toBe(LAYOUT);
     run.layout = 'labyrinth2';
     const m = raid.mapOf(d, run);
     const old = build(d, run.map!, 'labyrinth2');

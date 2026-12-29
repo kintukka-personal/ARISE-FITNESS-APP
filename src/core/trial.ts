@@ -28,12 +28,12 @@ export const trialTune = (level: number) => TRIAL_TUNE[level] ?? TRIAL_TUNE[TRIA
 
 const byId = new Map(ENEMIES.map((e) => [e.id, e]));
 
-/** The bosses of a grade's gates, weakest first: what the Chosen are made of. */
+/** The bosses of a grade's gates, weakest first: what the Chosen are made of. A Gate added since (`since`) lends none, so a Chosen already met stays who it was. */
 function ladder(grade: Rank): Enemy[] {
   const seen = new Set<string>();
   const out: Enemy[] = [];
   for (const d of DUNGEONS) {
-    if (d.rank !== grade || seen.has(d.boss)) continue;
+    if (d.rank !== grade || d.since || seen.has(d.boss)) continue;
     const e = byId.get(d.boss);
     if (e) { seen.add(d.boss); out.push(e); }
   }

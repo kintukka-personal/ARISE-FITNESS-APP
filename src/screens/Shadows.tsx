@@ -45,19 +45,20 @@ export function Shadows() {
   const fresh = s.shadows.fresh;
   // What joined since the last visit, held for this visit: the router clears `fresh` a few seconds in.
   const [news] = useState(() => [...fresh]);
+  const pieces = shadowgear.all(s).length;
   const joined = news.length === 1 ? enemyById(s.shadows.army.find((x) => x.id === news[0])?.enemyId ?? '')?.shadow : null;
   return (
     <div class="stack shadowhome">
       {news.length > 0 && (
-        <SysAlert kind="shadow" fyi icon={<Glyph name="shadows" />} class="shadownews">
-          {joined ? <><strong>[{joined}]</strong> has joined your army.</> : `[${news.length} Shadows have joined your army.]`}
-        </SysAlert>
+        <p class="shadownews" role="status"><Glyph name="shadows" /><span>{joined ? <><b>{joined}</b> has joined your army.</> : `${news.length} Shadows have joined your army.`}</span></p>
       )}
       <ArmyStage news={news} />
       <OrdersBand />
-      <SysFrame kind="shadow" class="sgframe" title="Equipment" icon={<Glyph name="Weapon" />} label="Shadow equipment">
-        <ShadowArmoury />
-      </SysFrame>
+      <button type="button" class="linerow is-shadow" data-hub="shadowgear" onClick={() => { sfx.tap(); openSheet({ title: 'Shadows: Equipment', system: { icon: <Glyph name="Weapon" />, kind: 'shadow' }, render: () => <ShadowArmoury /> }); }}>
+        <Glyph name="Weapon" />
+        <span class="linerow__text"><b>Shadow Equipment</b><small>{pieces ? `Held: ${pieces}` : 'None held'}</small></span>
+        <Glyph name="chevron" class="linerow__go" />
+      </button>
     </div>
   );
 }
@@ -77,8 +78,8 @@ const shortName = (sh: Shadow) => sh.name || (enemyById(sh.enemyId)?.shadow ?? '
  * a sixth on the ridge behind them. `x` is across the stage, `y` how far back, `s` its size.
  */
 const FORMATION_AT: { x: number; y: number; s: number }[] = [
-  { x: 50, y: 0, s: 1 }, { x: 25, y: 14, s: 0.66 }, { x: 75, y: 14, s: 0.66 },
-  { x: 8, y: 26, s: 0.52 }, { x: 92, y: 26, s: 0.52 }, { x: 50, y: 40, s: 0.46 },
+  { x: 50, y: 0, s: 1 }, { x: 20, y: 9, s: 0.68 }, { x: 80, y: 9, s: 0.68 },
+  { x: 32, y: 36, s: 0.46 }, { x: 68, y: 36, s: 0.46 }, { x: 50, y: 47, s: 0.4 },
 ];
 
 /** How many of the reserve stand in the fog behind the squad. */
@@ -110,20 +111,16 @@ function ArmyStage({ news }: { news: string[] }) {
   const promos = shadows.promotable(s).length;
   return (
     <SysFrame kind="shadow" class={`armystage ${call ? 'is-call' : ''}`} label="Army">
-      <header class="armystage__head">
-        <span class="armystage__title">
-          <small>Army of Shadows</small>
-          <b>Squad <span class="num">{squad.length}/{n}</span></b>
-        </span>
-        <span class="armystage__power"><small>Squad Power</small><b class="num">{powerText(shadows.squadPower(s))}</b></span>
-      </header>
       <button type="button" class="armystage__stage" onClick={() => { sfx.tap(); openArmy(news); }}
         aria-label={`Army. Squad ${squad.length} of ${n}${lead ? `, led by ${shadows.nameOf(lead)}` : ''}. Open the Army.`}>
         <span class="armystage__beam" aria-hidden="true" />
-        <span class="armystage__fog" aria-hidden="true"><i /><i /><i /></span>
+        <span class="armystage__head">
+          <span class="armystage__title"><small>Squad</small><b class="num">{squad.length}/{n}</b></span>
+          <span class="armystage__power"><small>Power</small><b class="num"><Glyph name="power" />{powerText(shadows.squadPower(s))}</b></span>
+        </span>
         <span class="armystage__ghosts" aria-hidden="true">
           {reserve.slice(0, RESERVE_SHOWN).map((sh, i) => (
-            <i key={sh.id} style={`--i: ${i}; --x: ${8 + (i * 84) / Math.max(1, Math.min(reserve.length, RESERVE_SHOWN) - 1)}`}><Portrait id={sh.enemyId} size={36} tone="shadow" /></i>
+            <i key={sh.id} style={`--x: ${10 + (i * 80) / Math.max(1, Math.min(reserve.length, RESERVE_SHOWN) - 1)}`}><Portrait id={sh.enemyId} size={44} tone="shadow" /></i>
           ))}
         </span>
         <span class="armystage__floor" aria-hidden="true" />
@@ -131,14 +128,11 @@ function ArmyStage({ news }: { news: string[] }) {
           {places.map((i) => {
             const at = FORMATION_AT[i];
             const sh = squad[i];
-            const e = sh && enemyById(sh.enemyId);
-            const style = `--x: ${at.x}; --y: ${at.y}; --s: ${at.s}; --i: ${i}; z-index: ${10 - i}`;
-            if (!sh || !e) return <span key={`free-${i}`} class="armystage__one is-free" style={style}><Glyph name="plus" /></span>;
+            const style = `--x: ${at.x}; --y: ${at.y}; --s: ${at.s}; z-index: ${10 - i}`;
+            if (!sh) return <span key={`free-${i}`} class="armystage__one is-free" style={style}><Glyph name="plus" /></span>;
             return (
               <span key={sh.id} class={`armystage__one ${i === 0 ? 'is-lead' : ''} ${shadows.waiting(s, sh) ? 'is-ready' : ''}`} style={style}>
-                {i === 0 && <span class="armystage__aura" />}
-                <ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(sh)} size={92} />
-                {i > 0 && <small>{shortName(sh)}</small>}
+                <Portrait id={sh.enemyId} tone="shadow" size="100%" />
               </span>
             );
           })}
@@ -147,9 +141,9 @@ function ArmyStage({ news }: { news: string[] }) {
           {lead && leadE
             ? <>
               <b>{shortName(lead)}</b>
-              <small><Insignia rank={shadows.rankIndex(lead)} size={12} /><Facts items={[shadows.rankOf(lead).name, <span class="num">Lv.{shadows.levelOf(lead)}</span>]} />{shadows.starsOf(lead) > 0 && <span class="armystage__stars"> {'★'.repeat(shadows.starsOf(lead))}</span>}</small>
+              <small><Insignia rank={shadows.rankIndex(lead)} size={14} /><Facts items={[shadows.rankOf(lead).name, <span class="num">Lv.{shadows.levelOf(lead)}</span>]} />{shadows.starsOf(lead) > 0 && <span class="armystage__stars"> {'★'.repeat(shadows.starsOf(lead))}</span>}</small>
             </>
-            : <b>No Shadow deployed</b>}
+            : <><b>No Shadow deployed</b><small>{s.shadows.army.length ? 'Open the Army to deploy one.' : 'Defeat a Gate’s boss, then extract it.'}</small></>}
         </span>
       </button>
       {lit.length > 0 && (
@@ -171,11 +165,11 @@ function ArmyStage({ news }: { news: string[] }) {
             <Glyph name="plus" /><span>Shadow slots free: <b class="num">{shadows.freeSlots(s)}</b></span><Glyph name="chevron" class="armystage__go" />
           </button>
           : null}
-      <footer class="armystage__foot">
-        <span class="armystage__stat"><EssenceMark /><b class="num">{s.shadows.essence ?? 0}</b><small>Shadow Essence</small></span>
-        <span class="armystage__stat"><b class="num">{s.shadows.army.length}</b><small>Bound</small></span>
-        <span class="armystage__stat"><b class="num">{reserve.length}</b><small>Reserve</small></span>
-      </footer>
+      <button type="button" class="armystage__foot" onClick={() => { sfx.tap(); openArmy(news); }}>
+        <span><b class="num">{s.shadows.army.length}</b> bound</span>
+        <span class="armystage__ess"><EssenceMark /><b class="num">{s.shadows.essence ?? 0}</b> Essence</span>
+        <span class="armystage__open">Army<Glyph name="chevron" /></span>
+      </button>
     </SysFrame>
   );
 }
@@ -197,7 +191,7 @@ function OrdersBand() {
   const now = TACTICS.find((x) => x.key === t) ?? TACTICS[0];
   return (
     <SysFrame kind="shadow" class="ordersband" label="Standing orders">
-      <header class="ordersband__head"><span class="label">Standing Orders</span><small>Shadows and Auto</small></header>
+      <header class="ordersband__head"><b>Standing Orders</b></header>
       <div class="ordersband__set" role="radiogroup" aria-label="Standing orders">
         {TACTICS.map((x) => (
           <button key={x.key} type="button" role="radio" aria-checked={x.key === t} class={`ordersband__one ${x.key === t ? 'is-on' : ''}`} onClick={() => set(x.key)}>
@@ -278,19 +272,12 @@ function ArmySheet({ news }: { news: string[] }) {
   const settled = best.length === squad.length && best.every((id) => squad.some((x) => x.id === id));
   return (
     <div class={`stack roster ${drag.lifted ? 'is-dragging' : ''}`} {...drag.guard}>
-      <div class="bag__head roster__sum">
-        <span><b class="num"><EssenceMark />{s.shadows.essence ?? 0}</b><small>Shadow Essence</small></span>
-        <span><b class="num">{powerText(shadows.squadPower(s))}</b><small>Squad Power</small></span>
-        <span><b class="num">{s.shadows.army.length}</b><small>Bound</small></span>
-        {/* Ready waits on the hunter: a tap offers to promote and awaken them all at once. */}
-        {counts.ready > 0
-          ? (
-            <button type="button" class="is-call roster__ready" aria-label={`Ready: ${counts.ready}. Promote all`} onClick={(ev) => { sfx.tap(); void claimAll(ev.currentTarget); }}>
-              <b class="num">{counts.ready}<Glyph name="up" class="roster__ready-up" /></b><small>Ready</small>
-            </button>
-          )
-          : <span><b class="num">0</b><small>Ready</small></span>}
-      </div>
+      {/* Ready waits on the hunter: a tap offers to promote and awaken them all at once. */}
+      {counts.ready > 0 && (
+        <button type="button" class="armystage__call roster__ready" aria-label={`Ready: ${counts.ready}. Promote all`} onClick={(ev) => { sfx.tap(); void claimAll(ev.currentTarget); }}>
+          <Glyph name="up" /><span>Ready to rise: <b class="num">{counts.ready}</b></span><Glyph name="chevron" />
+        </button>
+      )}
       <Section title="Squad" right={(
         <span class="roster__headacts">
           <Btn class="roster__act" size="sm" disabled={settled} onClick={() => { store.update((x) => shadows.autoDeploy(x)); sfx.blip(); toast('Squad deployed.', 'good'); }}><Glyph name="shadows" /> Auto Deploy</Btn>
@@ -315,9 +302,9 @@ function ArmySheet({ news }: { news: string[] }) {
               <div key={sh.id} data-drop={`slot:${i}`} class={`sysbox roster__slot ${ready(sh) ? 'is-ready' : ''} ${hit} ${drag.lifted === sh.id ? 'is-lifted' : ''}`} {...drag.handle(sh.id)}>
                 <button type="button" class="roster__slot-open" onClick={() => { sfx.tap(); openShadow(sh.id); }}>
                   <span class="roster__slot-grade"><RankPlate rank={e.rank} size={16} /></span>
-                  <span class="roster__slot-badge"><ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(sh)} size={40} /></span>
+                  <span class="roster__slot-badge"><Portrait id={e.id} tone="shadow" size={58} /></span>
                   <b>{shortName(sh)}</b>
-                  <small class="num"><Facts items={[`Lv.${shadows.levelOf(sh)}`, `Power ${powerText(shadows.power(sh))}`]} /></small>
+                  <small class="num">Lv.{shadows.levelOf(sh)}</small>
                 </button>
                 <button type="button" class="roster__slot-x" aria-label={`Take out: ${shadows.nameOf(sh)}`} title="Take out"
                   onPointerDown={(ev) => ev.stopPropagation()} onClick={() => move(sh.id)}><Glyph name="close" /></button>
@@ -369,7 +356,7 @@ function ArmySheet({ news }: { news: string[] }) {
       {/* The ghost lives on the page, not in the sheet, so a transform on the sheet cannot move it off the pointer. */}
       {createPortal(
         <div class="dragghost" ref={drag.ghost} hidden={!held} aria-hidden="true">
-          {held && heldE && <><ShadowEmblem family={heldE.family} id={heldE.id} rank={shadows.rankIndex(held)} size={40} /><b>{shortName(held)}</b></>}
+          {held && heldE && <><Portrait id={heldE.id} tone="shadow" size={44} /><b>{shortName(held)}</b></>}
         </div>,
         document.body,
       )}
@@ -393,7 +380,6 @@ type DragHandle = ReturnType<ReturnType<typeof useDrag>['handle']>;
 
 function RosterRow({ sh, i, on, full, ready, fresh, move, drag, lifted }: { sh: Shadow; i: number; on: boolean; full: boolean; ready: boolean; fresh: boolean; move: (id: string) => void; drag: DragHandle; lifted: boolean }) {
   const e = enemyById(sh.enemyId)!;
-  const at = shadows.rankIndex(sh);
   const stars = shadows.starsOf(sh);
   const cap = shadows.rankOf(sh).cap;
   const lv = shadows.levelOf(sh);
@@ -405,7 +391,7 @@ function RosterRow({ sh, i, on, full, ready, fresh, move, drag, lifted }: { sh: 
       </button>
       <button type="button" class="roster__who" {...drag} onClick={() => { sfx.tap(); openShadow(sh.id); }}>
         <span class="roster__badge">
-          <ShadowEmblem family={e.family} id={e.id} rank={at} size={40} />
+          <Portrait id={e.id} tone="shadow" size={44} />
           {ready ? <span class="roster__tag is-ready">Ready</span> : fresh ? <span class="roster__tag">New</span> : null}
         </span>
         <span class="roster__name">
@@ -415,8 +401,7 @@ function RosterRow({ sh, i, on, full, ready, fresh, move, drag, lifted }: { sh: 
           </span>
           <small>
             <RankPlate rank={e.rank} size={15} />
-            <FamilyGlyph family={e.family} size={12} />
-            <Insignia rank={at} size={12} />{shadows.rankOf(sh).name}
+            {shadows.rankOf(sh).name}
           </small>
         </span>
         <span class="roster__lv">
@@ -441,7 +426,7 @@ function RosterCard({ sh, i, on, ready, fresh, drag, lifted }: { sh: Shadow; i: 
           <circle cx="50" cy="50" r="40" class="rostercard__track" />
           <circle cx="50" cy="50" r="40" class="rostercard__fill" style={`stroke-dasharray: ${c * share(sh)} ${c}`} />
         </svg>
-        <ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(sh)} size={40} />
+        <Portrait id={e.id} tone="shadow" size={46} />
       </span>
       <small class="rostercard__name">{shortName(sh)}</small>
       <small class="rostercard__lv num"><Facts items={[`Lv.${shadows.levelOf(sh)}`, ready ? 'Ready' : fresh ? 'New' : null]} /></small>
@@ -472,24 +457,15 @@ const tacticName = (t: Tactic | undefined) => TACTICS.find((x) => x.key === t)?.
  * right shows at once.
  */
 export function openShadow(id: string) {
-  const was = (() => { const at = store.get().shadows.army.find((x) => x.id === id); return at && enemyById(at.enemyId); })();
   openSheet({
     title: () => {
       const at = store.get().shadows.army.find((x) => x.id === id);
-      return `Shadow: ${at ? shadows.nameOf(at) : 'Unknown'}`;
+      return at ? shadows.nameOf(at) : 'Shadow';
     },
-    system: { icon: was ? <CardBadge id={id} /> : null, kind: 'shadow' },
+    system: { icon: null, kind: 'shadow' },
     extra: () => <NameEdit id={id} />,
     render: (close) => <ShadowCard id={id} close={close} />,
   });
-}
-
-/** The card's badge, in its icon box: the rank it holds, as it changes. */
-function CardBadge({ id }: { id: string }) {
-  const s = useSave();
-  const sh = s.shadows.army.find((x) => x.id === id);
-  const e = sh && enemyById(sh.enemyId);
-  return e ? <ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(sh!)} size={44} /> : null;
 }
 
 /**
@@ -553,7 +529,6 @@ function Profile({ sh, e }: { sh: Shadow; e: Enemy }) {
   const make = kin.makeOf(squad);
   const kinTier = e.family === kin.KIN_ALL ? Math.max(0, ...make.kin.map((k) => k.tier)) : make.kin.find((k) => k.family === e.family)?.tier ?? 0;
   const roleTier = make.roleLines.find((l) => l.role === e.role)?.tier ?? 0;
-  const at = shadows.rankIndex(sh);
   const lv = shadows.levelOf(sh);
   const p = shadows.progress(sh);
   const top = lv >= shadows.MAX_LEVEL;
@@ -588,7 +563,7 @@ function Profile({ sh, e }: { sh: Shadow; e: Enemy }) {
           <circle cx="60" cy="60" r="52" class="sp-ring__fill" style={`stroke-dasharray: ${c * unit(share)} ${c}`} />
         </svg>
         <span class="sp-head__smoke" />
-        <ShadowEmblem family={e.family} id={e.id} rank={at} size={62} />
+        <Portrait id={e.id} tone="shadow" size={104} />
         {shadows.starsOf(sh) > 0 && <span class="sp-head__stars"><Stars n={shadows.starsOf(sh)} /></span>}
         {/* Its creature's grade, pinned to the badge's corner as a unit portrait wears its grade (the owner's call, where it led the tags). */}
         <span class="sp-head__grade" role="img" aria-label={`${e.rank}-Rank`}><RankPlate rank={e.rank} size={20} /></span>
@@ -696,7 +671,7 @@ export function openRankUp(id: string) {
   if (!sh) return;
   openSheet({
     title: shadows.nextRank(sh) ? 'Promotion' : 'Awakening',
-    system: { icon: <CardBadge id={id} />, kind: 'shadow' },
+    system: { icon: null, kind: 'shadow' },
     render: (close) => <RankUp id={id} close={close} />,
   });
 }
@@ -999,7 +974,7 @@ export function ShadowAlerts({ grew, ready, delay = 500 }: { grew: RaidResult['g
         const now = share(g.to, sh.xp);
         const was = share(g.from, sh.xp - g.xp);
         return (
-          <SysAlert key={g.id} kind="shadow" fyi delay={delay + i * 180} class={`is-shadowline ${made ? 'is-ready' : ''}`}
+          <SysAlert key={g.id} kind="shadow" delay={delay + i * 180} class={`is-shadowline ${made ? 'is-ready' : ''}`}
             icon={<ShadowEmblem family={e.family} id={e.id} rank={shadows.rankIndex(sh)} size={34} />}
             meter={{ from: up ? was : Math.min(was, now), to: now, up }}
             aside={g.xp > 0 ? <span class="num">XP <span class="grant">+{g.xp}</span></span> : null}

@@ -101,9 +101,9 @@ describe('a raid', () => {
       expect(s.gates.clears).toBe(1);
       expect(board(s, dayKeyOf(now)).map((x) => x.id)).not.toContain(d.id);
     } else {
-      // Carried out: on 1 HP, Fatigue at its most, and nothing locked.
-      expect(s.vitals.hp).toBe(vitals.WIPE_HP);
-      expect(s.vitals.fatigue).toBe(vitals.FATIGUE_MAX);
+      // Carried out: patched up, the first time without Fatigue for it, and nothing locked.
+      expect(s.vitals.hp).toBeGreaterThanOrEqual(Math.round(vitals.maxima(s).hp * vitals.CARRIED.hp.E));
+      expect(res.carried?.fatigue).toBe(0);
       expect(s.vitals.lockedUntil).toBeNull();
       expect(vitals.canRaid(s, now).ok).toBe(true);
     }
@@ -183,6 +183,7 @@ describe('gear and the exchange', () => {
 
   it('the shelf is a day of blueprints, stable for the day; buying one teaches it, and a known one is not for sale', () => {
     const s = hunter(20);
+    s.gates.clears = 1;
     const a = shop.shelf(s, day);
     expect(a).toHaveLength(shop.BLUEPRINT_SHELF);
     expect(shop.shelf(s, day).map((o) => o.defId)).toEqual(a.map((o) => o.defId));

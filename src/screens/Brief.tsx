@@ -6,6 +6,7 @@
  * Seals pressed in place, the enemies as portraits, the party lined up, the Feats and Today's map in a row. The
  * way in is docked at its foot. A creature's card, the map and the bag open over it.
  */
+import { opens } from '@/core/opens';
 import { powerText } from '@/ui/power';
 import { leftBy } from '@/core/engravings';
 import { ENGRAVED } from '@/data/engravings';
@@ -38,20 +39,19 @@ import * as raid from '@/core/raid';
 import * as shadows from '@/core/shadows';
 import * as shop from '@/core/shop';
 import type { Dungeon, Rank, Save } from '@/core/types';
-import { dayKey, group, hhmmss, msUntilMidnight } from '@/core/util';
+import { dayKey, group } from '@/core/util';
 import * as vitals from '@/core/vitals';
 import { arena } from '@/app/router';
 import * as store from '@/store';
 import { createStore, useSave } from '@/store';
 import { Btn, Facts as Spaced, RankPlate, useNow } from '@/ui/components';
 import { buzz } from '@/ui/feedback';
-import { Glyph, Shard, Sigil } from '@/ui/icons';
+import { Glyph, Shard } from '@/ui/icons';
 import { HabitMark } from '@/ui/effects';
 import { Portrait } from '@/ui/portraits';
 import { PartyRow, partyPower } from './Party';
 import { EnemiesRow } from './Enemies';
-import { Versus } from '@/ui/versus';
-import { closeAllSheets, confirm, openSheet } from '@/ui/overlays';
+import { closeAllSheets, confirm, openSheet, toast } from '@/ui/overlays';
 import { bagFor, enterGate } from '@/app/flow';
 import * as sealing from '@/core/seals';
 import * as feats from '@/core/feats';
@@ -62,10 +62,11 @@ import { FEAT_PAY, FEATS, FEATS_PER_GATE, type FeatId } from '@/data/feats';
 import { dropPay } from '@/ui/conditions';
 import { CONDITION } from '@/data/drops';
 import { ModRows, SealArt } from '@/ui/seals';
-import { ParCard } from '@/ui/par';
+import { Medal, NAME as MEDAL_NAME, ParCard } from '@/ui/par';
+import { Scene } from '@/ui/battle';
+import { VitalsStrip } from '@/ui/vitals';
 import { InfoTag } from '@/ui/infotag';
 import type { TipText } from '@/ui/tip';
-import { drinkFlow } from './Inventory';
 import { KeyedTips, WardLines } from '@/ui/wards';
 
 /**
@@ -156,6 +157,14 @@ function useProjection(s: Save, d: Dungeon, taken: readonly SealId[]): { proj: P
   return { proj: hit ?? last.current!, pending: !hit };
 }
 
+/** The System's odds on a Gate as it would be entered now, if they have been worked out; and the working out. */
+export const oddsHeld = (s: Save, d: Dungeon): Proj | null => projections.get(projKey(s, d, [])) ?? null;
+export function oddsOf(s: Save, d: Dungeon): Proj {
+  const p = oddsHeld(s, d) ?? raid.project(s, d, 24, undefined, []);
+  remember(projKey(s, d, []), p);
+  return p;
+}
+
 // ------------------------------------------------------------------ marks
 
 
@@ -211,30 +220,98 @@ export function openBrief(d: Dungeon) {
   openSheet({
     title: trial ? `Trial: Ascension ${trialLevel(d) + 1}` : `Gate: ${d.name}`,
     system: trial ? { icon: <Glyph name="cert" />, kind: 'gold' } : { icon: <RankPlate rank={d.rank} size={40} />, kind: 'gates' },
-    banner: () => <Banner d={d} />,
+    banner: () => <Hero d={d} />,
     render: (close) => <Brief d={d} close={close} />,
   });
 }
 
 /**
- * The brief's banner, at its top: the hunter, their level and grade, the bag, and their condition, HP, MP
- * and Fatigue, each with its potion one tap away, so what they walk in with is seen and settled first.
+ * The brief's head: the Gate itself, painted, what waits at its end standing in it, its name, and the System's odds in a
+ * ring, a tick to each run it played. The bag stands at the top beside the way out.
  */
-function Banner({ d }: { d: Dungeon }) {
+function Hero({ d }: { d: Dungeon }) {
   const s = useSave();
+  wanted.use();
+  const trial = isTrial(d), practice = isPractice(d), tower = spire.isSpire(d), rifted = rift.isRift(d);
+  const level = ascension.entryLevel(s, d, practice);
+  const { taken } = sealsOn(s, d);
+  const { proj, pending } = useProjection(s, d, taken);
+  const { proj: plain } = useProjection(s, d, []);
+  const figure = useTween(proj.rate * 100);
+  const v = raid.verdict(figure / 100);
+  const rate = Math.round(figure);
+  const plainRate = Math.round(plain.rate * 100);
+  const cleared = s.gates.cleared.includes(d.id);
+  const mark = markOf(s, d, contracts.named(s, dayKey()).has(d.id), dayKey());
+  const known = bossKnown(s, d) || trial;
   return (
-    <div class="bbanner">
-      <span class="bbanner__who">
-        <span class="sysbox bbanner__sigil"><Sigil rank={licensedRank(s)} size={30} /></span>
-        <span class="bbanner__name">
-          <b>{s.hunter.name}</b>
-          <small><Spaced items={[<>Level <span class="num">{s.hunter.level}</span></>, `${licensedRank(s)}-Rank Hunter`]} /></small>
+    <header class={`bhero ${pending ? 'is-pending' : ''} ${taken.length ? 'is-sealed' : ''}`} data-tone={v.tone} data-tour="assess" style={`--rc: ${trial ? 'var(--gold)' : `var(--rank-${d.rank})`}`}>
+      <Scene d={d} horizon={0.72} />
+      <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true"><Portrait id={d.boss} tone="red" /></span>
+      <span class="bhero__bag"><ItemsMark items={bagFor(s, d)} /></span>
+      <div class="bhero__text">
+        <h3 class="bhero__title"><small class="bhero__grade">{trial ? 'Trial of Ascension' : tower ? `${d.rank}-Rank floors` : rifted ? `${d.rank}-Rank Daily Rift` : `${d.rank}-Rank Gate`}</small> <span class="bhero__name">{trial ? `Ascension ${trialLevel(d) + 1}` : rifted ? dungeonById(d.shape ?? '')?.name ?? d.name : d.name}</span></h3>
+        <span class="bhero__tags">
+          {!trial && !tower && !practice && !rifted && !cleared && <span class="gmark is-fresh">Never cleared</span>}
+          {rifted && <span class="gmark is-rift">Once today</span>}
+          {mark && <span class={`gmark is-${mark.toLowerCase()}`}>{mark === 'Association' ? 'Ryn’s job' : mark === 'Training' ? 'Practice' : mark === 'Quest' ? 'Daily Quest' : mark}</span>}
+          {level > 0 && <span class="gmark is-chosen">Ascension {level}</span>}
         </span>
-        {/* The bag: the potions, a Gate Survey, and the throwable to ready for the Gate; a run's own while one is open on it. */}
-        <span class="bbanner__bag"><ItemsMark items={bagFor(s, d)} /></span>
+      </div>
+      <span class="bhero__ring" role="img" aria-label={`Assessment: ${v.text}. Clear rate ${rate}%${taken.length && plainRate !== rate ? `, ${plainRate}% without the Seals` : ''}.`}>
+        <Ring p={proj} plain={plain} r={36} />
+        <span class="bhero__read" aria-hidden="true"><b class="bhero__pct num">{rate}<small>%</small></b><b class="bhero__assess">{v.text}</b></span>
       </span>
-      <Vitals />
+    </header>
+  );
+}
+
+/** The Gate's other papers, each a chip that opens its own window: its Feats, its par, its Seals, the map, the file. */
+function Chips({ d, level, taken, offer, fixed, proj }: { d: Dungeon; level: number; taken: SealId[]; offer: SealId[]; fixed: boolean; proj: Proj }) {
+  const s = useSave();
+  const trial = isTrial(d), rifted = rift.isRift(d);
+  const home = rifted ? dungeonById(d.shape ?? '') ?? d : d;
+  const hasFeats = !isPractice(d) && !spire.isSpire(d) && !trial;
+  const met = hasFeats ? feats.featsOf(d).filter((id) => feats.metOn(s, home).includes(id)).length : 0;
+  const best = par.bestOn(s, home);
+  const known = mapKnown(s, d);
+  const chip = (key: string, mark: ComponentChildren, name: string, value: ComponentChildren, open: () => void, cls = '') => (
+    <button type="button" key={key} class={`bchip ${cls}`} data-chip={key} aria-haspopup="dialog" onClick={() => { sfx.tap(); open(); }}>
+      <span class="bchip__mark" aria-hidden="true">{mark}</span><b>{name}</b><small>{value}</small>
+    </button>
+  );
+  const show = (title: string, icon: string, render: () => ComponentChildren) => () => openSheet({ title, system: { icon: <Glyph name={icon} />, kind: trial ? 'gold' : 'gates' }, render: () => <div class="stack brief" data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>{render()}</div> });
+  return (
+    <div class="bchips" role="group" aria-label="More on this Gate">
+      {offer.length > 0 && chip('seals', <SealArt id={taken[0] ?? offer[0]} size={24} class={taken.length ? 'is-on' : ''} />, 'Seals', taken.length ? `Ember +${emberOf(taken, d)}` : 'Off',
+        show('Seals', 'lock', () => <SealSheet d={d} offer={offer} fixed={fixed} />), taken.length ? 'is-on' : '')}
+      {hasFeats && chip('feats', <Glyph name="star" />, 'Feats', `${met}/${FEATS_PER_GATE}`, show('Feats', 'star', () => <FeatList d={d} met={feats.metOn(s, home)} />), met === FEATS_PER_GATE ? 'is-gold' : '')}
+      {hasFeats && opens(s, 'par') && proj.par.road > 0 && chip('par', <Medal id={best ?? 'bronze'} size={22} on={!!best} />, 'Par', best ? MEDAL_NAME[best] : 'No medal', show('Par', 'timer', () => <ParCard d={d} best={best} road={proj.par.road} mine={par.bestRounds(s, home)} />))}
+      {rifted && chip('score', <Glyph name="up" />, 'Score', rift.best(s) ? group(rift.best(s)) : 'None yet', show('Score', 'up', () => <RiftScoring />))}
+      {chip('map', <Glyph name={known ? 'steps' : 'lock'} />, 'Map', known ? 'Open' : 'Unseen', () => { if (known) openMap(d, proj.road); else toast('The map shows once you have been inside.', 'warn'); })}
+      {chip('file', <Glyph name="blueprint" />, 'File', 'Rewards', show(d.name, 'gates', () => <>
+        <p class="bfile is-full">{trial ? `${d.trial} of the Chosen, in a row.` : d.theme}</p>
+        {trial && <p class="bfile is-full">Rest: None. Withdrawal: Not possible. Allies: None.</p>}
+        {level > 0 && <p class="basc"><Glyph name="crown" /><span>Ascension {level}: {ascension.rulesAt(level).map((r) => r.name).join(', ')}{ascension.beyond(level) ? `, Foe strength +${Math.round((BEYOND.growth ** ascension.beyond(level) - 1) * 100)}%` : ''}</span></p>}
+        <Facts d={d} level={level} taken={taken} />
+        <RewardTiles d={d} level={level} taken={taken} />
+      </>))}
     </div>
+  );
+}
+
+/** The Seals in a window of their own, and the odds with them on, answering as each is pressed. */
+function SealSheet({ d, offer, fixed }: { d: Dungeon; offer: SealId[]; fixed: boolean }) {
+  const s = useSave();
+  wanted.use();
+  const { taken } = sealsOn(s, d);
+  const { proj, pending } = useProjection(s, d, taken);
+  const v = raid.verdict(proj.rate);
+  return (
+    <>
+      <p class={`sealodds ${pending ? 'is-pending' : ''}`} data-tone={v.tone}><span>Clear rate</span><b class="num">{Math.round(proj.rate * 100)}%</b><small>{v.text}</small></p>
+      <SealStrip d={d} offer={offer} taken={taken} fixed={fixed} />
+    </>
   );
 }
 
@@ -242,27 +319,15 @@ function Brief({ d, close }: { d: Dungeon; close: () => void }) {
   const s = useSave();
   useNow();
   wanted.use();
-  const day = dayKey();
   const trial = isTrial(d);
-  const practice = isPractice(d);
-  const tower = spire.isSpire(d);
   const rifted = rift.isRift(d);
-  // A Trial is fought at the level it proves, whatever is chosen: the party, the pay and the rules shown are that level's.
-  const level = ascension.entryLevel(s, d, practice);
+  // A Trial is fought at the level it proves, whatever is chosen: the party and the pay shown are that level's.
+  const level = ascension.entryLevel(s, d, isPractice(d));
   const { offer, taken, fixed } = sealsOn(s, d);
-  // The verdict is the engine answering for itself: the Gate, run headlessly, under the Seals taken; and without them, behind.
-  const { proj, pending } = useProjection(s, d, taken);
-  const { proj: plain } = useProjection(s, d, []);
-  const figure = useTween(proj.rate * 100);
-  const v = raid.verdict(figure / 100);
-  const rate = Math.round(figure);
-  const plainRate = Math.round(plain.rate * 100);
-  const sealed = taken.length > 0;
+  // The verdict is the engine answering for itself: the Gate, run headlessly, under the Seals taken.
+  const { proj } = useProjection(s, d, taken);
   const block = entryBlock(s, d);
   const open = s.gates.raid ? dungeonById(s.gates.raid.dungeonId) : undefined;
-  const cleared = s.gates.cleared.includes(d.id);
-  const mark = markOf(s, d, contracts.named(s, day).has(d.id), day);
-  const hasFeats = !practice && !tower && !trial;
 
   const abandon = async () => {
     const run = store.get().gates.raid;
@@ -273,53 +338,16 @@ function Brief({ d, close }: { d: Dungeon; close: () => void }) {
 
   return (
     <div class={`stack brief ${trial ? 'is-trial' : ''}`} data-gate={d.id} style={`--rc: ${trial ? 'var(--gold)' : `var(--rank-${d.rank})`}`}>
-      {/*
-        The head, as a boss is revealed: the Gate's portal inside the assessment's ring at its centre, the rate and
-        the verdict under it, its grade and its name over it; the file, the chips and the Ascension's rules after.
-      */}
-      <header class={`bhero ${pending ? 'is-pending' : ''} ${sealed ? 'is-sealed' : ''}`} data-tone={v.tone} data-tour="assess">
-        <span class="bhero__glow" aria-hidden="true" />
-        <h3 class="bhero__title"><span class="label bhero__grade">{trial ? 'Trial of Ascension' : tower ? `${d.rank}-Rank floors` : rifted ? `${d.rank}-Rank Daily Rift` : `${d.rank}-Rank Gate`}:</span> <span class="bhero__name">{trial ? `Ascension ${trialLevel(d) + 1}` : rifted ? dungeonById(d.shape ?? '')?.name ?? d.name : d.name}</span></h3>
-        <span class="bhero__ring" role="img" aria-label={`Assessment: ${v.text}. Clear rate ${rate}%${sealed && plainRate !== rate ? `, ${plainRate}% without the Seals` : ''}.`}>
-          <Ring p={proj} plain={plain} r={62} />
-          <span class="bhero__portal ga-portal" aria-hidden="true">
-            <i class="ga-portal__swirl" /><i class="ga-portal__core" />
-            <RankPlate rank={d.rank} size={40} />
-          </span>
-        </span>
-        <span class="bhero__read" aria-hidden="true">
-          <b class="bhero__pct num">{rate}<small>%</small></b>
-          <b class="bhero__assess">{v.text}</b>
-        </span>
-        <span class="bhero__tags">
-          {!trial && !tower && !practice && !rifted && <span class={`gtag ${cleared ? 'is-done' : 'is-fresh'}`}>{cleared ? 'Cleared' : 'Never cleared'}</span>}
-          {rifted && <span class="gtag is-rift">Once today</span>}
-          {mark && <span class={`gtag is-${mark.toLowerCase()}`}>{mark}</span>}
-          {level > 0 && <span class="gtag is-ascension">Ascension {level}</span>}
-          {trial && <><span class="gtag">Rest: None</span><span class="gtag">Withdrawal: Not possible</span><span class="gtag">Allies: None</span></>}
-        </span>
-        <File d={d} />
-        {level > 0 && (
-          <p class="basc"><Glyph name="crown" /><span>Ascension {level}: {ascension.rulesAt(level).map((r) => r.name).join(', ')}{ascension.beyond(level) ? `, Foe strength +${Math.round((BEYOND.growth ** ascension.beyond(level) - 1) * 100)}%` : ''}</span></p>
-        )}
-      </header>
-
-      <Facts d={d} level={level} taken={taken} />
+      <VitalsStrip quick />
+      <div class="bsides">
+        <EnemiesRow d={d} level={level} taken={taken} />
+        <PartyRow d={d} level={level} taken={taken} />
+      </div>
       <Objectives d={d} level={level} taken={taken} />
-      <RewardTiles d={d} level={level} taken={taken} />
-      {offer.length > 0 && (rifted
-        ? <section class="bbox brmods" aria-label="Modifiers"><span class="label bbox__head">Modifiers</span><ModRows mods={offer} /></section>
-        : <SealStrip d={d} offer={offer} taken={taken} fixed={fixed} />)}
-      {rifted && <RiftScoring />}
-      {/* The enemies over the party, VS between them: each a card that opens a window of its own. */}
-      <EnemiesRow d={d} level={level} taken={taken} />
-      <Versus />
-      <PartyRow d={d} level={level} taken={taken} />
-      {hasFeats && <FeatList d={d} met={feats.metOn(s, rifted ? dungeonById(d.shape ?? '') ?? d : d)} />}
-      {hasFeats && proj.par.road > 0 && (
-        <ParCard d={d} best={par.bestOn(s, rifted ? dungeonById(d.shape ?? '') ?? d : d)} road={proj.par.road} mine={par.bestRounds(s, rifted ? dungeonById(d.shape ?? '') ?? d : d)} />
-      )}
-      <MapRow d={d} road={proj.road} />
+      <RewardTiles d={d} level={level} taken={taken} few />
+      {rifted && offer.length > 0 && <section class="bbox brmods" aria-label="Modifiers"><span class="label bbox__head">Modifiers</span><ModRows mods={offer} /></section>}
+      {/* What a hunter may want to read or set before going in, each behind its own mark. */}
+      <Chips d={d} level={level} taken={taken} offer={rifted ? [] : offer} fixed={fixed} proj={proj} />
 
       {/* The way in stays at the foot of the window, whatever is scrolled past. */}
       <div class="bdock">
@@ -329,7 +357,7 @@ function Brief({ d, close }: { d: Dungeon; close: () => void }) {
           : block === 'spent' ? <Btn block disabled>{rifted ? 'You have played today’s Rift. Another opens at midnight.' : 'You have faced the Trial today. It opens again tomorrow.'}</Btn>
             : block === 'down' ? <Btn block disabled>HP 0. It returns by the hour.</Btn>
               : (
-                <Btn kind={trial ? 'gold' : 'primary'} size="lg" block onClick={() => void enterGate(d, taken)} sound="none" tour="enter">
+                <Btn kind={trial ? 'gold' : 'primary'} size="lg" block onClick={() => void enterGate(d, taken, proj.rate)} sound="none" tour="enter">
                   {trial ? 'Enter The Trial' : rifted ? 'Enter The Rift' : 'Enter The Gate'}
                 </Btn>
               )}
@@ -377,7 +405,7 @@ function Facts({ d, level, taken }: { d: Dungeon; level: number; taken: SealId[]
  * never been cleared (the Spire's week, the Trial's level); the Seals' Ember once one is taken; every material
  * the Gate can leave, a tracked one with the Forge's anvil; and the blueprint.
  */
-function RewardTiles({ d, level, taken }: { d: Dungeon; level: number; taken: SealId[] }) {
+function RewardTiles({ d, level, taken, few = false }: { d: Dungeon; level: number; taken: SealId[]; few?: boolean }) {
   const s = useSave();
   const trial = isTrial(d);
   const practice = isPractice(d);
@@ -400,12 +428,12 @@ function RewardTiles({ d, level, taken }: { d: Dungeon; level: number; taken: Se
     </li>
   );
   return (
-    <section class="bbox" aria-label="Rewards">
+    <section class={`bbox ${few ? 'is-few' : ''}`} aria-label="Rewards">
       <span class="label bbox__head">Rewards{level > 0 && <small class="grant bbox__aside">Ascension {level}: pay +{Math.round((pay - 1) * 100)}%</small>}</span>
       <ul class="brewards">
-        {tile('xp', 'is-xp', <span class="breward__xp">XP</span>, practice ? `Gate clear at Level ${PRACTICE_LEVEL}` : 'Gate clear', `+${xp}`, `Gate clear: XP +${xp}`)}
-        {!practice && tile('shards', 'is-shard', <Shard size={26} />, 'Gate clear', `+${sh}`, `Gate clear: Mana Shards +${sh}`)}
-        {first && tile('bounty', 'is-bounty', <Shard size={26} />, 'Bounty', `+${sh * 2}`, `Bounty: XP +${xp}, Mana Shards +${sh * 2}, one-time reward`)}
+        {tile('xp', 'is-xp', <span class="breward__xp">XP</span>, practice ? `To Level ${PRACTICE_LEVEL}` : 'XP', `+${xp}`, `Gate clear: XP +${xp}`)}
+        {!practice && tile('shards', 'is-shard', <Shard size={26} />, 'Shards', `+${sh}`, `Gate clear: Mana Shards +${sh}`)}
+        {first && tile('bounty', 'is-bounty', <Shard size={26} />, 'First clear', `+${sh * 2}`, `Bounty: XP +${xp}, Mana Shards +${sh * 2}, one-time reward`)}
         {trial && tile('victory', 'is-victory', <Glyph name="crown" />, `Ascension ${s.ascension.unlocked + 1} opens`)}
         {tower && tile('week', 'is-victory', <Glyph name="spire" />, `Floor ${spire.lastFloor(spire.blockOf(d.floor ?? 1))}`, undefined, 'This week: a new best')}
         {rifted && tile('ember', 'is-ember', <MatArt id={EMBER.id} size={30} />, 'Rift bonus', `+${RIFT_EMBER[d.rank as Rank]}`, `Rift bonus: Ember +${RIFT_EMBER[d.rank as Rank]}`)}
@@ -568,33 +596,6 @@ function FeatsDone({ asked }: { asked: FeatId[] }) {
   );
 }
 
-/**
- * Today's map, as one row: its rooms (the Spire's floors, the Trial's Chosen), once the hunter has been
- * inside, and when it is redrawn. Once the hunter has been inside, a tap opens the map in a window of its own; until then it is
- * Unidentified and opens nothing.
- */
-function MapRow({ d, road }: { d: Dungeon; road: string[] }) {
-  const s = useSave();
-  const map = build(d, mapSeed(d, dayKey()));
-  const known = mapKnown(s, d);
-  const steps = raid.stepsOf(map);
-  const size = !known ? 'Unidentified'
-    : isTrial(d) ? `${steps} Chosen`
-      : map.tower ? `${steps} floors`
-        : `${steps} rooms`;
-  const body = (
-    <>
-      <Glyph name={isTrial(d) ? 'crown' : spire.isSpire(d) ? 'spire' : 'steps'} />
-      <span class="bmaprow__text"><span class="label">Today’s map</span><small>{size}</small></span>
-      <small class="bmaprow__redraw">{known ? <>Redraw <span class="num">{hhmmss(msUntilMidnight())}</span></> : null}</small>
-      {known ? <Glyph name="chevron" class="bmaprow__go" /> : <Glyph name="lock" class="bmaprow__go" />}
-    </>
-  );
-  return known
-    ? <button type="button" class="bmaprow is-tap" aria-haspopup="dialog" aria-label={`Today’s map: ${size}`} onClick={() => { sfx.tap(); openMap(d, road); }}>{body}</button>
-    : <div class="bmaprow" aria-label="Today’s map: Unidentified">{body}</div>;
-}
-
 /** Today's map in its own window over the brief: the plan through its fog, a floor at a time, the System's road along it. */
 function openMap(d: Dungeon, road: string[]) {
   const trial = isTrial(d);
@@ -616,57 +617,6 @@ function MapSheet({ d, road }: { d: Dungeon; road: string[] }) {
     <div class="bmapsheet">
       <MapView m={map} road={road} seen={fog} floor={floor} onFloor={map.floors.length > 1 ? setFloor : undefined} compact />
     </div>
-  );
-}
-
-/**
- * The hunter's condition in the banner: HP, MP and Fatigue, a thin bar and the figure each, and a +
- * that drinks the potion for it at once, held or bought (a purchase asked first, as the Exchange asks).
- */
-function Vitals() {
-  const s = useSave();
-  const v = vitals.read(s);
-  const one = (id: shop.PotionId, name: string, cur: number, max: number, tone: string, text: ComponentChildren) => {
-    const p = shop.POTIONS.find((x) => x.id === id)!;
-    const idle = shop.potionIdle(s, id);
-    const have = shop.held(s, id);
-    return (
-      <span class={`bvital is-${tone}`} style={`--fill: ${Math.max(0, Math.min(1, cur / Math.max(1, max)))}`}>
-        <span class="bvital__top">
-          <small class="label">{name}</small>
-          <button type="button" class={`bvital__drink ${have ? 'is-held' : ''}`} disabled={!!idle}
-            aria-label={idle ? `${p.name}: ${idle}` : have ? `Drink a ${p.name}, ${have} held` : `Buy and drink a ${p.name}, ${p.price} shards`}
-            title={idle ? `${p.name}: ${idle}` : have ? `${p.name}: ${have} held` : `${p.name}: ${p.price} Mana Shards`}
-            onClick={() => void drinkFlow(id, true)}>
-            <Glyph name="plus" />
-            {have > 0 ? <span class="num">{have}</span> : !idle && <span class="num"><Shard size={8} />{p.price}</span>}
-          </button>
-        </span>
-        <b class="num bvital__val">{text}</b>
-        <span class="bvital__bar" aria-hidden="true"><i /></span>
-      </span>
-    );
-  };
-  const ftone = v.fatigue >= 70 ? 'blood' : v.fatigue >= 35 ? 'ember' : 'gold';
-  return (
-    <div class="bvitals" aria-label="Condition">
-      {one('hp', 'HP', v.hp, v.hpMax, v.hp < v.hpMax * 0.5 ? 'low' : 'hp', <>{v.hp}<small>/{v.hpMax}</small></>)}
-      {one('mp', 'MP', v.mp, v.mpMax, 'mp', <>{v.mp}<small>/{v.mpMax}</small></>)}
-      {one('fatigue', 'Fatigue', v.fatigue, vitals.FATIGUE_MAX, ftone, <>{v.fatigue}</>)}
-    </div>
-  );
-}
-
-/** Who walks in, and their power together: the hunter, the Association's hunters, the Shadows. */
-/** The Association's file, in the head, three lines until tapped. The Trial is the System's own: it states its terms. */
-function File({ d }: { d: Dungeon }) {
-  const [full, setFull] = useState(false);
-  if (isTrial(d)) return <p class="bfile is-full">{d.trial} of the Chosen, in a row.</p>;
-  return (
-    <button type="button" class={`bfile ${full ? 'is-full' : ''}`} aria-expanded={full} aria-label={`Association file: ${d.theme}`}
-      onClick={() => { sfx.tap(); setFull(!full); }}>
-      {d.theme}
-    </button>
   );
 }
 

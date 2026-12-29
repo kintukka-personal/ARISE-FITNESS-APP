@@ -9,7 +9,6 @@ import { RAID_FATIGUE } from '@/core/vitals';
 import type { Save } from '@/core/types';
 import { ASCENSION_FROM, ASCENSION_PAY, ASCENSION_RULED, BEYOND, PROOF, RULES } from '@/data/ascension';
 import { TRAP } from '@/data/nodes';
-import { setAllBySystem } from '@/core/marks';
 import { walk } from './walk';
 import { keptUpHunter, typicalHunter } from '../scripts/hunters';
 
@@ -28,6 +27,8 @@ function hunter(unlocked = ASCENSION_RULED, level = 0) {
   return s;
 }
 
+// That every level is harder than the one below is ladder-low.test.ts and ladder-high.test.ts: hundreds of whole runs,
+// so each has a worker of its own.
 describe('the levels', () => {
   it('each plays its own rule and every rule below it', () => {
     expect(asc.rulesAt(0)).toEqual([]);
@@ -51,26 +52,6 @@ describe('the levels', () => {
     asc.choose(s, -2);
     expect(s.ascension.level).toBe(0);
   });
-
-  it('every level is harder than the one below it', () => {
-    // Hunters who keep up in the middle of S-Rank, marks set as the System would, over its gates and
-    // three days: the ones the levels are calibrated for, with room to fall at every step. Three of them,
-    // as calibration tries several: one squad drawn at random can hold a Kin that clears a level whole.
-    const rate = (L: number) => {
-      let c = 0, n = 0;
-      for (const seed of ['asc-rate', 'asc-rate|1', 'asc-rate|2']) for (const id of TOP) for (const dd of ['04', '11', '18']) {
-        const s = keptUpHunter(85, 'S', seed);
-        s.ascension.unlocked = ASCENSION_RULED;
-        setAllBySystem(s);
-        asc.choose(s, L);
-        const p = raid.project(s, dungeonById(id)!, 12, Date.parse(`2026-02-${dd}T12:00:00`));
-        c += p.cleared; n += p.runs;
-      }
-      return c / n;
-    };
-    expect(rate(5)).toBeLessThan(rate(0));
-    expect(rate(ASCENSION_RULED)).toBeLessThan(rate(5));
-  }, 20_000);
 });
 
 describe('a run keeps the level it walked in with', () => {
@@ -155,15 +136,15 @@ describe('proving a level', () => {
     expect(s.ascension.level).toBe(0);
   });
 
-  it('takes every gate of a grade that has fewer than the proof asks for', () => {
+  it('takes as many S-Rank gates as the proof asks for, the grade holding more than enough', () => {
     const s = keptUpHunter(85, 'S', 'asc-s');
     s.gates.cleared.push(PRACTICE_GATE.id);
     s.ascension.unlocked = 2;
     asc.choose(s, 2);
     const top = ALL_DUNGEONS.filter((d) => d.rank === 'S');
-    expect(top.length).toBeLessThan(PROOF.gates);
-    expect(asc.proofNeeds(s)).toBe(top.length);
-    for (const d of top) clearAt(s, d.id);
+    expect(top.length).toBeGreaterThanOrEqual(PROOF.gates);
+    expect(asc.proofNeeds(s)).toBe(PROOF.gates);
+    for (const d of top.slice(0, PROOF.gates)) clearAt(s, d.id);
     expect(asc.trialReady(s, day)).toBe(true);
     const trial = asc.nextTrial(s);
     expect(raid.finish(s, trial, raid.begin(s, trial, now), 'cleared', now).ascended).toBe(3);

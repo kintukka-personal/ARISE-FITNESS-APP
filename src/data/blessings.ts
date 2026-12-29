@@ -71,7 +71,7 @@ const BASTION = path('VIT', [
 ]);
 
 const TEMPEST = path('AGI', [
-  { id: 'quick', name: 'Quickdraw', v: [0.25, 0.4, 0.55], text: (v) => `You act first in each fight, and your first hit deals +${pct(v)}%.` },
+  { id: 'quick', name: 'Quickdraw', v: [0.4, 0.6, 0.8], text: (v) => `Your first hit in each fight deals +${pct(v)}%.` },
   { id: 'twin', name: 'Twin Fangs', v: [0.55, 0.65, 0.75], text: (v) => `Strike hits twice, each for ${pct(v)}% of its damage.` },
   { id: 'vein', name: 'Open Vein', v: [3, 4, 5], text: (v) => `Critical hits inflict Bleeding for ${turns(v)}.` },
   { id: 'after', name: 'Afterimage', v: [1, 2, 3], text: (v) => `Defeating a foe leaves you Veiled for ${turns(v)}.` },

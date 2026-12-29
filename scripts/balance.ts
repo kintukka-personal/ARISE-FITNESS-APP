@@ -15,11 +15,11 @@ import { CONTRACTS_PER_DAY } from '@/data/contracts';
 import { GATE_XP, PRACTICE_LEVEL, RANK_LADDER, rankFor, xpToNext } from '@/core/progression';
 import type { Rank } from '@/core/types';
 import { RANKS } from '@/core/types';
-import { LEVELS, typicalHunter } from './hunters';
+import { keptUpHunter, LEVELS, newHunter, typicalHunter } from './hunters';
 
 const RUNS = Number(process.argv[2] ?? 12);
-/** What `npm run calibrate` tunes a gate to, for a hunter in the middle of its grade. */
-const CLEAR_RATE = 0.75;
+/** What `npm run calibrate` leaves a typical hunter in the middle of a grade clearing, from D-Rank. */
+const CLEAR_RATE = 0.62;
 /**
  * What an invested hunter clears over a campaign: `npm run campaign`'s two hunters clear 82-86%. The
  * days to each rank are shown at both rates. Neither counts Ascension's pay or the Spire's runs,
@@ -28,7 +28,7 @@ const CLEAR_RATE = 0.75;
 const INVESTED_RATE = 0.85;
 
 console.log(`Clear rate, typical hunter (floor / middle / top of the grade). ${RUNS} sims × 4 hunters per gate.\n`);
-console.log('grade  floor  middle  top   | middle vs one grade up');
+console.log('grade  floor  middle  top   | middle vs one grade up | kept up, middle');
 for (const rank of RANKS) {
   const gates = ALL_DUNGEONS.filter((d) => d.rank === rank);
   const up = ALL_DUNGEONS.filter((d) => d.rank === RANKS[RANKS.indexOf(rank) + 1]);
@@ -45,7 +45,19 @@ for (const rank of RANKS) {
     const p = project(typicalHunter(LEVELS[rank][1], rank, `up|${d.id}|${h}`), d, RUNS, Date.UTC(2026, 5, 2 + h * 5));
     cu += p.cleared; nu += p.runs;
   }
-  console.log(`  ${rank}   ${cells.join('  ')}  |   ${up.length ? Math.round((cu / nu) * 100) + '%' : '—'}`);
+  let ck = 0, nk = 0;
+  for (const d of gates) for (let h = 0; h < 4; h++) {
+    const p = project(keptUpHunter(LEVELS[rank][1], rank, `kept|${d.id}|${h}`), d, RUNS, Date.UTC(2026, 5, 1 + h * 5));
+    ck += p.cleared; nk += p.runs;
+  }
+  console.log(`  ${rank}   ${cells.join('  ')}  |   ${(up.length ? Math.round((cu / nu) * 100) + '%' : '—').padEnd(20)} |   ${Math.round((ck / nk) * 100)}%`);
+}
+
+// A hunter fresh from the Practice Gate at every E-Rank Gate, a day at a time.
+console.log('\nNew hunter, Auto, over 20 days   min  median  max');
+for (const d of ALL_DUNGEONS.filter((x) => x.rank === 'E')) {
+  const by = Array.from({ length: 20 }, (_, h) => { const now = Date.UTC(2027, 0, 1 + h, 12); return Math.round(project(newHunter(`bal${h}`, now), d, RUNS, now).rate * 100); }).sort((a, b) => a - b);
+  console.log(`  ${d.id} ${d.name.padEnd(24)} ${[by[0], (by[9] + by[10]) / 2, by[19]].map((x) => `${Math.round(x)}%`.padStart(5)).join('  ')}`);
 }
 
 // The Spire: a hunter on the floor that matches their level, and a Sovereign above the top floor.

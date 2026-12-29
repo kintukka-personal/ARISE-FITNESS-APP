@@ -1,0 +1,88 @@
+/* The windows behind the hunter's page: equipment, the bag, the Forge, the Exchange, the Army. A tile is a picture and one figure. */
+.vitalstrip { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1.1fr) minmax(0, 0.85fr); gap: 12px; }
+.sheet .vital__top > b { font-size: 0.94rem; } .sheet .vital__top small { font-size: 0.75rem; } .sheet .vital__drink { padding: 0 5px; }
+
+/* A piece's picture: its rarity is its light, no box inside a box. */
+.art { border: 0 !important; border-radius: 14px; clip-path: none; }
+.art::before, .art::after { display: none; }
+.bagtile { position: relative; display: grid; justify-items: center; gap: 2px; padding: 0 0 6px; border: 0; background: none; }
+.bagtile__art { position: relative; display: block; width: 100%; } .bagtile__art .art { width: 100% !important; height: auto !important; aspect-ratio: 1; }
+.bagtile__n { font-size: 0.94rem; font-weight: 600; }
+.bagtile__mark { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; } .bagtile__mark.is-worn { width: 20px; height: 20px; border-radius: 10px; background: var(--accent, var(--sys-ink)); color: #041019; } .bagtile__mark.is-worn .ico { width: 13px; height: 13px; } .bagtile__mark.is-fresh { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.bagtile__up, .pslot__up { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 10px; background: var(--gold); color: #231600; font-size: 0.6rem; }
+.bagtile__fav { position: absolute; top: 7px; right: 7px; width: 15px; height: 15px; color: var(--gold); }
+.bagtile__check { position: absolute; inset: 0 0 26px; display: grid; place-items: center; border-radius: 14px; } .bagtile__check .ico { width: 26px; height: 26px; opacity: 0; } .bagtile.is-picked .bagtile__check { background: rgba(4, 16, 25, 0.62); } .bagtile.is-picked .bagtile__check .ico, .bagtile.is-locked .bagtile__check .ico { opacity: 1; } .bagtile.is-locked { opacity: 0.45; }
+.bagtile.is-on .art { box-shadow: 0 0 0 2px #fff; }
+.baggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 10px 9px; }
+.baghead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; color: var(--ink-2); font-size: 0.94rem; } .baghead b { color: var(--ink); font-size: 1.32rem; font-weight: 700; } .baghead .is-new b { color: var(--gold); }
+.baghead__spread { display: flex; gap: 3px; flex-basis: 100%; height: 5px; } .baghead__spread i { border-radius: 3px; background: var(--rar, var(--rank-E)); }
+.baghead__spread [data-rarity='E'] { background: var(--rank-E); } .baghead__spread [data-rarity='D'] { background: var(--rank-D); } .baghead__spread [data-rarity='C'] { background: var(--rank-C); } .baghead__spread [data-rarity='B'] { background: var(--rank-B); } .baghead__spread [data-rarity='A'] { background: var(--rank-A); } .baghead__spread [data-rarity='S'] { background: var(--rank-S); }
+.bagkinds { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; } .bagkinds::-webkit-scrollbar { display: none; }
+.bagkind { flex: 0 0 52px; display: grid; justify-items: center; align-content: center; gap: 1px; height: 54px; border: 0; border-radius: 14px; background: var(--lift); color: var(--ink-2); } .bagkind .ico { width: 21px; height: 21px; } .bagkind small { color: var(--ink-3); font-size: 0.75rem; } .bagkind.is-on { background: color-mix(in srgb, var(--win, var(--mana)) 30%, transparent); color: #fff; } .bagkind.is-on small { color: inherit; }
+.bagtools { display: flex; gap: 8px; } .bagtools > button { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--lift); font-size: 0.94rem; } .bagtools .ico { width: 15px; height: 15px; color: var(--ink-3); } .bagtools__sort { flex: 1; } .bagtools__what { display: flex; gap: 6px; } .bagtools__what small { color: var(--ink-3); font-size: inherit; } .bagtools__what b { font-weight: 600; } .bagtools__show { color: var(--mana); } .bagtools__chev { margin-left: auto; transform: rotate(90deg); } .bagtools__pick.is-on { background: color-mix(in srgb, var(--sysred) 30%, transparent); }
+
+/* Equipment. */
+.gearhead { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 10px; padding: 0; border: 0; background: none; } .gearhead .label { color: var(--ink-2); font-size: 0.86rem; font-weight: 500; }
+.gearhead__score { display: grid; } .gearhead__score b { display: inline-flex; align-items: center; gap: 7px; font-size: 2rem; font-weight: 700; line-height: 1.05; } .gearhead__score .ico { width: 20px; height: 20px; color: var(--mana); }
+.gearhead__facts { display: flex; gap: 18px; text-align: right; } .gearhead__facts > span { display: grid; } .gearhead__facts b { font-size: 1.05rem; font-weight: 600; } .gearhead__facts .is-gold b { color: var(--gold); }
+.gearhead__bar { grid-column: 1 / -1; display: grid; grid-auto-flow: column; gap: 4px; height: 5px; } .gearhead__bar i { border-radius: 3px; background: var(--lift-2); } .gearhead__bar i.is-on { background: var(--rc, var(--rank-E)); }
+.pslot { display: grid; justify-items: center; gap: 1px; min-height: 80px; } .pslot__box { position: relative; display: block; width: 58px; height: 58px; } .pslot__box .art { width: 58px !important; height: 58px !important; } .pslot.is-hot .art { box-shadow: 0 0 0 2px #fff; }
+.pslot__ghost { display: grid; place-items: center; width: 58px; height: 58px; border: 1.5px dashed var(--lift-2); border-radius: 14px; color: var(--ink-3); } .pslot__ghost .ico { width: 24px; height: 24px; opacity: 0.6; }
+.pslot__n { font-size: 0.86rem; font-weight: 600; } .pslot__name { color: var(--ink-3); font-size: 0.8rem; }
+.pslot.is-set .pslot__box::after { content: ''; position: absolute; left: 6px; bottom: 6px; width: 7px; height: 7px; transform: rotate(45deg); background: hsl(var(--set-h) 80% 60%); }
+.pslot__up { top: -5px; right: -5px; } .pslot__plus { position: absolute; top: -5px; right: -5px; } .paperdoll__col { gap: 8px; }
+.gearacts { display: grid; grid-template-columns: 1.35fr 1fr; gap: 9px; } .gearacts .ico { width: 16px; height: 16px; } .gearacts__n { opacity: 0.7; font-weight: 600; }
+
+/* The Forge. */
+.forgehearth { position: relative; display: flex; align-items: center; gap: 14px; min-height: 84px; overflow: hidden; padding: 0 16px; border-radius: 20px; background: radial-gradient(ellipse 60% 120% at 12% 100%, color-mix(in srgb, var(--ember) 36%, transparent), transparent), #140d0c; }
+.forgehearth__fire { display: grid; place-items: center; width: 46px; color: var(--ember); } .forgehearth__fire > .ico { width: 42px; height: 42px; } .forgehearth__fire > i { display: none; }
+.forgehearth__main { flex: 1; display: grid; } .forgehearth__main b { font-size: 1.62rem; font-weight: 700; line-height: 1; } .forgehearth__main small { color: var(--ink-2); font-size: 0.94rem; }
+.forgefilter { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; } .forgefilter__opt { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 19px; background: var(--lift); color: var(--ink-2); font-size: 0.94rem; font-weight: 500; } .forgefilter__opt.is-on { background: var(--ink); color: #0b101d; font-weight: 600; } .forgefilter__opt.is-gold b { color: var(--gold); } .forgefilter__opt.is-on.is-gold b { color: #8a5a00; }
+.bprow { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 70px; padding: 9px 13px 9px 9px; border: 0; border-radius: 16px; background: var(--lift); text-align: left; } .bprow:active { background: var(--lift-2); }
+.bprow__text { flex: 1; display: grid; gap: 1px; min-width: 0; } .bprow__text > b { font-size: 1rem; font-weight: 600; line-height: 1.2; } .bprow__text > small { color: var(--ink-3); font-size: 0.86rem; }
+.bprow__mats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; } .bprow__mat { display: inline-flex; align-items: center; gap: 4px; color: #ff8398; font-size: 0.86rem; } .bprow__mat small { font-size: inherit; }
+.bprow__side { display: flex; align-items: center; gap: 8px; } .bprow__go { width: 15px; height: 15px; color: var(--ink-3); } .bprow__better { padding: 5px 10px; border-radius: 11px; background: var(--gold); color: #231600; font-size: 0.86rem; font-weight: 700; } .bprow__can { display: inline-flex; align-items: center; gap: 4px; color: var(--verdant); font-size: 0.86rem; } .bprow__can .ico { width: 13px; height: 13px; }
+
+/* The Army. */
+.roster__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; }
+.roster__slot { position: relative; min-height: 124px; border: 0; border-radius: 18px; background: radial-gradient(ellipse 80% 60% at 50% 40%, color-mix(in srgb, var(--arcane) 26%, transparent), transparent), var(--lift); } .roster__slot.is-over { box-shadow: 0 0 0 2px var(--arcane); } .roster__slot.is-lifted { opacity: 0.35; } .roster__slot.is-ready { box-shadow: 0 0 0 1.5px var(--gold); }
+.roster__slot-open { display: grid; justify-items: center; align-content: center; gap: 1px; width: 100%; height: 100%; padding: 12px 6px 10px; } .roster__slot-open b { font-size: 0.94rem; font-weight: 600; line-height: 1.1; text-align: center; } .roster__slot-open small { color: var(--ink-3); font-size: 0.8rem; } .roster__slot-grade { position: absolute; top: 8px; left: 8px; }
+.roster__slot-x { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 36px; height: 36px; color: var(--ink-3); } .roster__slot-x .ico { width: 12px; height: 12px; }
+.roster__slot.is-free { display: grid; justify-items: center; align-content: center; gap: 4px; border: 1.5px dashed color-mix(in srgb, var(--arcane) 46%, transparent); background: none; color: var(--arcane); } .roster__slot.is-free .ico { width: 22px; height: 22px; }
+.roster__ready { width: 100%; margin: 0; }
+
+/* A run of things set out: no box round the boxes. */
+.sysrewards { padding: 0 !important; border: 0 !important; background: none !important; }
+.loadout, .loadout.is-empty { border: 0 !important; border-radius: 16px !important; background: var(--lift) !important; }
+.door__art .art { width: 52px !important; height: 52px !important; }
+.armystage__call, .roster .armystage__call { display: flex !important; flex-direction: row; }
+.syshead__title.is-card { overflow: visible; clip-path: none; line-height: 1.15; padding: 2px 0; } .syshead__title.is-card small { overflow: visible; line-height: 1.2; }
+.gearstats { padding: 14px !important; border: 0 !important; border-radius: 16px !important; } .gearstats__props { gap: 0 18px; }
+.gearacts .btn { white-space: nowrap; }
+.loadrow { border: 0 !important; border-radius: 16px !important; background: var(--lift) !important; outline: 0 !important; }
+.setrow { border: 0 !important; border-radius: 16px !important; background: linear-gradient(90deg, hsl(var(--set-h) 70% 50% / 0.16), var(--lift) 60%) !important; }
+.piecehero, .piecelink, .piecepanel, .bpcard, .pieceup, .forgealtar, .bagpeek, .exdock { border: 0 !important; border-radius: 18px !important; }
+.piecepanel { padding: 14px 16px !important; } .forgealtar { padding: 14px !important; }
+.costgrid { gap: 8px; } .costgrid__one { border: 0 !important; border-radius: 14px !important; }
+.matart, .mat { border-radius: 10px; clip-path: none; }
+/* The Exchange's counters. */
+.exgrid { gap: 9px; } .extile { overflow: hidden; border: 0 !important; border-radius: 18px !important; background: var(--lift) !important; } .extile__art { background-image: none !important; background: radial-gradient(ellipse 80% 70% at 50% 55%, color-mix(in srgb, var(--rar, var(--mana)) 20%, transparent), transparent) !important; border: 0 !important; } .extile.is-on { box-shadow: 0 0 0 2px #fff; } .extile__name, .extile__price { border: 0 !important; background: none !important; }
+.exbar { border: 0 !important; }
+/* A Shadow's own card. */
+.sp-head { border: 0 !important; border-radius: 22px !important; background: radial-gradient(ellipse 60% 80% at 24% 42%, color-mix(in srgb, var(--arcane) 34%, transparent), transparent), var(--lift) !important; }
+.sp-head__badge { filter: none; } .sp-ring__runes, .sp-head__smoke { display: none; }
+.sp-tag { border: 0 !important; border-radius: 12px !important; background: var(--lift-2) !important; } .sp-head__state.is-on { background: color-mix(in srgb, var(--arcane) 50%, transparent) !important; color: #fff; }
+.sgslot, .sgslots > * { border: 0 !important; border-radius: 16px !important; background: var(--lift) !important; }
+/* Every box in a window: a quiet plane with round corners. What is chosen or waits keeps its light. */
+.sheet .sysbox { border-radius: 16px; border-color: transparent; } .sheet .sysbox::before { display: none; }
+.mod { border-style: solid !important; border-color: transparent !important; background: var(--lift) !important; }
+.pwin__power { border: 0 !important; border-radius: 20px !important; background: var(--lift) !important; } .pwin__split { height: 6px; } .pwin__split i { border-radius: 3px; }
+.pmembers { display: grid; gap: 7px; } .pmembers > li, .pmember, .pbonus { border: 0 !important; border-radius: 16px !important; } .pmember, .pbonus { background: var(--lift) !important; }
+.pmembers__unmet { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: var(--lift); color: var(--ink-2); } .pmembers__unmet .ico { flex: none; width: 26px; height: 26px; } .pmembers__unmet span { display: grid; } .pmembers__unmet b span { display: inline; } .pmembers__unmet small { color: var(--ink-3); }
+.bformation { border: 0 !important; border-radius: 20px !important; overflow: hidden; background: var(--lift) !important; }
+.bformation__facing { border: 0 !important; background: none !important; }
+.bformation__face { position: relative; border: 0 !important; background: none !important; width: 46px !important; height: 46px !important; } .bformation__face > .rankplate, .bformation__face > .sigil { position: absolute; right: -3px; bottom: -2px; } .bformation__grip { display: none; }
+.bformation__one.is-free .bformation__face { border: 1.5px dashed color-mix(in srgb, var(--arcane) 60%, transparent) !important; border-radius: 14px; color: var(--arcane); }
+.brief, .sheet__body > .stack { min-width: 0; } .brief > *, .bbox, .vcard, .vitalstrip { box-sizing: border-box; min-width: 0; } .sheet__body { overflow-x: hidden; }
+.vcard { width: 100%; } .bsides { grid-template-columns: minmax(0, 1fr); }
+.st-card { background: #131b2f !important; border: 0; border-radius: 20px 20px 0 0 !important; }

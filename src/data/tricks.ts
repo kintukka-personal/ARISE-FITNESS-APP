@@ -57,7 +57,7 @@ export const TRICK = {
   secondwind: { below: 0.4, heal: 0.35 },
   /** A boss's or Gatekeeper's heaviest move: announced two of its actions ahead, harder, broken by hits. */
   /** Pips by grade, set so the auto policy breaks about half (38% to 60% measured on the System's road). */
-  windup: { chance: 0.5, ahead: 2, mult: 1.8, pips: [6, 5, 3, 3, 3, 3], broken: { turns: 2, def: 0.6 } },
+  windup: { chance: 0.5, ahead: 2, mult: [3.8, 2.4, 1.8, 1.8, 1.8, 1.8], pips: [6, 5, 3, 3, 3, 3], broken: { turns: 2, def: 0.6 }, guarded: 0.25 },
 } as const;
 
 /** A number that grows with the grade, at a grade. */
@@ -68,6 +68,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const spanTo = (xs: readonly number[]) => (xs[0] === xs[xs.length - 1] ? pct(xs[0]) : `${pct(xs[0])}-${pct(xs[xs.length - 1])}`);
 /** A count that changes with the grade, as its least and most. */
 const countTo = (xs: readonly number[]) => (Math.min(...xs) === Math.max(...xs) ? `${xs[0]}` : `${Math.min(...xs)}-${Math.max(...xs)}`);
+/** A share that shrinks as the grade grows, still told least first. */
+const spanDown = (xs: readonly number[]) => `${pct(Math.min(...xs)).slice(0, -1)}-${pct(Math.max(...xs))}`;
 const hits = (n: number) => `${n} ${n === 1 ? 'hit' : 'hits'}`;
 /**
  * Each behaviour's name, as the references name a trait (Slay the Spire's Thorns, Flight, Enrage and
@@ -79,6 +81,8 @@ const hits = (n: number) => `${n} ${n === 1 ? 'hit' : 'hits'}`;
  * its card and the fight's tip; `text` gives the span across every grade, for the Guide.
  */
 const broken = `it becomes Broken, is Stunned, and loses ${pct(1 - TRICK.windup.broken.def)} defence for ${TRICK.windup.broken.turns} turns`;
+/** What a guard does to a gathered blow (`strike` in `core/combat.ts`). */
+const met = `Guarded against, it lands at ${pct(TRICK.windup.guarded)} and leaves its creature Broken.`;
 export const TRICKS: Record<TrickId, { name: string; about: (rank: string) => string; text: string }> = {
   shield: {
     name: 'Bodyguard',
@@ -92,7 +96,7 @@ export const TRICKS: Record<TrickId, { name: string; about: (rank: string) => st
   },
   channel: {
     name: 'Incantation',
-    about: (r) => `Sometimes channels a spell for a turn, then casts it for ${pct(TRICK.channel.mult)} damage. After taking ${hits(at(TRICK.channel.pips, r))} while channelling, ${broken}.`,
+    about: (r) => `Sometimes channels a spell for a turn, then casts it for ${pct(TRICK.channel.mult)} damage. After taking ${hits(at(TRICK.channel.pips, r))} while channelling, ${broken}. ${met}`,
     text: `Sometimes channels a spell for a turn, then casts it for ${pct(TRICK.channel.mult)} damage. After taking ${countTo(TRICK.channel.pips)} hits by grade while channelling, ${broken}.`,
   },
   enrage: {
@@ -149,18 +153,18 @@ export const TRICKS: Record<TrickId, { name: string; about: (rank: string) => st
   },
   windup: {
     name: 'Charged Strike',
-    about: (r) => `Charges its strongest attack for ${TRICK.windup.ahead} actions, then strikes for ${pct(TRICK.windup.mult)} damage. After taking ${hits(at(TRICK.windup.pips, r))} while charging, ${broken}.`,
-    text: `Charges its strongest attack for ${TRICK.windup.ahead} actions, then strikes for ${pct(TRICK.windup.mult)} damage. After taking ${countTo(TRICK.windup.pips)} hits by grade while charging, ${broken}.`,
+    about: (r) => `Charges its strongest attack for ${TRICK.windup.ahead} actions, then strikes for ${pct(at(TRICK.windup.mult, r))} damage. After taking ${hits(at(TRICK.windup.pips, r))} while charging, ${broken}. ${met}`,
+    text: `Charges its strongest attack for ${TRICK.windup.ahead} actions, then strikes for ${spanDown(TRICK.windup.mult)} damage by grade. After taking ${countTo(TRICK.windup.pips)} hits by grade while charging, ${broken}.`,
   },
 };
 
-/** A creature's behaviours: its role's at every grade, its family's from `FAMILY_FROM`, and a wind-up if it is a boss or a Gatekeeper. */
-export function tricksOf(e: { role?: string; family?: string; rank?: string }, head: boolean): TrickId[] {
+/** A creature's behaviours: its role's at every grade, its family's from `FAMILY_FROM`, and a wind-up if it is a boss, a Gatekeeper or a heavy (`Enemy.heavy`). */
+export function tricksOf(e: { role?: string; family?: string; rank?: string; heavy?: boolean }, head: boolean): TrickId[] {
   const out: TrickId[] = [];
   const role = ROLE_TRICK[e.role ?? ''];
   if (role) out.push(role);
   const fam = FAMILY_TRICK[e.family ?? ''];
   if (fam && gradeIdx(e.rank ?? 'E') >= gradeIdx(FAMILY_FROM)) out.push(fam);
-  if (head) out.push('windup');
+  if (head || e.heavy) out.push('windup');
   return out;
 }

@@ -479,6 +479,29 @@ export const sfx = {
     tone(160 + pitch, 0, 0.12, 'square', 0.16, 60);
     noise(0, 0.14, 0.1, 1800);
   },
+  /** A blow landing: a crack over a thump, sharper on a critical, duller on one of the party. */
+  blow: (crit = false, ours = false) => {
+    if (!on()) return;
+    noise(0, 0.05, crit ? 0.26 : 0.17, crit ? 5200 : 3200, 'bandpass');
+    tone(ours ? 120 : 190, 0, crit ? 0.2 : 0.13, 'triangle', crit ? 0.4 : 0.28, 46);
+    noise(0.01, crit ? 0.2 : 0.11, 0.13, 900);
+    if (crit) { tone(1180, 0.01, 0.16, 'sine', 0.12, 1760); tone(74, 0.02, 0.3, 'sine', 0.34, 38); }
+  },
+  whiff: () => { if (on()) noise(0, 0.14, 0.07, 2600, 'bandpass'); },
+  /** One of them falling. */
+  fall: () => {
+    if (!on()) return;
+    noise(0, 0.07, 0.24, 4200, 'bandpass');
+    tone(210, 0, 0.42, 'sawtooth', 0.16, 34);
+    tone(88, 0.02, 0.5, 'sine', 0.34, 30);
+    noise(0.06, 0.4, 0.09, 700);
+  },
+  /** A blow the hunter timed: a bright strike, two notes where it was perfect. */
+  timed: (perfect: boolean) => {
+    if (!on()) return;
+    tone(perfect ? 1568 : 1175, 0, 0.12, 'sine', 0.22);
+    if (perfect) { tone(2349, 0.045, 0.26, 'sine', 0.18); tone(3136, 0.08, 0.2, 'triangle', 0.05); }
+  },
   startTicker: () => {
     if (!on() || ticker) return;
     ticker = setInterval(() => tone(1500 + Math.random() * 700, 0, 0.014, 'square', 0.022), 46);
