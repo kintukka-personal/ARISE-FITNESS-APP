@@ -36,6 +36,11 @@
  *   kinds         how often each of the trap kinds is drawn
  *   ways          how often each stat is offered as one of a trap's two ways, and how often a trap's way is a
  *                 stat its kind leans on
+ * Fodder and hordes (labyrinth7), per grade:
+ *   usual, fodder the creatures of an ordinary fight, and the fodder filling it, least and most seen together
+ *   guard         the fodder beside a Gatekeeper or a boss
+ *   hordes        fights that are nothing but fodder, per map, on the road and off it, and their size
+ *   led           the hordes a creature a grade up leads
  * Cost of a side fight, for a typical hunter in the middle of the grade, each fight entered at full
  * health with the party the board sends, after the healing every won fight brings:
  *   free          side fights that cost the hunter nothing
@@ -234,6 +239,27 @@ for (const r of ['E', 'D', 'C', 'B', 'A', 'S'] as Rank[]) {
   }
   const share = (k: string) => pct((kinds[k] ?? 0) / Math.max(1, doors)).padEnd(7);
   console.log(`  ${r}    ${(doors / Math.max(1, maps)).toFixed(2).padEnd(7)}${share('hp')}${share('mp')}${share('mats')}${share('essence').padEnd(9)}${(shade / Math.max(1, maps)).toFixed(3)}`);
+}
+
+// Fodder and hordes (labyrinth7): how full the fights are, and how often one is nothing but fodder.
+console.log('\nFodder and hordes, per map: an ordinary fight\u2019s own creatures and its fodder, the fodder beside a Gatekeeper or a boss, and the hordes');
+console.log('grade  usual  fodder  together     guard  hordes on road  off road  size          led');
+for (const r of ['E', 'D', 'C', 'B', 'A', 'S'] as Rank[]) {
+  const usual: number[] = [], weak: number[] = [], guard: number[] = [], size: number[] = [];
+  let maps = 0, on = 0, off = 0, led = 0;
+  for (const d of ALL_DUNGEONS.filter((x) => x.rank === r && !isPractice(x))) for (const day of days) {
+    const m = build(d, mapSeed(d, day));
+    const road = new Set(systemRoad(m));
+    maps++;
+    for (const x of m.nodes) {
+      const f = x.fodder?.length ?? 0;
+      if (x.kind === 'elite' || x.kind === 'boss') guard.push(f);
+      else if (x.horde) { size.push(f); if (x.leader) led++; if (road.has(x.id)) on++; else off++; }
+      else if (x.kind === 'fight') { usual.push(x.foes?.length ?? 0); weak.push(f); }
+    }
+  }
+  const both = usual.map((n, i) => n + weak[i]);
+  console.log(`  ${r}    ${avg(usual).toFixed(2).padEnd(7)}${avg(weak).toFixed(2).padEnd(8)}${span(both, 1).padEnd(16)}${avg(guard).toFixed(1).padEnd(7)}${(on / maps).toFixed(2).padEnd(16)}${(off / maps).toFixed(2).padEnd(10)}${(size.length ? span(size, 1) : '-').padEnd(16)}${pct(led / Math.max(1, size.length))}`);
 }
 
 // What a side fight costs: each entered at full health, the healing every won fight brings counted.

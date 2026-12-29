@@ -19,13 +19,14 @@ import { project } from '@/core/raid';
 import { blockFrom, blockOf, builtFor, seasonOf, spireBlock } from '@/core/spire';
 import { dayKey } from '@/core/util';
 import { measureGrade, strengthOf } from '@/core/weigh';
-import { ASCENSION_TUNE, BLOCK_TUNE, GATE_TUNE, GATE_USUAL, GRADE_USUAL, SPIRE_TUNE, TRIAL_TUNE } from '@/data/gatetune';
+import { ASCENSION_TUNE, BLOCK_TUNE, GATE_TUNE, GATE_USUAL, GRADE_USUAL, RED_TUNE, SPIRE_TUNE, TRIAL_TUNE } from '@/data/gatetune';
 import { trialDungeon } from '@/core/trial';
 import { setAllBySystem } from '@/core/marks';
 import { ASSOC } from '@/data/association';
 import { ASCENSION_FROM, ASCENSION_TARGET, ASCENSION_RULED } from '@/data/ascension';
 import { RANKS } from '@/core/types';
 import { BLOCK, SPIRE_TOP } from '@/data/spire';
+import { RED_FROM } from '@/data/red';
 import type { Dungeon, Rank } from '@/core/types';
 import { keptUpHunter, LEVELS, newHunter, typicalHunter } from './hunters';
 import { describeTune, parseTune, TUNE_FILE } from './tune';
@@ -46,6 +47,11 @@ const THRONE = { level: 92, target: 0.5 };
 const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.8, C: 0.76, B: 0.74, A: 0.73, S: 0.69 };
 /** The Gate of Ryn's first job, a little kinder than the rest. */
 const FIRST_AIM = 0.92;
+/**
+ * A Red Gate's (`core/red.ts`), by a hunter who keeps up at the grade's middle, over every Gate of the grade. Set so the
+ * campaign's own hunter clears about seven in ten the day they reach the grade; at S they arrive far past this one.
+ */
+const RED_AIM: Partial<Record<Rank, number>> = { B: 0.78, A: 0.75, S: 0.4 };
 const HUNTERS = 16;
 const RUNS = 8;
 /** How far a clear rate may sit from its target, either way, before its tuning is moved: 5 points. */
@@ -59,6 +65,7 @@ const OLD_GATE = { ...GATE_TUNE };
 const OLD_BLOCK = { ...BLOCK_TUNE };
 const OLD_SPIRE = [...SPIRE_TUNE];
 const OLD_ASCENSION = [...ASCENSION_TUNE];
+const OLD_RED = { ...RED_TUNE };
 const OLD_TRIAL = [...TRIAL_TUNE];
 
 /**
@@ -126,6 +133,21 @@ for (const d of [...ALL_DUNGEONS, HOLLOW_THRONE]) {
   const kept = tune(OLD_GATE[d.id], (v) => { GATE_TUNE[d.id] = v; }, () => (d.rank === 'E' ? firstRate(d) : rate(d, level)), aim, 0.2, 5);
   out[d.id] = GATE_TUNE[d.id];
   console.log(d.id, d.rank, out[d.id], `typical ${(rate(d, level) * 100).toFixed(0)}%, kept up ${(rate(d, level, true) * 100).toFixed(0)}%${d.rank === 'E' ? `, new ${(firstRate(d) * 100).toFixed(0)}%` : ''}`, how(kept), d.name);
+}
+// Red Gates: one strength to a grade, on top of each Gate's own.
+for (const g of RANKS.filter((r) => RANKS.indexOf(r) >= RANKS.indexOf(RED_FROM))) {
+  const gates = ALL_DUNGEONS.filter((d) => d.rank === g);
+  const each = Math.max(2, Math.round(48 / gates.length));
+  const redRate = () => {
+    let c = 0, n = 0;
+    for (const d of gates) for (let h = 0; h < each; h++) {
+      const p = project(keptUpHunter(LEVELS[g][1], g, `red|${d.id}|${h}`), d, RUNS, Date.UTC(2026, 4, 1 + h * 11, 12), [], true);
+      c += p.cleared; n += p.runs;
+    }
+    return c / n;
+  };
+  const kept = tune(OLD_RED[g], (v) => { RED_TUNE[g] = v; }, redRate, RED_AIM[g]!, 1, 3);
+  console.log('RED', g, RED_TUNE[g], (redRate() * 100).toFixed(0) + '%', how(kept));
 }
 /** A block of the Spire, tried by hunters of the level it is built for, each in a different week. */
 function spireRate(b: number, level: number, shape?: Dungeon) {
@@ -221,6 +243,8 @@ writeFileSync(TUNE_FILE,
   + `export const SPIRE_TUNE: number[] = [${SPIRE_TUNE.join(', ')}];\n`
   + `// Ascension: how much stronger every foe is at each level from 1 up, so a hunter who keeps up clears its target, each above the last.\n`
   + `export const ASCENSION_TUNE: number[] = [${ASCENSION_TUNE.join(', ')}];\n`
+  + `// Red Gates: how much stronger every foe is, by grade, so a hunter who keeps up clears them at \`RED_AIM\` (scripts/calibrate.ts).\n`
+  + `export const RED_TUNE: Record<string, number> = {\n${rows(RED_TUNE)}\n};\n`
   + `// The Trial at each level from 0 up: tuned so a hunter who keeps up wins it about half the time.\n`
   + `export const TRIAL_TUNE: number[] = [${TRIAL_TUNE.join(', ')}];\n`);
 

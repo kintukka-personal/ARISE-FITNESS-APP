@@ -109,7 +109,7 @@ export function count(s: Save, d: Dungeon, run: OpenRaid, outcome: 'cleared' | '
   if (!q || done(q)) return null;
   const inPlace = q.kind === 'boss' && d.id === q.gate && !!run.chosen && outcome === 'cleared' ? 1 : 0;
   const add = q.kind === 'clear' ? (d.id === q.gate && outcome === 'cleared' ? 1 : 0)
-    : run.felled.filter((id) => id === q.target).length + inPlace;
+    : [...run.felled, ...(run.fodder ?? [])].filter((id) => id === q.target).length + inPlace;
   if (!add) return null;
   const from = q.got;
   q.got = Math.min(q.need, q.got + add);

@@ -18,7 +18,9 @@ import { landmarkOf, leadFamily } from '@/data/landmarks';
 import { EVENTS, SEALS, TRAP_LEAN, TRAPS, type NodeKind, type SealKind } from '@/data/nodes';
 import { PACK, PACK_E, ROLE_ROW } from '@/data/ranks';
 import { PRACTICE_BEFORE } from '@/data/special';
+import { HORDE_NAME } from '@/data/horde';
 import { enemyById, isPractice } from './gates';
+import { horded } from './horde';
 import { powerOf } from './combat';
 import type { Dungeon, Stat } from './types';
 import { STATS } from './types';
@@ -42,6 +44,10 @@ export interface MapNode {
   hidden?: string[];
   /** Who waits in a fight, a Gatekeeper's room or the boss's. */
   foes?: string[];
+  /** From `labyrinth7`: the fodder beside `foes` (`data/horde.ts`); a room holding nothing else is a horde, its `foes` empty; and whether its first is its leader. */
+  fodder?: string[];
+  horde?: true;
+  leader?: true;
   /** On the later plans (`labyrinth3`), the creatures standing behind a Gatekeeper or a boss: the last of `foes`. */
   retinue?: number;
   /** The event drawn for an event node, or a landmark's own. */
@@ -107,12 +113,12 @@ export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${
  * labyrinths walk the smaller floors they began on (`floors`), runs opened before the floors one floor
  * of rooms (`rooms`), and runs opened before the dungeons the tower they began on (`layers`).
  */
-export type Layout = 'labyrinth6' | 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
+export type Layout = 'labyrinth7' | 'labyrinth6' | 'labyrinth5' | 'labyrinth4' | 'labyrinth3' | 'labyrinth2' | 'labyrinth' | 'floors' | 'rooms' | 'layers';
 
 /** Every way a map has been drawn, the first to the newest: what a plan adds, every plan after it keeps. */
-const PLANS: Layout[] = ['layers', 'rooms', 'floors', 'labyrinth', 'labyrinth2', 'labyrinth3', 'labyrinth4', 'labyrinth5', 'labyrinth6'];
+const PLANS: Layout[] = ['layers', 'rooms', 'floors', 'labyrinth', 'labyrinth2', 'labyrinth3', 'labyrinth4', 'labyrinth5', 'labyrinth6', 'labyrinth7'];
 /** The plans a run opens on now. */
-export const LAYOUT: Layout = 'labyrinth6';
+export const LAYOUT: Layout = 'labyrinth7';
 const from = (layout: Layout, plan: Layout) => PLANS.indexOf(layout) >= PLANS.indexOf(plan);
 
 /**
@@ -133,8 +139,11 @@ export function asOpened(d: Dungeon, layout: Layout): Dungeon {
 /** Rooms on each floor's road: a one-floor Gate keeps the old line's length; a deeper one shares a longer road out, at least three to a floor. */
 export const floorRoad = (d: Dungeon, floors = floorsOf(d)) => (floors === 1 ? choiceLayers(d) : Math.max(3, Math.round((choiceLayers(d) * 1.4) / floors)));
 
-/** A fight. A champion is one of the Trial's Chosen before the last: fought with a boss's health, but not the end of the run. */
-export interface Chamber { label: string; foes: string[]; boss: boolean; elite: boolean; champion?: boolean; retinue?: number }
+/**
+ * A fight. The last `fodder` of `foes` are fodder (`data/horde.ts`), the first of them the leader where it has one; a
+ * `horde` is nothing else. A champion is one of the Trial's Chosen before the last: fought with a boss's health, but not the end of the run.
+ */
+export interface Chamber { label: string; foes: string[]; boss: boolean; elite: boolean; champion?: boolean; retinue?: number; fodder?: number; horde?: true; leader?: true }
 
 /** The seed a gate's map is drawn from: the same all day. */
 export const mapSeed = (d: Dungeon, day: string) => `${d.id}|${day}`;
@@ -849,6 +858,12 @@ function dungeon(d: Dungeon, seed: string, floors: number, vary: boolean, size: 
  * grade's floors, unless an open run began on a tower or on one floor of rooms.
  */
 export function build(gate: Dungeon, seed: string, layout: Layout = LAYOUT): GateMap {
+  const m = drawn(gate, seed, layout);
+  // The fodder is drawn last and apart, once every room and who holds it stands.
+  return from(layout, 'labyrinth7') ? horded(gate, seed, m, m.tower ? [] : systemRoad(m)) : m;
+}
+
+function drawn(gate: Dungeon, seed: string, layout: Layout): GateMap {
   const d = asOpened(gate, layout);
   if (d.trial) return trialMap(d);
   if (d.floor || layout === 'layers') return trapped(seed, layered(d, seed), layout);
@@ -1120,6 +1135,9 @@ export function systemWalk(m: GateMap): WalkStep[] {
   return steps;
 }
 
+/** What a horde is called: the family most of it is. */
+export const hordeName = (x: MapNode) => HORDE_NAME[enemyById(x.fodder?.[x.leader ? 1 : 0] ?? '')?.family ?? ''] ?? 'Horde';
+
 /** What a fight is called: its strongest creature, and how many stand with it. */
 const namedFor = (foes: readonly string[]) => {
   const lead = foes.map((id) => enemyById(id)).filter((e) => !!e).sort((a, b) => powerOf(b.base) - powerOf(a.base))[0];
@@ -1131,8 +1149,10 @@ export function chamberOf(d: Dungeon, x: MapNode): Chamber {
   const boss = x.kind === 'boss';
   const elite = x.kind === 'elite';
   if (d.trial) return { label: enemyById(x.foes?.[0] ?? '')?.name ?? 'The Chosen', foes: x.foes ?? [], boss, elite, champion: !boss };
-  const label = boss ? enemyById(d.boss)?.name ?? 'Boss' : elite ? 'Gatekeeper' : d.floor ? `Floor ${d.floor + x.layer}` : namedFor(x.foes ?? []);
-  return { label, foes: x.foes ?? [], boss, elite, ...(x.retinue ? { retinue: x.retinue } : {}) };
+  const fodder = x.fodder ?? [];
+  const foes = [...(x.foes ?? []), ...fodder];
+  const label = boss ? enemyById(d.boss)?.name ?? 'Boss' : elite ? 'Gatekeeper' : d.floor ? `Floor ${d.floor + x.layer}` : x.horde ? hordeName(x) : namedFor(foes);
+  return { label, foes, boss, elite, ...(x.retinue ? { retinue: x.retinue } : {}), ...(fodder.length ? { fodder: fodder.length } : {}), ...(x.horde ? { horde: x.horde } : {}), ...(x.leader ? { leader: x.leader } : {}) };
 }
 
 export const isFight = (x: MapNode) => x.kind === 'fight' || x.kind === 'elite' || x.kind === 'boss';
@@ -1142,11 +1162,11 @@ export const STRONG = 1.1;
 
 /**
  * Who waits in each fight on the map, as the plan marks it once the room is seen: a pip to each
- * creature, and the strong ones marked, against the mean power of every creature the map's fights hold.
+ * creature that is not fodder, the fodder counted apart, and the strong ones marked, against the mean power of every creature the map's fights hold.
  */
-export function threatOf(m: GateMap): (x: MapNode) => { n: number; strong: number } {
+export function threatOf(m: GateMap): (x: MapNode) => { n: number; strong: number; fodder: number } {
   const power = (id: string) => { const e = enemyById(id); return e ? powerOf(e.base) : 0; };
   const kinds = [...new Set(m.nodes.filter((x) => x.kind === 'fight').flatMap((x) => x.foes ?? []))];
   const mean = kinds.length ? kinds.reduce((n, id) => n + power(id), 0) / kinds.length : 0;
-  return (x) => ({ n: x.foes?.length ?? 0, strong: (x.foes ?? []).filter((id) => power(id) >= mean * STRONG).length });
+  return (x) => ({ n: x.foes?.length ?? 0, fodder: x.fodder?.length ?? 0, strong: (x.foes ?? []).filter((id) => power(id) >= mean * STRONG).length });
 }
