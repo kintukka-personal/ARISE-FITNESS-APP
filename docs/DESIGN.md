@@ -4271,3 +4271,20 @@ Then it is a picture. If it only says what something is or where a tab leads, it
 - **Still painted:** creatures, hunters, skills and actions, blessings, rooms on the plan, goods, materials, rewards, gear,
   Seals, medals and grades.
 - A status keeps its tag's red or green, since that says harm or help. 76 pictures left the sheets, 350 KB with them.
+
+## The field in formation, and a wheel under each thumb — built
+
+The owner's call, on fights of nine and eleven: the creatures stood all over the place at too many sizes, and the two rows
+of buttons were clutter that changed shape with every rank.
+
+- **Formation.** Every line used to take its own size from the height left, so a fight could show five sizes in five lines.
+  Now the strong stand in one line at one size, the Front in the middle and the Rear at its flanks a step back, as the
+  party's own rear stands. The weak stand before them at one smaller size, in the same way. A horde is lines of the weak alone, its Rear behind. Only a boss
+  (1.5 times) and a horde's leader (1.2) are larger. Nobody moves as others fall.
+- **Two wheels**, after the weapon wheels of action games and the skill clusters of phone ones. Right, the moves: Strike
+  at the hub, five slots round it, the most a Sovereign equips, those to come locked. Left, smaller: Guard at the hub,
+  then Cover, the step, the throwable and the Potion. It is the same shape from the first fight to the last, and a slot is
+  never another's. One wheel for everything was weighed and passed over: ten slots on one ring are too small to hit.
+- **One word a slot.** The range, the hit chance, whom Cover covers and what a potion restores moved to the hold. The wheel
+  says `Defeats`, or the middle of the damage, or the count held, and warns of a hit chance only under 75%.
+- Drawing alone: no rule of the fight reads any of it, so no tuning moves.

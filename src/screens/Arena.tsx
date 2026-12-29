@@ -705,7 +705,7 @@ export function Arena() {
             <ItemsMark items={bagFor(s, d, drinkNow)} />
           </div>
         )}
-        {(phase === 'fight' || phase === 'turn') && <ActionBar point={lesson ? POINT[lesson] : null} acts={acts} busy={phase !== 'turn' || !!timing} onUse={use} tell={tell} armed={timing?.act.use ?? null} />}
+        {(phase === 'fight' || phase === 'turn') && <ActionBar slots={skilltree.slots(s)} point={lesson ? POINT[lesson] : null} acts={acts} busy={phase !== 'turn' || !!timing} onUse={use} tell={tell} armed={timing?.act.use ?? null} />}
         {phase === 'decide' && room && (
           won
             ? <Btn kind="primary" size="lg" block sound="success" onClick={() => end('cleared')}>Claim The Gate</Btn>

@@ -45,9 +45,6 @@
 @media (prefers-reduced-motion: reduce) { .cacheemblem.is-open .cachebox__open, .cacheemblem.is-open .cachebox__beam { animation: none; } }
 
 /* A picture has more in it than a sign, so it stands larger where it is what is looked at. */
-.act__glyph .ico.painted { width: 40px; height: 40px; margin: -5px; }
-.act.is-small .act__glyph .ico.painted { width: 28px; height: 28px; margin: -4px; }
-.actbar__main:is([style*='--c: 5'], [style*='--c:5'], [style*='--c: 6'], [style*='--c:6']) .act__glyph .ico.painted { width: 34px; height: 34px; }
 .gnode .ico.painted { width: 30px; height: 30px; margin: -3px; }
 .dmap .gnode .ico.painted { width: 42px; height: 42px; }
 .gnode.is-fog .ico.painted { opacity: 0.4; }
@@ -81,7 +78,6 @@
 .pbonus .kinhex .painted { width: 26px; height: 26px; }
 .medal.is-off { filter: grayscale(0.5) brightness(0.6); opacity: 0.75; }
 .st-node.is-learned, .st-node.is-max { --fill: linear-gradient(180deg, rgba(20, 58, 88, 0.95), rgba(5, 14, 30, 0.98)); }
-.act.is-small .act__glyph .ico.painted { margin: -6px 0 -1px; }
 .bspot__art { width: auto; height: auto; }
 .bagwheel__hub .ico.painted, .bagmark .ico.painted { width: 30px; height: 30px; }
 

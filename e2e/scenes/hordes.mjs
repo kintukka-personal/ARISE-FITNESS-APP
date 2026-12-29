@@ -41,5 +41,13 @@ export async function run(ctx) {
   if ((await foes.count()) < 8) throw new Error(`A HORDE OF ${await foes.count()}`);
   const out = await foes.evaluateAll((els) => els.filter((el) => { const b = el.getBoundingClientRect(); return b.left < -4 || b.right > innerWidth + 4 || b.top < 0 || b.bottom > innerHeight; }).length);
   if (out) throw new Error(`${out} OF A HORDE STAND OFF THE SCREEN`);
+  // Everyone at one size but a leader, and every line centred on the field.
+  const form = await page.evaluate(() => {
+    const w = (e) => Math.round(e.getBoundingClientRect().width), mid = innerWidth / 2;
+    const sizes = new Set([...document.querySelectorAll('.foe:not(.is-leader) .foe__body')].map((e) => e.offsetWidth));
+    const off = [...document.querySelectorAll('.bf__row')].filter((row) => { const b = [...row.children].map((c) => c.getBoundingClientRect()); return Math.abs((b[0].left + b.at(-1).right) / 2 - mid) > 3; }).length;
+    return { sizes: [...sizes], off, w: w(document.body) };
+  });
+  if (form.sizes.length !== 1 || form.off) throw new Error(`A HORDE OUT OF FORMATION: sizes ${form.sizes}, ${form.off} lines off centre`);
   await snap('arena-horde');
 }

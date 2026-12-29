@@ -16,7 +16,7 @@ import {
 import type { Dungeon, Stat } from '@/core/types';
 import { CONDITION, type ConditionId } from '@/data/drops';
 import { MOVE, REAR_MELEE, ROW_NAME, ROWS, type Row } from '@/data/ranks';
-import { NODES } from '@/data/tree';
+import { NODES, SKILL_SLOTS } from '@/data/tree';
 import { TRICK, TRICKS, type TrickId } from '@/data/tricks';
 import { conditionLine, dropGlyph } from './conditions';
 import { HabitMark, hasStatusMark, StatusMark } from './effects';
@@ -122,34 +122,45 @@ function readIntent(i: IntentView, foes: UnitView[], party: UnitView[], t?: Thre
   return { glyph, what, you, helps, pips, lines };
 }
 
-/** How many of the weak stand abreast, and how tall a line of each kind stands beside the others. */
-const ABREAST = { crowd: 6, horde: 5, strong: 3 };
-const TALL = { boss: 1.7, front: 1.15, rear: 0.92, crowd: 0.66, leader: 1 };
+/** How many stand abreast in a line, and a boss's and a horde leader's size beside the rest. */
+const ABREAST = { strong: 4, weak: 6, horde: 5 };
+const LARGER = { boss: 1.5, leader: 1.2 };
+interface Line { key: string; r: Row; weak: boolean; mixed: boolean; here: UnitView[] }
 /**
- * The foes in lines, the furthest first. Without fodder, a line to each rank, as `battle.css` sizes them. With it, every
- * line takes its share of the height (`--fh`): the rear's weak behind its strong, the front's weak before its own, and a
- * horde in ranks of its own, its leader the larger.
+ * The foes in formation, the furthest line first, every one centred. The strong stand in one line and at one size, a
+ * boss alone larger: the front in the middle, the rear at its flanks and a step back, as the party's own rear stands. The
+ * weak stand before them at one size of their own, in the same way; a horde is lines of the weak alone, its rear behind. The sizes are the largest the field's height and its fullest line allow, so nobody moves as they fall.
  */
-function linesOf(foes: UnitView[]): { key: string; r: Row; here: UnitView[]; style?: Record<string, string> }[] {
-  const at = (r: Row, fodder: boolean) => foes.filter((u) => (u.row ?? 'front') === r && !!u.fodder === fodder);
-  if (!foes.some((u) => u.fodder)) return ROWS.slice().reverse().map((r) => ({ key: r, r, here: foes.filter((u) => (u.row ?? 'front') === r) })).filter((x) => x.here.length);
-  const horde = foes.every((u) => u.fodder);
+function linesOf(foes: UnitView[]): { lines: Line[]; style: string } {
+  const at = (r: Row, weak: boolean) => foes.filter((u) => (u.row ?? 'front') === r && !!u.fodder === weak);
   const cut = (xs: UnitView[], per: number) => { const n = Math.ceil(xs.length / per); return Array.from({ length: n }, (_, i) => xs.slice(Math.round((i * xs.length) / n), Math.round(((i + 1) * xs.length) / n))); };
-  const per = horde ? ABREAST.horde : ABREAST.crowd;
-  const lines = [
-    ...cut(at('rear', true), per).map((here, i) => ({ key: `rear-w${i}`, r: 'rear' as Row, here, k: horde ? 0.85 : TALL.crowd })),
-    ...cut(at('rear', false), ABREAST.strong).map((here, i) => ({ key: `rear-${i}`, r: 'rear' as Row, here, k: TALL.rear })),
-    ...cut(at('front', false), ABREAST.strong).map((here, i) => ({ key: `front-${i}`, r: 'front' as Row, here, k: here.some((u) => u.boss) ? TALL.boss : TALL.front })),
-    ...cut(at('front', true), per).map((here, i) => ({ key: `front-w${i}`, r: 'front' as Row, here, k: horde ? 1 : TALL.crowd })),
-  ];
-  const all = lines.reduce((n, l) => n + l.k, 0);
-  // What each line spends on its bars and its bubbles, in pixels; what is left is the figures'.
-  const spent = lines.reduce((n, l) => n + (l.here[0].fodder ? 13 : 66), 0) + 8;
-  return lines.map((l) => ({ key: l.key, r: l.r, here: l.here, style: { '--fh': `calc((100cqh - ${spent}px) * ${((l.k / all) * 1.14).toFixed(3)})`, '--n': String(l.here.length) } }));
+  // The front in the middle of a line, the rear at its flanks.
+  const flank = (xs: UnitView[]) => xs.filter((u) => u.row === 'rear').reduce<UnitView[]>((row, u, i) => (i % 2 ? [u, ...row] : [...row, u]), xs.filter((u) => u.row !== 'rear'));
+  // A horde's leader stands in the middle of its line.
+  const led = (xs: UnitView[]) => { const i = xs.findIndex((u) => u.leader); if (i < 0) return xs; const rest = xs.filter((_, k) => k !== i); rest.splice(Math.floor(rest.length / 2), 0, xs[i]); return rest; };
+  const line = (key: string, weak: boolean, here: UnitView[]): Line => {
+    const rear = here.filter((u) => u.row === 'rear').length;
+    return { key, weak, r: rear === here.length ? 'rear' : 'front', mixed: rear > 0 && rear < here.length, here };
+  };
+  const strong = flank([...at('front', false), ...at('rear', false)]);
+  const lines: Line[] = strong.length
+    ? [...cut(strong, ABREAST.strong).map((here, i) => line(`strong-${i}`, false, here)), ...cut([...at('rear', true), ...at('front', true)], ABREAST.weak).map((here, i) => line(`weak-${i}`, true, flank(here)))]
+    : (['rear', 'front'] as Row[]).flatMap((r) => cut(at(r, true), ABREAST.horde).map((here, i) => line(`${r}-${i}`, true, led(here))));
+  const wide = (l: Line) => l.here.reduce((n, u) => n + (u.boss ? LARGER.boss : u.leader ? LARGER.leader : 1), 0);
+  const tall = (l: Line) => (l.here.some((u) => u.boss) ? LARGER.boss : l.here.some((u) => u.leader) ? LARGER.leader : 1);
+  const sum = (xs: Line[], f: (l: Line) => number) => xs.reduce((n, l) => n + f(l), 0);
+  const big = lines.filter((l) => !l.weak), small = lines.filter((l) => l.weak);
+  // What the lines spend on bubbles, bars and marks, in pixels; the figures share what is left.
+  const spent = sum(big, (l) => (l.mixed ? 86 : 66)) + sum(small, (l) => (l.mixed ? 26 : 16)) + 8;
+  const most = (xs: Line[]) => Math.max(1, ...xs.map(wide));
+  const size = big.length
+    ? { strong: `min(calc((100cqh - ${spent}px) / ${(sum(big, tall) + small.length * 0.56).toFixed(2)}), calc(${(92 / (most(big) * 1.08)).toFixed(2)}cqw), ${strong.length === 1 ? 44 : strong.length === 2 ? 39 : 32}cqw)`, weak: `calc(${(92 / Math.max(6, most(small))).toFixed(2)}cqw)` }
+    : { strong: '0px', weak: `min(calc((100cqh - ${spent}px) / ${sum(small, tall).toFixed(2)}), calc(${(94 / most(small)).toFixed(2)}cqw), 25cqw)` };
+  return { lines, style: `--s:${size.strong};--w:${big.length ? `min(${size.weak}, calc(var(--s) * 0.56))` : size.weak}` };
 }
 
-function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round }: {
-  u: UnitView; n: number; foes: UnitView[]; party: UnitView[]; aimed: boolean; far: boolean; onAim?: () => void; threat?: Threat; sight: boolean; tell: Tell; round: number;
+function Foe({ u, back, foes, party, aimed, far, onAim, threat, sight, tell, round }: {
+  u: UnitView; back: boolean; foes: UnitView[]; party: UnitView[]; aimed: boolean; far: boolean; onAim?: () => void; threat?: Threat; sight: boolean; tell: Tell; round: number;
 }) {
   const down = u.hp <= 0;
   const i = down ? undefined : u.intent;
@@ -158,7 +169,7 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
   const cond = u.cond ? CONDITION[u.cond] : null;
   const ready = !!cond && (cond.status ? u.status.includes(cond.status) : cond.rounds ? round > 0 && round <= cond.rounds : false);
   return (
-    <div class={`foe ${u.boss ? 'is-boss' : ''} ${down ? 'is-down' : ''} ${aimed ? 'is-aimed' : ''} ${far ? 'is-far' : ''} ${threat && !threat.soon ? 'is-later' : ''} ${u.fodder ? 'is-fodder' : ''} ${u.leader ? 'is-leader' : ''}`} data-uid={u.uid} style={`--n:${n}`}>
+    <div class={`foe ${u.boss ? 'is-boss' : ''} ${down ? 'is-down' : ''} ${aimed ? 'is-aimed' : ''} ${far ? 'is-far' : ''} ${threat && !threat.soon ? 'is-later' : ''} ${u.fodder ? 'is-fodder' : ''} ${u.leader ? 'is-leader' : ''} ${back ? 'is-back' : ''}`} data-uid={u.uid}>
       {/* A weak one's next move shows only while it is aimed at: a crowd of bubbles says nothing. */}
       {i && x && (!u.fodder || aimed) && (
         <button type="button" class={`foe__intent ${x.you ? 'is-you' : ''} ${x.helps ? 'is-help' : ''} ${x.pips ? 'is-wind' : ''} ${i.broken ? 'is-broken' : ''} ${hit?.kill ? `is-lethal is-${hit.kill}` : ''}`}
@@ -169,7 +180,7 @@ function Foe({ u, n, foes, party, aimed, far, onAim, threat, sight, tell, round 
           <span>{x.what}</span>
         </button>
       )}
-      <button type="button" class="foe__hit" disabled={!onAim} aria-pressed={aimed} aria-label={`Aim at ${u.name}, ${Math.max(0, u.hp)} HP`} onClick={onAim}>
+      <button type="button" class="foe__hit" disabled={!onAim} aria-pressed={aimed} aria-label={`Aim at ${u.name}, ${ROW_NAME[u.row ?? 'front']}, ${Math.max(0, u.hp)} HP`} onClick={onAim}>
         <span class="foe__ground" aria-hidden="true" />
         <span class="foe__body" aria-hidden="true">
           {u.ref && <Portrait id={u.ref} tone="red" />}
@@ -247,6 +258,7 @@ export function Battlefield({ d, units, turn, aim, onAim, ward, onWard, red, bos
   const foes = units.filter((u) => u.side === 'e');
   const party = units.filter((u) => u.side === 'p');
   const at = foes.find((u) => u.uid === aim && u.hp > 0) ?? null;
+  const field = linesOf(foes);
   const line = useAimLine(stage, turn && at ? at.uid : null, at?.intent && !at.intent.broken ? at.intent.at ?? null : null, units);
   return (
     <div class={`bf ${turn ? 'is-turn' : ''}`} ref={stage}>
@@ -255,14 +267,14 @@ export function Battlefield({ d, units, turn, aim, onAim, ward, onWard, red, bos
         ? <p class="bf__lesson" role="status">{lesson}</p>
         : <button type="button" class={`bf__tick feed feed--${ticker?.tone ?? 'muted'}`} key={ticker?.k} aria-label="Open the fight's log" onClick={onLog}><span aria-live="polite">{ticker?.text}</span></button>}
       <div class="bf__foes" aria-label="Foes" role="group">
-        {linesOf(foes).map(({ key, r, here, style }) => (
-            <div key={key} data-n={here.length} style={style} class={`bf__row is-${r} ${here[0].fodder ? 'is-crowd' : ''} ${style ? 'is-packed' : ''} ${foes.some((u) => (u.row ?? 'front') !== r) ? 'is-shared' : ''}`} role="group" aria-label={`Foes: ${ROW_NAME[r]}`}>
-              {here.map((u) => (
-                <Foe key={u.uid} u={u} n={Math.max(here.length, 2)} foes={foes} party={party} aimed={!!turn && aim === u.uid} round={round} sight={sight} tell={tell}
-                  far={!!turn && u.hp > 0 && !(turn.reach.Strike ?? turn.foes).includes(u.uid)}
-                  onAim={turn?.foes.includes(u.uid) ? () => { sfx.tap(); onAim(u.uid); } : undefined} threat={turn?.threats.find((x) => x.uid === u.uid)} />
-              ))}
-            </div>
+        {field.lines.map(({ key, r, weak, mixed, here }) => (
+          <div key={key} style={field.style} class={`bf__row is-${r} ${weak ? 'is-weak' : 'is-strong'}`}>
+            {here.map((u) => (
+              <Foe key={u.uid} u={u} back={mixed && u.row === 'rear'} foes={foes} party={party} aimed={!!turn && aim === u.uid} round={round} sight={sight} tell={tell}
+                far={!!turn && u.hp > 0 && !(turn.reach.Strike ?? turn.foes).includes(u.uid)}
+                onAim={turn?.foes.includes(u.uid) ? () => { sfx.tap(); onAim(u.uid); } : undefined} threat={turn?.threats.find((x) => x.uid === u.uid)} />
+            ))}
+          </div>
         ))}
       </div>
       {line && <svg class="bf__aim" aria-hidden="true"><path d={line} /><path d={line} class="is-run" /></svg>}
@@ -548,39 +560,115 @@ export function actsOf({ turn, units, aim, ward, toss, sight, dry, level }: {
   return { main, side };
 }
 
-function ActButton({ a, small, busy, onUse, tell, armed, point }: { point?: boolean; a: Act; small?: boolean; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: boolean }) {
+const midOf = (dmg: string) => { const [lo, hi] = dmg.split('-').map(Number); return String(Math.round((lo + hi) / 2)); };
+/** A hit chance under this is said on the wheel, in amber; any other is a hold away. */
+export const LOW_ODDS = 75;
+/** The slots of each wheel, whatever fills them: the moves' as many as a hunter ever equips, so a skill keeps its place for good. */
+const MOVE_SLOTS = Math.max(...Object.values(SKILL_SLOTS));
+const SIDE = [COVER, MOVE, 'Throw', 'Potion'];
+
+/** A wheel's measures, in a box of 200 across and down: its rim, its slots' inner edge, and where a slot's words sit. */
+const W = { c: 100, out: 99, in: 38, mid: 69 };
+interface Slice { style: string; view: string; path: string; mark: string }
+const slices = new Map<string, Slice>();
+/** Slot `i` of a wheel of `n`, the first at the top or, of an even wheel, at the top left, the rest clockwise: a button of its own shape. */
+function sliceOf(i: number, n: number): Slice {
+  const key = `${i}/${n}`;
+  const old = slices.get(key);
+  if (old) return old;
+  const step = (Math.PI * 2) / n;
+  const mid = -Math.PI / 2 + (i - (n % 2 ? 0 : 0.5)) * step;
+  const p = (a: number, r: number) => [W.c + r * Math.cos(a), W.c + r * Math.sin(a)] as const;
+  // The gap between two slots is as wide at the hub as at the rim.
+  const gap = (r: number) => 1.6 / r;
+  const arc = (r: number, back: boolean) => Array.from({ length: 17 }, (_, k) => { const t = (back ? 16 - k : k) / 16; return p(mid - step / 2 + gap(r) + t * (step - gap(r) * 2), r); });
+  const pts = [...arc(W.out, false), ...arc(W.in, true)];
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const [x, y, w, h] = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+  const f = (v: number) => v.toFixed(2);
+  // Words sit under a mark: the lower half's are set nearer the hub, where the slot is still wide enough for them, and a
+  // quarter's clear of the hub. A name wraps at the width its slot has there, in hundredths of the wheel.
+  const low = Math.sin(mid) > 0.3, high = Math.sin(mid) < -0.9;
+  const m = n === 4 ? [W.c + Math.sign(Math.cos(mid)) * (low ? 44 : 48), W.c + (low ? 47 : -55)] : p(mid, low ? 65 : high ? 69 : 72);
+  const room = n === 4 ? 40 : low ? 36 : high ? 36 : 28;
+  const made = {
+    style: `left:${f(x / 2)}%;top:${f(y / 2)}%;width:${f(w / 2)}%;height:${f(h / 2)}%;clip-path:polygon(${pts.map((q) => `${f(((q[0] - x) / w) * 100)}% ${f(((q[1] - y) / h) * 100)}%`).join(',')})`,
+    view: `${f(x)} ${f(y)} ${f(w)} ${f(h)}`,
+    path: `M${pts.map((q) => `${f(q[0])} ${f(q[1])}`).join('L')}Z`,
+    mark: `left:${f(((m[0] - x) / w) * 100)}%;top:${f(((m[1] - y) / h) * 100)}%;--room:${room}cqw`,
+  };
+  slices.set(key, made);
+  return made;
+}
+
+const SliceArt = ({ at }: { at: Slice }) => <svg class="act__plate" viewBox={at.view} aria-hidden="true"><path d={at.path} /></svg>;
+
+/** One action: the wheel's hub, or a slot of its ring. */
+function ActButton({ a, at, busy, onUse, tell, armed, point }: { point?: boolean; a: Act; at?: Slice; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: boolean }) {
   const held = useRef(0);
   const told = useRef(false);
-  const say = (el: Element) => { told.current = true; sfx.blip(); buzz(8); tell(el, a.name, a.off && !a.lines.some((l) => l.includes(a.off!)) ? [`${a.off}.`, ...a.lines] : a.lines, { mark: <Icon name={a.glyph} />, kind: small ? undefined : a.use === 'Strike' ? undefined : 'Skill' }); };
+  const skill = a.kind === 'act' && a.use !== 'Strike';
+  const say = (el: Element) => { told.current = true; sfx.blip(); buzz(8); tell(el, a.name, a.off && !a.lines.some((l) => l.includes(a.off!)) ? [`${a.off}.`, ...a.lines] : a.lines, { mark: <Icon name={a.glyph} />, kind: skill ? 'Skill' : undefined }); };
   const drop = () => window.clearTimeout(held.current);
   useEffect(() => drop, []);
+  // One word on the wheel: that it defeats, else the middle of its damage, else how many are held. The rest is a hold away.
+  const word = a.tag && !a.off ? a.tag : a.fell === 'sure' ? 'Defeats' : a.dmg ? midOf(a.dmg) : a.kind === 'act' ? a.sub : undefined;
   return (
-    <button type="button" data-act={a.use} class={`act act--${a.kind} ${small ? 'is-small' : ''} ${a.off ? 'is-off' : ''} ${a.fell ? `is-${a.fell}` : ''} ${a.tag ? 'is-met' : ''} ${armed ? 'is-armed' : ''} ${point ? 'is-point' : ''}`} aria-disabled={!!a.off || busy}
+    <button type="button" data-act={a.use} style={at?.style} class={`act act--${a.kind} ${at ? '' : 'is-hub'} ${a.off ? 'is-off' : ''} ${a.fell ? `is-${a.fell}` : ''} ${a.tag ? 'is-met' : ''} ${armed ? 'is-armed' : ''} ${point ? 'is-point' : ''}`} aria-disabled={!!a.off || busy}
       aria-label={`${a.name}${a.off ? `. ${a.off}` : ''}${a.dmg ? `. Damage ${a.dmg}, hit chance ${a.chance}%` : a.sub ? `. ${a.sub}` : ''}${a.fell === 'sure' ? '. Defeats it' : a.fell ? '. May defeat it' : ''}`}
       onPointerDown={(e) => { told.current = false; const el = e.currentTarget; held.current = window.setTimeout(() => say(el), HOLD); }}
       onPointerUp={drop} onPointerLeave={drop} onPointerCancel={drop} onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => { drop(); if (told.current) { told.current = false; return; } if (busy) return; if (a.off) return say(e.currentTarget); onUse(a); }}>
-      {a.tag && !a.off && <em class="act__ko">{a.tag}</em>}
-      {a.fell && <em class="act__ko">{a.fell === 'sure' ? 'Defeats' : 'May defeat'}</em>}
-      <span class="act__glyph"><Icon name={a.glyph} />{a.count !== undefined && <b class="act__count num">{a.count}</b>}{a.cd ? <b class="act__cd num">{a.cd}</b> : null}</span>
-      <span class="act__name">{a.name}</span>
-      {a.dmg ? <span class="act__num num">{a.dmg}{a.chance !== undefined && a.chance < 100 && <small>{a.chance}%</small>}</span> : a.sub ? <span class="act__num">{a.sub}</span> : null}
+      {at && <SliceArt at={at} />}
+      <span class="act__in" style={at?.mark}>
+        <span class="act__glyph"><Icon name={a.glyph} />{a.cd ? <b class="act__cd num">{a.cd}</b> : null}
+          {a.chance !== undefined && a.chance < LOW_ODDS && !a.off && <b class="act__odds num">{a.chance}%</b>}</span>
+        {!(a.tag && !a.off) && <span class="act__name">{a.name}</span>}
+        {a.count !== undefined && <b class="act__count num">×{a.count}</b>}
+        {word && !a.cd && <span class="act__num num">{word}</span>}
+      </span>
     </button>
   );
 }
 
-/** The bar: the blows large in one row, the rest small under them, in the same places every turn. */
-export function ActionBar({ acts, busy, onUse, tell, armed, point }: { point?: string | null; acts: { main: Act[]; side: Act[] } | null; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: string | null }) {
+/** A slot with nothing in it: shut until a rank opens it, or waiting for a skill. A tap says which. */
+function EmptySlot({ at, lines, shut, tell }: { at: Slice; lines?: string[]; shut?: boolean; tell: Tell }) {
+  if (!lines) return <span class="act is-empty" style={at.style} aria-hidden="true"><SliceArt at={at} /></span>;
+  return (
+    <button type="button" class="act is-empty" style={at.style} aria-label={`Skill slot. ${lines.join(' ')}`} onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Skill slot', lines); }}>
+      <SliceArt at={at} /><span class="act__in" style={at.mark}><Glyph name={shut ? 'lock' : 'plus'} /></span>
+    </button>
+  );
+}
+
+/**
+ * The two wheels, one under each thumb, the same shape from the first fight to the last. The right holds the blows,
+ * Strike at its hub and a skill to each slot round it; the left the rest, Guard at its hub, then Cover, the step to the
+ * other row, the throwable readied and the Potion. A slot is never another's, so an action is always where it was.
+ */
+export function ActionBar({ acts, busy, onUse, tell, armed, point, slots }: { point?: string | null; acts: { main: Act[]; side: Act[] } | null; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: string | null; slots: number }) {
   // Between turns it dims where it stands, so nothing on the screen moves.
   const last = useRef(acts);
   if (acts) last.current = acts;
   const x = acts ?? last.current;
   // The action a lesson on the field is about: `skill` is the first one ready.
   const at = point === 'skill' ? x?.main.find((a) => a.use !== 'Strike' && !a.off)?.use : point;
+  const put = (a: Act | undefined, slice?: Slice) => a && <ActButton key={a.use} a={a} at={slice} busy={busy || !acts} onUse={onUse} tell={tell} armed={armed === a.use} point={at === a.use} />;
+  const skills = x?.main.filter((a) => a.use !== 'Strike') ?? [];
+  const opens = (i: number) => (Object.keys(SKILL_SLOTS) as (keyof typeof SKILL_SLOTS)[]).find((r) => SKILL_SLOTS[r] > i)!;
   return (
     <div class={`actbar ${busy || !acts ? 'is-busy' : ''}`} role="group" aria-label="Actions" data-tour="turn">
-      <div class="actbar__main" style={`--c:${Math.max(2, x?.main.length ?? 3)}`}>{x?.main.map((a) => <ActButton key={a.use} a={a} busy={busy || !acts} onUse={onUse} tell={tell} armed={armed === a.use} point={at === a.use} />)}</div>
-      <div class="actbar__side" style={`--c:${x?.side.length ?? 4}`}>{x?.side.map((a) => <ActButton key={a.use} a={a} small busy={busy || !acts} onUse={onUse} tell={tell} armed={false} point={at === a.use} />)}</div>
+      <div class="actwheel actbar__main" role="group" aria-label="Moves">
+        {Array.from({ length: Math.max(MOVE_SLOTS, skills.length) }, (_, i) => {
+          const slice = sliceOf(i, Math.max(MOVE_SLOTS, skills.length));
+          return put(skills[i], slice) ?? <EmptySlot key={`e${i}`} at={slice} tell={tell} shut={i >= slots} lines={x ? [i >= slots ? `Opens at ${opens(i) === 'N' ? 'Sovereign' : `${opens(i)}-Rank`}.` : 'Empty. Equip a skill on the Skills screen.'] : undefined} />;
+        })}
+        {put(x?.main.find((a) => a.use === 'Strike'))}
+      </div>
+      <div class="actwheel actbar__side" role="group" aria-label="Defence and items">
+        {SIDE.map((use, i) => put(x?.side.find((a) => a.use === use), sliceOf(i, SIDE.length)) ?? <EmptySlot key={`e${use}`} at={sliceOf(i, SIDE.length)} tell={tell} />)}
+        {put(x?.side.find((a) => a.use === 'Guard'))}
+      </div>
     </div>
   );
 }

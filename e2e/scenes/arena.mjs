@@ -55,15 +55,40 @@ export async function run(ctx) {
   await snap('arena-creature');
   await close();
   if (!(await page.locator(TURN).isVisible())) throw new Error('THE FIGHT DID NOT WAIT UNDER THE CREATURE CARD');
-  // Every action is on the one bar: Strike and a skill to each slot filled, large, then Guard, Cover, the step to the
+  // The moves are on the right wheel, Strike and a skill to each slot filled; on the left, Guard, Cover, the step to the
   // other row, the throwable readied and the Potion.
-  if ((await page.locator('.actbar__main .act').count()) !== 4) throw new Error('THE BAR DOES NOT HOLD STRIKE AND THE THREE SKILLS EQUIPPED');
+  if ((await page.locator('.actbar__main [data-act]').count()) !== 4) throw new Error('THE BAR DOES NOT HOLD STRIKE AND THE THREE SKILLS EQUIPPED');
   for (const k of ['Guard', 'Cover', 'Move', 'Throw', 'Potion']) if (!(await page.locator(`.actbar__side [data-act="${k}"]`).count())) throw new Error(`THE BAR HAS NO ${k.toUpperCase()}`);
   if (!(await page.locator('.actbar__side [data-act="Throw"]', { hasText: 'Ember Flask' }).count())) throw new Error('THE BAR DOES NOT THROW THE ONE READIED');
   if (!/\d/.test(await page.locator('[data-act="Throw"] .act__count').innerText()) || !/\d/.test(await page.locator('[data-act="Potion"] .act__count').innerText())) throw new Error('THE THROW AND THE POTION DO NOT SHOW HOW MANY ARE HELD');
-  if (!/^\d+-\d+/.test(await page.locator('[data-act="Strike"] .act__num').innerText())) throw new Error('STRIKE DOES NOT SAY WHAT IT DOES TO THE FOE AIMED AT');
+  if (!/^(\d+|Defeats)$/.test(await page.locator('[data-act="Strike"] .act__num').innerText())) throw new Error('STRIKE DOES NOT SAY WHAT IT DOES TO THE FOE AIMED AT');
+  // The wheels keep to their sides, a slot answers where it is drawn, and no word leaves the wheel it is on.
+  const wheels = await page.evaluate(() => {
+    const r = (e) => e.getBoundingClientRect(), bad = [];
+    const [moves, side] = ['.actbar__main', '.actbar__side'].map((q) => r(document.querySelector(q)));
+    if (side.right > moves.left) bad.push('the wheels meet');
+    for (const [q, w] of [['.actbar__main', moves], ['.actbar__side', side]]) for (const e of document.querySelectorAll(`${q} [data-act] .act__in`)) {
+      const b = r(e), act = e.closest('.act');
+      if (b.left < w.left - 1 || b.right > w.right + 1 || b.bottom > w.bottom + 1 || b.top < w.top - 1) bad.push(`${act.dataset.act} runs off its wheel`);
+      // Its own name, and on the moves' wheel the longest a skill has, stand inside the slot's shape.
+      const word = act.querySelector('.act__name'), own = word?.textContent;
+      for (const name of word ? [own, ...(w === moves && !act.classList.contains('is-hub') ? ['Hammerblow', 'Shoulder Charge', 'Unyielding Advance', 'Sundering Arc'] : [])] : []) {
+        word.textContent = name;
+        const range = document.createRange(); range.selectNodeContents(word);
+        if ([...range.getClientRects()].some((c) => [c.left + 0.5, c.right - 0.5].some((x) => document.elementFromPoint(x, c.top + c.height / 2)?.closest('.act') !== act))) bad.push(`${name} is cut in the slot of ${act.dataset.act}`);
+        word.textContent = own;
+      }
+      if (document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)?.closest('.act') !== act) bad.push(`${act.dataset.act} is not where it is drawn`);
+    }
+    return bad;
+  });
+  if (wheels.length) throw new Error(`THE WHEELS: ${wheels.join(', ')}`);
   const glyphs = await page.locator('.actbar__main .act__glyph .painted').evaluateAll((ps) => ps.map((p) => p.dataset.art));
   if (new Set(glyphs).size !== glyphs.length) throw new Error('TWO ACTIONS ON THE BAR SHARE A GLYPH');
+  // A slot no rank has opened says when it opens.
+  await page.locator('.actbar__main button.is-empty').first().click(); await settle();
+  if (!/Opens at (\w-Rank|Sovereign)\./.test(await page.locator('.tip').innerText())) throw new Error('A LOCKED SLOT DOES NOT SAY WHEN IT OPENS');
+  await page.keyboard.press('Escape'); await settle();
   // Held, an action tells what it does and is not used.
   const press = async (use, name) => {
     const at = await mid(page.locator(`[data-act="${use}"]`));

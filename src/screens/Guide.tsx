@@ -48,6 +48,7 @@ import { ASSOC, SURVEY } from '@/data/association';
 import { BLOCK, SEASON_PAY, SPIRE_FLOORS, SPIRE_GROWTH, SPIRE_NAME, SPIRE_TOP } from '@/data/spire';
 import { useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
+import { LOW_ODDS } from '@/ui/battle';
 import { Glyph, Sign } from '@/ui/icons';
 import { openSheet } from '@/ui/overlays';
 
@@ -211,12 +212,13 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'An ally with foes coming for them wears a red mark at the corner of their card.',
       'You act first in the first round. After it, turns go in order of initiative.',
       `${FORESIGHT_P.name}, a passive on Sight’s first tier, lets you ${FORESIGHT_P.text.charAt(0).toLowerCase()}${FORESIGHT_P.text.slice(1)} Auto Assign never takes it.`,
-      'Your actions stand along the foot of the fight: Strike and your skills large, the rest under them.',
       'Tap an action and it is done, on the foe you aimed at. Hold one to read it.',
+      'Your moves are the wheel on the right, Strike at its middle. Guard, Cover, your step, your throwable and your potions are the wheel on the left.',
+      `A move shows the middle of its damage. Hold it for the range and its hit chance, which it shows itself only when it is under ${LOW_ODDS}%.`,
       'A blow closes a ring on its foe. Tap again as it closes to hit harder.',
       `Timed well, a blow is Good and lands ${Math.round(TIMED[1] * 100)}% harder, or Perfect, ${Math.round(TIMED[2] * 100)}%. A blow never timed lands in full.`,
       'Timing ring, in Settings, makes the window wider or takes the ring away.',
-      'An action marked Defeats is certain to defeat its target. May defeat, when only its better rolls would.',
+      'A move marked Defeats is certain to defeat its target. A damage figure in green means its better rolls would.',
       'Hold Guard to see how many foes are aimed at you before your next turn, and with Foresight what they would do, and the same guarded.',
       'The pace button in the head sets how fast the fight plays, and the pace is kept for the next Gate. Auto stands beside it.',
       `Guard: you take ${GUARD * 100}% of every hit until your next turn, and every skill returns ${GUARD_REST} turn sooner.`,
