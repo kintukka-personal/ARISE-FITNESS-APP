@@ -15,7 +15,7 @@ import { CONTRACTS_PER_DAY } from '@/data/contracts';
 import { GATE_XP, PRACTICE_LEVEL, RANK_LADDER, rankFor, xpToNext } from '@/core/progression';
 import type { Rank } from '@/core/types';
 import { RANKS } from '@/core/types';
-import { keptUpHunter, LEVELS, typicalHunter } from './hunters';
+import { keptUpHunter, LEVELS, newHunter, typicalHunter } from './hunters';
 
 const RUNS = Number(process.argv[2] ?? 12);
 /** What `npm run calibrate` leaves a typical hunter in the middle of a grade clearing, from D-Rank. */
@@ -51,6 +51,13 @@ for (const rank of RANKS) {
     ck += p.cleared; nk += p.runs;
   }
   console.log(`  ${rank}   ${cells.join('  ')}  |   ${(up.length ? Math.round((cu / nu) * 100) + '%' : '—').padEnd(20)} |   ${Math.round((ck / nk) * 100)}%`);
+}
+
+// A hunter fresh from the Practice Gate at every E-Rank Gate, a day at a time.
+console.log('\nNew hunter, Auto, over 20 days   min  median  max');
+for (const d of ALL_DUNGEONS.filter((x) => x.rank === 'E')) {
+  const by = Array.from({ length: 20 }, (_, h) => { const now = Date.UTC(2027, 0, 1 + h, 12); return Math.round(project(newHunter(`bal${h}`, now), d, RUNS, now).rate * 100); }).sort((a, b) => a - b);
+  console.log(`  ${d.id} ${d.name.padEnd(24)} ${[by[0], (by[9] + by[10]) / 2, by[19]].map((x) => `${Math.round(x)}%`.padStart(5)).join('  ')}`);
 }
 
 // The Spire: a hunter on the floor that matches their level, and a Sovereign above the top floor.

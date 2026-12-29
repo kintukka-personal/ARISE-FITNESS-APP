@@ -212,3 +212,8 @@
 .act.is-point { box-shadow: 0 0 0 2.5px #fff, 0 0 24px rgba(255, 255, 255, 0.35); animation: actPoint 1.3s ease-in-out infinite; }
 @keyframes actPoint { 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .act.is-point { animation: none; } }
+
+/* A guard that meets a gathered blow: its button is lit in its own blue while the blow is about to land. */
+.act.is-met:not(.is-off) { box-shadow: inset 0 0 0 1.5px #7fb6ff, 0 0 18px rgba(127, 182, 255, 0.35); }
+.act.is-met .act__ko { background: #7fb6ff; color: #06122a; }
+.act.is-small .act__ko { top: -12px; font-size: 0.66rem; line-height: 16px; }

@@ -47,3 +47,8 @@ export const MOVE = 'Move';
  * with `retinue` of its Gate's creatures behind it.
  */
 export const PACK = { add: 1, min: 2, max: 4, retinue: 1 } as const;
+/**
+ * The most creatures an E-Rank fight holds, from `labyrinth6`: one in front, one behind. A new hunter has nothing that
+ * reaches a crowd, so how many fights of four a day's plan drew decided a first Gate more than anything they did.
+ */
+export const PACK_E = 2;

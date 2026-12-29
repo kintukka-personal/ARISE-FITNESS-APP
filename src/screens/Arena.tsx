@@ -76,8 +76,8 @@ function lessonOf(t: Turn, units: UnitView[]): FightMoment | null {
   const heavy = (x: Turn['threats'][number]) => { const u = units.find((v) => v.uid === x.at); return !!u && x.soon && (x.hit?.hi ?? 0) >= u.hp * HEAVY; };
   const holds: [FightMoment, boolean][] = [
     ['strike', true],
-    ['break', units.some((u) => u.side === 'e' && u.hp > 0 && (u.intent?.pips ?? 0) > 0 && !u.intent?.broken)],
     ['guard', t.threats.some((x) => x.at === t.uid && heavy(x))],
+    ['break', units.some((u) => u.side === 'e' && u.hp > 0 && (u.intent?.pips ?? 0) > 0 && !u.intent?.broken)],
     ['cover', t.threats.some((x) => x.at !== t.uid && t.allies.includes(x.at ?? '') && heavy(x))],
     ['skill', t.skills.some((k) => !k.cd)],
   ];

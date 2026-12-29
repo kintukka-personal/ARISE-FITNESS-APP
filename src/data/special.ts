@@ -42,8 +42,8 @@ export const PRACTICE_GATE: Dungeon = {
   mobRounds: 2,
 };
 
-/** The Practice Gate's boss always gathers its heaviest blow, and breaks to a few hits: there to be learned from. */
-export const PRACTICE_CHARGE = { chance: 1, pips: 3 } as const;
+/** The Practice Gate's boss always gathers its heaviest blow at the hunter, and breaks to a few hits: there to be learned from. */
+export const PRACTICE_CHARGE = { chance: 1, pips: 3, hunts: true } as const;
 /** What the Practice Gate's instructor hands over besides, into the bag: something to throw. */
 export const PRACTICE_KIT = { flash: 2 } as const;
 /** What a run opened before the Practice Gate held two kinds of creature walked into. */

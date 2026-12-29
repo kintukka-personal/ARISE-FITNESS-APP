@@ -9,6 +9,11 @@ export const ASSOC_LOOP = ['hunt', 'clear', 'hunt', 'boss'] as const;
 export type AssocKind = (typeof ASSOC_LOOP)[number];
 
 export const ASSOC = {
+  /**
+   * The first job of all, at E-Rank: the Gate kindest to a hunter fresh from the Practice Gate on any day (`FIRST_AIM` in
+   * `scripts/calibrate.ts`), and few enough of its creatures that one evening does it.
+   */
+  first: { gate: 'DNG-006', need: 3 },
   /** Creatures to fell: `base`, and `step` more for every time round the loop, to `max`. */
   hunt: { base: 5, step: 2, max: 24 },
   /** The Gates a job picks from, of the grade's, weakest boss first: `first` of them, and one more every time round. */

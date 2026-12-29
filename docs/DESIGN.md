@@ -3937,6 +3937,16 @@ found, and what was decided:
   (`core/opens.ts`).
 - **The first defeat cost a day.** It now costs no Fatigue and leaves 40% of HP; later ones add 25 Fatigue. A
   level gained refills HP. A Gate the System reads badly says so before it is entered.
+- **The first Gates were a coin toss.** A hunter fresh from the Practice Gate read anything from 0 to 100% on the same
+  E-Rank Gate, by who the day sent with them and how many fights of four it drew. An E-Rank party is now one D-Rank
+  hunter who holds the front and two of the grade, its fights hold two (`PACK_E`), and its Gates are tuned to that hunter
+  (`newHunter` in `scripts/hunters.ts`): the median day is 83 to 100% on every one, and Ryn's first job is on the kindest.
+  Past E-Rank the odds still move by day, mostly with the map: a steadier party was tried there and changed little.
+- **Nothing asked for Guard, and one skill was always the answer.** Six E-Rank creatures attack with nothing but Charged
+  Strikes, at the hunter, and one waits in the first fight of every E-Rank Gate. A guard takes three quarters of such a
+  blow and leaves its creature Broken, and the button says so. Each Path's first skill rests two or three turns between
+  uses and hits harder for it.
+- **The Forge opened with nothing to forge.** The first real clear leaves a blueprint that what it paid can forge.
 - **The story stopped long before the climb did.** It is told in chapters to Sovereign, never more than one telling
   after a Gate, and kept in Records.
 - **The top was thin:** six new Gates at A and S, creatures of the right grade in nine more, shorter roads at A and S
@@ -3948,13 +3958,13 @@ What it did to the climb, over 120 simulated days (day each rank is reached, bef
 
 | Hunter | D | C | B | A | S | Sovereign | Cleared |
 |---|---|---|---|---|---|---|---|
-| One evening a day | 2 to 2 | 6 to 6 | 15 to 16 | 29 to 28 | 55 to 53 | 113 to 104 | 97% to 99% |
-| Three sessions a day | 1 to 1 | 4 to 3 | 9 to 7 | 16 to 13 | 32 to 27 | 63 to 56 | 94% to 93% |
+| One evening a day | 2 to 2 | 6 to 8 | 15 to 17 | 29 to 30 | 55 to 56 | 113 to 106 | 97% to 98% |
+| Three sessions a day | 1 to 1 | 4 to 3 | 9 to 7 | 16 to 13 | 32 to 27 | 63 to 56 | 94% to 97% |
 
-A typical hunter clears 88, 68, 66, 63, 59 and 66% of Gates from E to S (78, 77, 77, 76, 81 and 88% before). A hunter who
+A typical hunter clears 89, 66, 63, 63, 60 and 66% of Gates from E to S (78, 77, 77, 76, 81 and 88% before). A hunter who
 keeps up still clears 97% or more from B up: upgrades and Shadows outrun the Gates there, and Ascension is what answers it.
 
-### Calibration: every tuning: HEAD → working tree
+### Calibration: every tuning, before the overhaul → after
 
 A tuning multiplies the health and attack of the foes it covers: higher is harder.
 
@@ -3962,182 +3972,175 @@ A tuning multiplies the health and attack of the foes it covers: higher is harde
 
 | Gate | Grade | Before | After | Change |
 |---|---|---:|---:|---|
-| DNG-001 The Bone-Litter Cellars | E | 1.01 | 1.37 | +35.6% harder |
-| DNG-002 Thornburrow Warren | E | 0.86 | 1.18 | +37.2% harder |
-| DNG-003 Rustwater Drain | E | 0.89 | 1.02 | +14.6% harder |
-| DNG-004 Goblin Embercamp | E | 1.11 | 1.72 | +55.0% harder |
-| DNG-005 The Hollow Chapel | E | 0.91 | 1.15 | +26.4% harder |
-| DNG-006 Feral Moon Caves | E | 2.11 | 2.82 | +33.6% harder |
-| DNG-007 The Shielded Ossuary | D | 0.96 | 1.18 | +22.9% harder |
-| DNG-008 Plaguewake Crypts | D | 1.45 | 1.55 | +6.9% harder |
-| DNG-009 Moonfang Hunting Grounds | D | 1.89 | 1.96 | +3.7% harder |
-| DNG-010 Blackpowder Warrens | D | 0.89 | 1.05 | +18.0% harder |
-| DNG-011 Totemscar Encampment | D | 0.86 | 0.93 | +8.1% harder |
-| DNG-012 Red Chitin Nursery | D | 0.61 | 0.83 | +36.1% harder |
-| DNG-013 Sporebound Conservatory | D | 1.65 | 1.93 | +17.0% harder |
-| DNG-014 Frostwatch Reservoir | D | 0.85 | 1.05 | +23.5% harder |
-| DNG-015 Champion’s Burial March | C | 1.19 | 0.78 | -34.5% easier |
-| DNG-016 The Carrion Run | C | 1.74 | 1.36 | -21.8% easier |
-| DNG-017 Veilwalker Catacombs | C | 0.61 | 0.63 | +3.3% harder |
-| DNG-018 Revenant Gatehouse | C | 1.25 | 0.85 | -32.0% easier |
-| DNG-019 Berserker’s Redoubt | C | 0.72 | 0.77 | +6.9% harder |
-| DNG-020 Warcaller’s Muster | C | 0.73 | 0.80 | +9.6% harder |
-| DNG-021 Beastmaster Pits | C | 0.51 | 0.56 | +9.8% harder |
-| DNG-022 Thunderback Grotto | C | 1.99 | 2.16 | +8.5% harder |
-| DNG-023 The Petrifying Nursery | C | 0.58 | 0.62 | +6.9% harder |
-| DNG-024 Broken Giant Causeway | C | 0.43 | 0.49 | +14.0% harder |
-| DNG-025 Broodmother’s Chancel | C | 1.22 | 1.30 | +6.6% harder |
-| DNG-026 Reaper Carapace Hive | C | 1.19 | 1.35 | +13.4% harder |
-| DNG-027 Runic Bulwark Vault | C | 0.66 | 0.70 | +6.1% harder |
-| DNG-028 Mireblood Sanctuary | C | 1.13 | 1.19 | +5.3% harder |
-| DNG-029 Dread Knight Bastion | B | 0.83 | 0.63 | -24.1% easier |
-| DNG-030 Soul-Reaper Crossing | B | 1.28 | 0.86 | -32.8% easier |
-| DNG-031 The Colossal Ossuary | B | 1.75 | 0.95 | -45.7% easier |
-| DNG-032 Hellline Citadel | B | 0.56 | 0.59 | +5.4% harder |
-| DNG-033 Cinderhound Kennels | B | 0.54 | 0.56 | +3.7% harder |
-| DNG-034 The Beguiling Court | B | 0.45 | 0.54 | +20.0% harder |
-| DNG-035 Chimeric Menagerie | B | 0.52 | 0.56 | +7.7% harder |
-| DNG-036 Spire of Tailspikes | B | 0.49 | 0.53 | +8.2% harder |
-| DNG-037 Gatewarden Labyrinth | B | 0.46 | 0.52 | +13.0% harder |
-| DNG-038 Avalanche Hollow | B | 0.69 | 0.73 | +5.8% harder |
-| DNG-039 Skyfall Eyrie | B | 0.40 | 0.43 | +7.5% harder |
-| DNG-040 Obsidian Coreworks | B | 1.11 | 1.19 | +7.2% harder |
-| DNG-041 Tempest Reliquary | B | 0.68 | 0.74 | +8.8% harder |
-| DNG-042 Nullbrand Tribunal | B | 1.61 | 1.68 | +4.3% harder |
-| DNG-043 Phylactery Sanctum | A | 1.17 | 0.95 | -18.8% easier |
-| DNG-044 The Relentless Sepulchre | A | 1.40 | 0.94 | -32.9% easier |
+| DNG-001 The Bone-Litter Cellars | E | 1.01 | 3.12 | +208.9% harder |
+| DNG-002 Thornburrow Warren | E | 0.86 | 1.46 | +69.8% harder |
+| DNG-003 Rustwater Drain | E | 0.89 | 1.45 | +62.9% harder |
+| DNG-004 Goblin Embercamp | E | 1.11 | 2.37 | +113.5% harder |
+| DNG-005 The Hollow Chapel | E | 0.91 | 2.06 | +126.4% harder |
+| DNG-006 Feral Moon Caves | E | 2.11 | 4.33 | +105.2% harder |
+| DNG-007 The Shielded Ossuary | D | 0.96 | 1.38 | +43.8% harder |
+| DNG-008 Plaguewake Crypts | D | 1.45 | 1.70 | +17.2% harder |
+| DNG-009 Moonfang Hunting Grounds | D | 1.89 | 2.19 | +15.9% harder |
+| DNG-010 Blackpowder Warrens | D | 0.89 | 1.22 | +37.1% harder |
+| DNG-011 Totemscar Encampment | D | 0.86 | 1.05 | +22.1% harder |
+| DNG-012 Red Chitin Nursery | D | 0.61 | 0.92 | +50.8% harder |
+| DNG-013 Sporebound Conservatory | D | 1.65 | 2.09 | +26.7% harder |
+| DNG-014 Frostwatch Reservoir | D | 0.85 | 1.17 | +37.6% harder |
+| DNG-015 Champion’s Burial March | C | 1.19 | 0.84 | -29.4% easier |
+| DNG-016 The Carrion Run | C | 1.74 | 1.49 | -14.4% easier |
+| DNG-017 Veilwalker Catacombs | C | 0.61 | 0.67 | +9.8% harder |
+| DNG-018 Revenant Gatehouse | C | 1.25 | 0.93 | -25.6% easier |
+| DNG-019 Berserker’s Redoubt | C | 0.72 | 0.87 | +20.8% harder |
+| DNG-020 Warcaller’s Muster | C | 0.73 | 0.84 | +15.1% harder |
+| DNG-021 Beastmaster Pits | C | 0.51 | 0.60 | +17.6% harder |
+| DNG-022 Thunderback Grotto | C | 1.99 | 2.33 | +17.1% harder |
+| DNG-023 The Petrifying Nursery | C | 0.58 | 0.67 | +15.5% harder |
+| DNG-024 Broken Giant Causeway | C | 0.43 | 0.55 | +27.9% harder |
+| DNG-025 Broodmother’s Chancel | C | 1.22 | 1.43 | +17.2% harder |
+| DNG-026 Reaper Carapace Hive | C | 1.19 | 1.47 | +23.5% harder |
+| DNG-027 Runic Bulwark Vault | C | 0.66 | 0.78 | +18.2% harder |
+| DNG-028 Mireblood Sanctuary | C | 1.13 | 1.28 | +13.3% harder |
+| DNG-029 Dread Knight Bastion | B | 0.83 | 0.67 | -19.3% easier |
+| DNG-030 Soul-Reaper Crossing | B | 1.28 | 0.92 | -28.1% easier |
+| DNG-031 The Colossal Ossuary | B | 1.75 | 1.03 | -41.1% easier |
+| DNG-032 Hellline Citadel | B | 0.56 | 0.62 | +10.7% harder |
+| DNG-033 Cinderhound Kennels | B | 0.54 | 0.59 | +9.3% harder |
+| DNG-034 The Beguiling Court | B | 0.45 | 0.58 | +28.9% harder |
+| DNG-035 Chimeric Menagerie | B | 0.52 | 0.61 | +17.3% harder |
+| DNG-036 Spire of Tailspikes | B | 0.49 | 0.56 | +14.3% harder |
+| DNG-037 Gatewarden Labyrinth | B | 0.46 | 0.57 | +23.9% harder |
+| DNG-038 Avalanche Hollow | B | 0.69 | 0.77 | +11.6% harder |
+| DNG-039 Skyfall Eyrie | B | 0.40 | 0.45 | +12.5% harder |
+| DNG-040 Obsidian Coreworks | B | 1.11 | 1.24 | +11.7% harder |
+| DNG-041 Tempest Reliquary | B | 0.68 | 0.77 | +13.2% harder |
+| DNG-042 Nullbrand Tribunal | B | 1.61 | 1.78 | +10.6% harder |
+| DNG-043 Phylactery Sanctum | A | 1.17 | 0.94 | -19.7% easier |
+| DNG-044 The Relentless Sepulchre | A | 1.40 | 0.96 | -31.4% easier |
 | DNG-045 Drake Lord’s Aerie | A | 0.34 | 0.40 | +17.6% harder |
 | DNG-046 Infernal Command Throne | A | 0.80 | 0.94 | +17.5% harder |
-| DNG-047 Triune Titan Crucible | A | 0.77 | 0.86 | +11.7% harder |
-| DNG-048 Worldscale Caldera | S | 0.82 | 0.93 | +13.4% harder |
-| DNG-049 Dominion of the Hell Sovereign | S | 0.50 | 0.65 | +30.0% harder |
-| DNG-050 Eclipse at the End of Death | S | 0.58 | 0.68 | +17.2% harder |
+| DNG-047 Triune Titan Crucible | A | 0.77 | 0.91 | +18.2% harder |
+| DNG-048 Worldscale Caldera | S | 0.82 | 0.92 | +12.2% harder |
+| DNG-049 Dominion of the Hell Sovereign | S | 0.50 | 0.66 | +32.0% harder |
+| DNG-050 Eclipse at the End of Death | S | 0.58 | 0.69 | +19.0% harder |
 | DNG-HOLLOW The Hollow Throne | S | 0.40 | 0.44 | +10.0% harder |
-| DNG-051 The Ashen Assize | A | — | 0.77 | new |
-| DNG-052 Gallowswind Heights | A | — | 0.87 | new |
-| DNG-053 The Titan Quarry | A | — | 0.82 | new |
-| DNG-054 The Last Procession | S | — | 0.68 | new |
-| DNG-055 The Sundered Menagerie | S | — | 0.83 | new |
-| DNG-056 Warfront Without Dawn | S | — | 0.85 | new |
+| DNG-051 The Ashen Assize | A | — | 0.78 | new |
+| DNG-052 Gallowswind Heights | A | — | 0.86 | new |
+| DNG-053 The Titan Quarry | A | — | 0.84 | new |
+| DNG-054 The Last Procession | S | — | 0.69 | new |
+| DNG-055 The Sundered Menagerie | S | — | 0.86 | new |
+| DNG-056 Warfront Without Dawn | S | — | 0.91 | new |
 
-Average change by grade: E +33.7%, D +17.0%, C +0.1%, B -0.8%, A -1.0%, S +17.7%
+Average change by grade: E +114.5%, D +31.4%, C +9.1%, B +5.4%, A +0.4%, S +18.3%
 
-#### Pale Spire blocks, by the Gate whose shape they take (BLOCK_TUNE): 56 of 56 moved
+#### Pale Spire blocks, by the Gate whose shape they take (BLOCK_TUNE): 54 of 56 moved
 
 | Gate | Grade | Before | After | Change |
 |---|---|---:|---:|---|
-| DNG-001 The Bone-Litter Cellars | E | 1.58 | 2.85 | +80.4% harder |
-| DNG-002 Thornburrow Warren | E | 0.86 | 1.49 | +73.3% harder |
-| DNG-003 Rustwater Drain | E | 1.02 | 1.71 | +67.6% harder |
-| DNG-004 Goblin Embercamp | E | 1.59 | 2.20 | +38.4% harder |
-| DNG-005 The Hollow Chapel | E | 1.36 | 2.20 | +61.8% harder |
+| DNG-001 The Bone-Litter Cellars | E | 1.58 | 4.11 | +160.1% harder |
+| DNG-002 Thornburrow Warren | E | 0.86 | 1.84 | +114.0% harder |
+| DNG-003 Rustwater Drain | E | 1.02 | 1.94 | +90.2% harder |
+| DNG-004 Goblin Embercamp | E | 1.59 | 2.65 | +66.7% harder |
+| DNG-005 The Hollow Chapel | E | 1.36 | 2.75 | +102.2% harder |
 | DNG-006 Feral Moon Caves | E | 3.06 | 4.99 | +63.1% harder |
-| DNG-007 The Shielded Ossuary | D | 1.32 | 1.40 | +6.1% harder |
-| DNG-008 Plaguewake Crypts | D | 1.66 | 1.74 | +4.8% harder |
-| DNG-009 Moonfang Hunting Grounds | D | 2.09 | 2.18 | +4.3% harder |
-| DNG-010 Blackpowder Warrens | D | 0.72 | 0.86 | +19.4% harder |
-| DNG-011 Totemscar Encampment | D | 1.48 | 1.58 | +6.8% harder |
-| DNG-012 Red Chitin Nursery | D | 0.64 | 0.80 | +25.0% harder |
-| DNG-013 Sporebound Conservatory | D | 1.54 | 1.82 | +18.2% harder |
-| DNG-014 Frostwatch Reservoir | D | 1.06 | 1.22 | +15.1% harder |
-| DNG-015 Champion’s Burial March | C | 1.31 | 1.10 | -16.0% easier |
-| DNG-016 The Carrion Run | C | 1.50 | 1.51 | +0.7% harder |
-| DNG-017 Veilwalker Catacombs | C | 0.69 | 0.70 | +1.4% harder |
-| DNG-018 Revenant Gatehouse | C | 1.42 | 1.22 | -14.1% easier |
-| DNG-019 Berserker’s Redoubt | C | 1.13 | 1.09 | -3.5% easier |
-| DNG-020 Warcaller’s Muster | C | 0.86 | 0.93 | +8.1% harder |
-| DNG-021 Beastmaster Pits | C | 0.89 | 0.98 | +10.1% harder |
-| DNG-022 Thunderback Grotto | C | 2.16 | 2.23 | +3.2% harder |
-| DNG-023 The Petrifying Nursery | C | 0.67 | 0.65 | -3.0% easier |
-| DNG-024 Broken Giant Causeway | C | 0.91 | 0.95 | +4.4% harder |
-| DNG-025 Broodmother’s Chancel | C | 1.35 | 1.43 | +5.9% harder |
-| DNG-026 Reaper Carapace Hive | C | 1.35 | 1.44 | +6.7% harder |
-| DNG-027 Runic Bulwark Vault | C | 0.77 | 0.78 | +1.3% harder |
-| DNG-028 Mireblood Sanctuary | C | 1.50 | 1.52 | +1.3% harder |
-| DNG-029 Dread Knight Bastion | B | 0.80 | 0.86 | +7.5% harder |
-| DNG-030 Soul-Reaper Crossing | B | 1.28 | 1.32 | +3.1% harder |
-| DNG-031 The Colossal Ossuary | B | 1.65 | 1.44 | -12.7% easier |
-| DNG-032 Hellline Citadel | B | 0.84 | 0.92 | +9.5% harder |
-| DNG-033 Cinderhound Kennels | B | 0.96 | 1.01 | +5.2% harder |
-| DNG-034 The Beguiling Court | B | 1.00 | 1.07 | +7.0% harder |
-| DNG-035 Chimeric Menagerie | B | 0.96 | 0.97 | +1.0% harder |
-| DNG-036 Spire of Tailspikes | B | 1.05 | 0.93 | -11.4% easier |
-| DNG-037 Gatewarden Labyrinth | B | 0.89 | 0.83 | -6.7% easier |
-| DNG-038 Avalanche Hollow | B | 0.91 | 0.87 | -4.4% easier |
-| DNG-039 Skyfall Eyrie | B | 0.61 | 0.64 | +4.9% harder |
-| DNG-040 Obsidian Coreworks | B | 1.38 | 1.43 | +3.6% harder |
-| DNG-041 Tempest Reliquary | B | 1.17 | 1.28 | +9.4% harder |
-| DNG-042 Nullbrand Tribunal | B | 1.58 | 1.64 | +3.8% harder |
-| DNG-043 Phylactery Sanctum | A | 1.08 | 0.96 | -11.1% easier |
-| DNG-044 The Relentless Sepulchre | A | 1.48 | 1.15 | -22.3% easier |
-| DNG-045 Drake Lord’s Aerie | A | 0.55 | 0.51 | -7.3% easier |
-| DNG-046 Infernal Command Throne | A | 1.41 | 1.30 | -7.8% easier |
-| DNG-047 Triune Titan Crucible | A | 1.02 | 0.88 | -13.7% easier |
-| DNG-048 Worldscale Caldera | S | 1.00 | 0.99 | -1.0% easier |
-| DNG-049 Dominion of the Hell Sovereign | S | 1.15 | 1.10 | -4.3% easier |
-| DNG-050 Eclipse at the End of Death | S | 1.08 | 1.02 | -5.6% easier |
-| DNG-051 The Ashen Assize | A | — | 1.39 | new |
-| DNG-052 Gallowswind Heights | A | — | 1.00 | new |
-| DNG-053 The Titan Quarry | A | — | 0.90 | new |
-| DNG-054 The Last Procession | S | — | 1.17 | new |
-| DNG-055 The Sundered Menagerie | S | — | 1.28 | new |
-| DNG-056 Warfront Without Dawn | S | — | 1.45 | new |
+| DNG-007 The Shielded Ossuary | D | 1.32 | 1.52 | +15.2% harder |
+| DNG-008 Plaguewake Crypts | D | 1.66 | 1.84 | +10.8% harder |
+| DNG-009 Moonfang Hunting Grounds | D | 2.09 | 2.45 | +17.2% harder |
+| DNG-010 Blackpowder Warrens | D | 0.72 | 0.93 | +29.2% harder |
+| DNG-011 Totemscar Encampment | D | 1.48 | 1.64 | +10.8% harder |
+| DNG-012 Red Chitin Nursery | D | 0.64 | 0.86 | +34.4% harder |
+| DNG-013 Sporebound Conservatory | D | 1.54 | 1.83 | +18.8% harder |
+| DNG-014 Frostwatch Reservoir | D | 1.06 | 1.34 | +26.4% harder |
+| DNG-015 Champion’s Burial March | C | 1.31 | 1.17 | -10.7% easier |
+| DNG-016 The Carrion Run | C | 1.50 | 1.63 | +8.7% harder |
+| DNG-017 Veilwalker Catacombs | C | 0.69 | 0.75 | +8.7% harder |
+| DNG-018 Revenant Gatehouse | C | 1.42 | 1.30 | -8.5% easier |
+| DNG-019 Berserker’s Redoubt | C | 1.13 | 1.23 | +8.8% harder |
+| DNG-020 Warcaller’s Muster | C | 0.86 | 1.01 | +17.4% harder |
+| DNG-021 Beastmaster Pits | C | 0.89 | 1.09 | +22.5% harder |
+| DNG-022 Thunderback Grotto | C | 2.16 | 2.40 | +11.1% harder |
+| DNG-023 The Petrifying Nursery | C | 0.67 | 0.70 | +4.5% harder |
+| DNG-024 Broken Giant Causeway | C | 0.91 | 1.05 | +15.4% harder |
+| DNG-025 Broodmother’s Chancel | C | 1.35 | 1.57 | +16.3% harder |
+| DNG-026 Reaper Carapace Hive | C | 1.35 | 1.53 | +13.3% harder |
+| DNG-027 Runic Bulwark Vault | C | 0.77 | 0.82 | +6.5% harder |
+| DNG-028 Mireblood Sanctuary | C | 1.50 | 1.65 | +10.0% harder |
+| DNG-029 Dread Knight Bastion | B | 0.80 | 0.88 | +10.0% harder |
+| DNG-030 Soul-Reaper Crossing | B | 1.28 | 1.37 | +7.0% harder |
+| DNG-031 The Colossal Ossuary | B | 1.65 | 1.50 | -9.1% easier |
+| DNG-032 Hellline Citadel | B | 0.84 | 0.96 | +14.3% harder |
+| DNG-033 Cinderhound Kennels | B | 0.96 | 1.09 | +13.5% harder |
+| DNG-034 The Beguiling Court | B | 1.00 | 1.10 | +10.0% harder |
+| DNG-035 Chimeric Menagerie | B | 0.96 | 1.04 | +8.3% harder |
+| DNG-036 Spire of Tailspikes | B | 1.05 | 1.00 | -4.8% easier |
+| DNG-037 Gatewarden Labyrinth | B | 0.89 | 0.96 | +7.9% harder |
+| DNG-039 Skyfall Eyrie | B | 0.61 | 0.67 | +9.8% harder |
+| DNG-040 Obsidian Coreworks | B | 1.38 | 1.50 | +8.7% harder |
+| DNG-041 Tempest Reliquary | B | 1.17 | 1.34 | +14.5% harder |
+| DNG-042 Nullbrand Tribunal | B | 1.58 | 1.80 | +13.9% harder |
+| DNG-043 Phylactery Sanctum | A | 1.08 | 0.98 | -9.3% easier |
+| DNG-044 The Relentless Sepulchre | A | 1.48 | 1.19 | -19.6% easier |
+| DNG-045 Drake Lord’s Aerie | A | 0.55 | 0.54 | -1.8% easier |
+| DNG-046 Infernal Command Throne | A | 1.41 | 1.35 | -4.3% easier |
+| DNG-047 Triune Titan Crucible | A | 1.02 | 0.93 | -8.8% easier |
+| DNG-049 Dominion of the Hell Sovereign | S | 1.15 | 1.12 | -2.6% easier |
+| DNG-050 Eclipse at the End of Death | S | 1.08 | 1.04 | -3.7% easier |
+| DNG-051 The Ashen Assize | A | — | 1.42 | new |
+| DNG-052 Gallowswind Heights | A | — | 1.05 | new |
+| DNG-053 The Titan Quarry | A | — | 0.91 | new |
+| DNG-054 The Last Procession | S | — | 1.18 | new |
+| DNG-055 The Sundered Menagerie | S | — | 1.33 | new |
+| DNG-056 Warfront Without Dawn | S | — | 1.51 | new |
 
-Average change by grade: E +64.1%, D +12.5%, C +0.5%, B +1.4%, A -12.4%, S -3.6%
+Average change by grade: E +99.4%, D +20.4%, C +8.9%, B +7.4%, A -8.8%, S -2.1%
 
 #### Pale Spire floors (SPIRE_TUNE): 20 of 20 moved
 
 | | Before | After | Change |
 |---|---:|---:|---|
-| Floors 1-5 | 1.00 | 0.71 | -29.0% easier |
-| Floors 6-10 | 0.91 | 0.97 | +6.6% harder |
-| Floors 11-15 | 0.97 | 0.96 | -1.0% easier |
-| Floors 16-20 | 1.16 | 1.33 | +14.7% harder |
-| Floors 21-25 | 0.75 | 0.82 | +9.3% harder |
-| Floors 26-30 | 0.95 | 1.01 | +6.3% harder |
-| Floors 31-35 | 1.13 | 0.92 | -18.6% easier |
-| Floors 36-40 | 0.93 | 0.89 | -4.3% easier |
-| Floors 41-45 | 0.96 | 0.91 | -5.2% easier |
-| Floors 46-50 | 1.01 | 0.93 | -7.9% easier |
-| Floors 51-55 | 0.86 | 0.96 | +11.6% harder |
-| Floors 56-60 | 1.00 | 1.01 | +1.0% harder |
-| Floors 61-65 | 1.03 | 1.08 | +4.9% harder |
-| Floors 66-70 | 1.09 | 1.23 | +12.8% harder |
-| Floors 71-75 | 0.90 | 0.98 | +8.9% harder |
-| Floors 76-80 | 0.95 | 0.96 | +1.1% harder |
-| Floors 81-85 | 0.94 | 0.99 | +5.3% harder |
-| Floors 86-90 | 1.07 | 1.12 | +4.7% harder |
+| Floors 1-5 | 1.00 | 0.82 | -18.0% easier |
+| Floors 6-10 | 0.91 | 1.00 | +9.9% harder |
+| Floors 11-15 | 0.97 | 0.94 | -3.1% easier |
+| Floors 16-20 | 1.16 | 1.38 | +19.0% harder |
+| Floors 21-25 | 0.75 | 0.83 | +10.7% harder |
+| Floors 26-30 | 0.95 | 0.97 | +2.1% harder |
+| Floors 31-35 | 1.13 | 0.89 | -21.2% easier |
+| Floors 36-40 | 0.93 | 0.88 | -5.4% easier |
+| Floors 41-45 | 0.96 | 0.95 | -1.0% easier |
+| Floors 46-50 | 1.01 | 0.94 | -6.9% easier |
+| Floors 51-55 | 0.86 | 0.93 | +8.1% harder |
+| Floors 56-60 | 1.00 | 0.99 | -1.0% easier |
+| Floors 61-65 | 1.03 | 1.07 | +3.9% harder |
+| Floors 66-70 | 1.09 | 1.26 | +15.6% harder |
+| Floors 71-75 | 0.90 | 0.94 | +4.4% harder |
+| Floors 76-80 | 0.95 | 0.98 | +3.2% harder |
+| Floors 81-85 | 0.94 | 1.03 | +9.6% harder |
+| Floors 86-90 | 1.07 | 1.09 | +1.9% harder |
 | Floors 91-95 | 1.04 | 1.00 | -3.8% easier |
 | Floors 96-100 | 1.05 | 0.96 | -8.6% easier |
 
-#### Ascension (ASCENSION_TUNE): 10 of 10 moved
+#### Ascension (ASCENSION_TUNE): 9 of 10 moved
 
 | | Before | After | Change |
 |---|---:|---:|---|
 | Level 1 | 1.44 | 1.43 | -0.7% easier |
 | Level 2 | 1.48 | 1.50 | +1.4% harder |
-| Level 3 | 1.50 | 1.55 | +3.3% harder |
-| Level 4 | 1.58 | 1.59 | +0.6% harder |
-| Level 5 | 1.61 | 1.63 | +1.2% harder |
-| Level 6 | 1.66 | 1.71 | +3.0% harder |
-| Level 7 | 1.71 | 1.75 | +2.3% harder |
-| Level 8 | 1.67 | 1.77 | +6.0% harder |
-| Level 9 | 1.73 | 1.82 | +5.2% harder |
-| Level 10 | 1.83 | 1.85 | +1.1% harder |
+| Level 3 | 1.50 | 1.52 | +1.3% harder |
+| Level 5 | 1.61 | 1.60 | -0.6% easier |
+| Level 6 | 1.66 | 1.67 | +0.6% harder |
+| Level 7 | 1.71 | 1.69 | -1.2% easier |
+| Level 8 | 1.67 | 1.71 | +2.4% harder |
+| Level 9 | 1.73 | 1.74 | +0.6% harder |
+| Level 10 | 1.83 | 1.78 | -2.7% easier |
 
-#### Trials (TRIAL_TUNE): 9 of 10 moved
+#### Trials (TRIAL_TUNE): 5 of 10 moved
 
 | | Before | After | Change |
 |---|---:|---:|---|
 | Ascension 0 | 1.37 | 1.38 | +0.7% harder |
 | Ascension 1 | 0.87 | 0.88 | +1.1% harder |
 | Ascension 2 | 0.75 | 0.76 | +1.3% harder |
-| Ascension 3 | 0.67 | 0.66 | -1.5% easier |
-| Ascension 5 | 0.47 | 0.46 | -2.1% easier |
-| Ascension 6 | 0.42 | 0.41 | -2.4% easier |
-| Ascension 7 | 0.39 | 0.38 | -2.6% easier |
-| Ascension 8 | 0.37 | 0.36 | -2.7% easier |
-| Ascension 9 | 0.34 | 0.33 | -2.9% easier |
+| Ascension 3 | 0.67 | 0.68 | +1.5% harder |
+| Ascension 9 | 0.34 | 0.35 | +2.9% harder |
 
 ## What stays out
 

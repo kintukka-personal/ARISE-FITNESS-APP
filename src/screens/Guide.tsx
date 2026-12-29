@@ -2,14 +2,14 @@
 import { ENGRAVE_EMBER, ENGRAVED, ENGRAVINGS, GROUPS } from '@/data/engravings';
 import { TEMPER_CAP, TEMPER_EMBER, TEMPER_FROM, TEMPER_STEP } from '@/data/temper';
 import { MEDAL_PAY, MEDALS, PAR, PAR_EMBER } from '@/data/par';
-import { LEAD_ROW, PACK, RANGED_LEADS, RANGED_ROLES, REACHING_LEADS, REACHING_ROLES, REAR_MELEE, ROLE_ROW } from '@/data/ranks';
+import { LEAD_ROW, PACK, PACK_E, RANGED_LEADS, RANGED_ROLES, REACHING_LEADS, REACHING_ROLES, REAR_MELEE, ROLE_ROW } from '@/data/ranks';
 import { RIFT_EMBER, RIFT_KEPT, RIFT_MODIFIERS, RIFT_OPENS, RIFT_PAR, RIFT_RATINGS, SCORE } from '@/data/rift';
 import { BLUEPRINT_SHELF, GATE_SHARDS, gateShards, MATERIALS, POTIONS, REACH_PREMIUM, REVIVE, SATCHEL, THROW_MAX } from '@/core/shop';
 import * as forge from '@/core/forge';
 import { ALLOYS, BLUEPRINTS, CACHE, DROPS, FAMILIARITY, FAMILIARITY_MAX, FAMILY_PART, FORGED, PARTS, RECIPE, SALVAGE, UPGRADE_COST } from '@/data/forge';
 import { FLOORS, GRADIENT, LABYRINTH, REST_CHANCE, WING, WINGS } from '@/core/map';
 import { CLOCK } from '@/core/clock';
-import { HELD, POTION_HEAL, GUARD, GUARD_REST, TIMED, REACH_TEXT, STATUS, STATUS_TEXT, TACTICS, THROWABLES, throwReachText, RESIST_STATUS } from '@/core/combat';
+import { HELD, POTION_HEAL, GUARD, GUARD_CHARGED, GUARD_REST, TIMED, REACH_TEXT, STATUS, STATUS_TEXT, TACTICS, THROWABLES, throwReachText, RESIST_STATUS } from '@/core/combat';
 import { FAMILY_FROM, FAMILY_TRICK, ROLE_TRICK, TRICKS } from '@/data/tricks';
 import { ATTRS, GATE_XP, POINTS_PER_LEVEL, PRACTICE_LEVEL, RANK_LADDER, RANK_UP_POINTS, STAT_CAP, BOOST_CAP } from '@/core/progression';
 import { MISSIONS } from '@/core/missions';
@@ -130,6 +130,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'Every room is in the fog until you see it, the stairs and the landmarks among them. Corridors, the entrance and the boss’s room always show.',
       `Each floor holds a landmark of the family that leads the Gate (${LANDMARKS.slice(0, 3).map((l) => `${l.name} for ${l.family}`).join(', ')} and so on), off the road, found as any room is.`,
       `A floor opens on a fight of ${PACK.min}. Its fights hold ${pk(GRADIENT.lo[0])}-${pk(GRADIENT.hi[0])} creatures in its first third, ${pk(GRADIENT.lo[1])}-${pk(GRADIENT.hi[1])} in its middle and ${pk(GRADIENT.lo[2])}-${pk(GRADIENT.hi[2])} in its last, one more on each floor down, to ${PACK.max}.`,
+      `An E-Rank fight holds ${PACK_E}.`,
       'The road holds one room that is not a fight, in its middle third, and never a trap before the stairs or the boss.',
       `A room two corridors or more off the road, in a Gatekeeper’s wing, or behind a hidden passage or a toll door is deep. A cache there finds at the Gate’s own grade, and a fight there banks ${FIGHT_PURSE.deep * 100}% of a clear’s shards.`,
       'A room you have cleared reads Cleared. A rest, the stairs and the entrance keep their marks, for coming back to.',
@@ -216,6 +217,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'Hold Guard to see how many foes are aimed at you before your next turn, and with Foresight what they would do, and the same guarded.',
       'The pace button in the head sets how fast the fight plays, and the pace is kept for the next Gate. Auto stands beside it.',
       `Guard: you take ${GUARD * 100}% of every hit until your next turn, and every skill returns ${GUARD_REST} turn sooner.`,
+      `A charged or channelled blow met with a guard lands at ${GUARD_CHARGED * 100}%, and leaves its creature Broken.`,
       'Cover: you guard, and everything aimed at the ally you cover comes at you instead, shown on each foe first, until your next turn.',
       'Tap an ally to choose who Cover covers. Hold it to see how many foes are aimed at them, and with Foresight what of it would land on you.',
       ...THROWABLES.map((k) => `${k.name}: ${k.status} on ${k.reach > 1 ? `${throwReachText(k.reach)}, the one you aimed at first` : `${REACH_TEXT.single}, the one you aimed at`}, with no roll, unless the foe is immune. ${STATUS_TEXT[k.status]}.`),
@@ -229,6 +231,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       ...Object.entries(ROLE_TRICK).map(([role, k]) => `${role} (${TRICKS[k].name}): ${TRICKS[k].text}`),
       ...[...new Set(Object.values(FAMILY_TRICK))].map((k) => `${Object.entries(FAMILY_TRICK).filter(([, t]) => t === k).map(([f]) => f).join(', ')} (${TRICKS[k].name}): ${TRICKS[k].text}`),
       `Bosses, Gatekeepers and the Trial’s Chosen (${TRICKS.windup.name}): ${TRICKS.windup.text}`,
+      'Some E-Rank creatures attack with nothing but Charged Strikes, always at the hunter.',
       'The creature standing behind a boss or a Gatekeeper never charges.',
       'A creature charging or channelling turns its health bar blue, a section to each hit it can still take. Every hit landed on it takes one, a skill that reaches several foes one on each, and a stun cancels it too.',
       'Your Shadows go for a creature charging or channelling, whatever their orders, and so does Auto.',
@@ -285,7 +288,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
     title: 'Front and rear',
     lines: [
       'Each side of a fight stands in two rows: the Front and the Rear. A rank is a hunter’s grade, never a row.',
-      `A Gate's fight holds ${PACK.min}-${PACK.max} creatures, in front and in the rear where its creatures stand in both. A Gatekeeper and a boss stand with ${PACK.retinue === 1 ? 'one creature' : `${PACK.retinue} creatures`} of the Gate behind them.`,
+      `A Gate's fight holds ${PACK.min}-${PACK.max} creatures, ${PACK_E} at E-Rank, in front and in the rear where its creatures stand in both. A Gatekeeper and a boss stand with ${PACK.retinue === 1 ? 'one creature' : `${PACK.retinue} creatures`} of the Gate behind them.`,
       `A melee hit, a physical action at ${REACH_TEXT.single} or ${REACH_TEXT.cleave}, reaches only the Front row while anyone stands in it. Magic, a volley, a spread, a burst, a wild swing, a strike at every foe and a throw reach either.`,
       `A melee hit struck from the rear lands at ${Math.round(REAR_MELEE * 100)}%.`,
       `Creatures stand by their role: ${Object.entries(ROLE_ROW).filter(([, r]) => r === 'front').map(([k]) => k).join(', ')} in front; ${Object.entries(ROLE_ROW).filter(([, r]) => r === 'rear').map(([k]) => k).join(', ')} in the rear. A boss stands in front.`,

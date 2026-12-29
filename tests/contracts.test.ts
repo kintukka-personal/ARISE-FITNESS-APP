@@ -95,7 +95,7 @@ describe('counting', () => {
   it('a clear counts at the grade or above, a defeat never does, and kills count however the run ends', () => {
     const s = hunter(5);
     give(s, [{ kind: 'clear', need: 3 }, { kind: 'fell', need: 5, family: 'Undead' }, { kind: 'gatekeeper' }]);
-    const undead = dungeonById('DNG-001')!.mobs.slice(0, 3);
+    const undead = ['ENM-001', 'ENM-002', 'ENM-003'];
     expect(undead.every((id) => enemyById(id)?.family === 'Undead')).toBe(true);
     contracts.count(s, deed({ cleared: false, felled: undead, elites: 1 }), day);
     expect(s.contracts.list.map((c) => c.got)).toEqual([0, undead.length, 1]);

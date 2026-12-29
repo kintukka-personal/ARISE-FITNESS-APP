@@ -2,11 +2,11 @@
 import type { Dungeon } from '@/core/types';
 
 export const DUNGEONS: Dungeon[] = [
-  {"id":"DNG-001","rank":"E","name":"The Bone-Litter Cellars","theme":"Collapsed burial storage. Undead scavenge among broken ossuaries.","identity":"Undead-led","mobs":["ENM-001","ENM-002","ENM-004","ENM-005"],"elite":"ENM-005","boss":"ENM-003","mobRounds":3},
-  {"id":"DNG-002","rank":"E","name":"Thornburrow Warren","theme":"Root-choked animal tunnels. Vermin, insects and hungry plants.","identity":"Plant-led","mobs":["ENM-029","ENM-030","ENM-023","ENM-024"],"elite":"ENM-028","boss":"ENM-060","mobRounds":3},
-  {"id":"DNG-003","rank":"E","name":"Rustwater Drain","theme":"Flooded maintenance network. Slimes, rusted machinery and cave life.","identity":"Slime-led","mobs":["ENM-025","ENM-027","ENM-010","ENM-035"],"elite":"ENM-026","boss":"ENM-057","mobRounds":3},
+  {"id":"DNG-001","rank":"E","name":"The Bone-Litter Cellars","theme":"Collapsed burial storage. Vermin and undead scavenge among broken ossuaries.","identity":"Undead-led","mobs":["ENM-010","ENM-005","ENM-023","ENM-001"],"elite":"ENM-005","boss":"ENM-003","mobRounds":3},
+  {"id":"DNG-002","rank":"E","name":"Thornburrow Warren","theme":"Root-choked animal tunnels. Vermin, insects and hungry plants.","identity":"Plant-led","mobs":["ENM-029","ENM-030","ENM-020","ENM-024"],"elite":"ENM-028","boss":"ENM-060","mobRounds":3},
+  {"id":"DNG-003","rank":"E","name":"Rustwater Drain","theme":"Flooded maintenance network. Slimes, rusted machinery and cave life.","identity":"Slime-led","mobs":["ENM-025","ENM-035","ENM-032","ENM-027"],"elite":"ENM-026","boss":"ENM-057","mobRounds":3},
   {"id":"DNG-004","rank":"E","name":"Goblin Embercamp","theme":"Scavenger encampment. Stolen torches, traps and lookout platforms.","identity":"Goblinoid-led","mobs":["ENM-013","ENM-014","ENM-015","ENM-018","ENM-017"],"elite":"ENM-017","boss":"ENM-016","mobRounds":3},
-  {"id":"DNG-005","rank":"E","name":"The Hollow Chapel","theme":"Ruined chapel. Lesser undead and one spectral presence.","identity":"Undead-led","mobs":["ENM-001","ENM-002","ENM-003"],"elite":"ENM-006","boss":"ENM-041","mobRounds":3},
+  {"id":"DNG-005","rank":"E","name":"The Hollow Chapel","theme":"Ruined chapel. Lesser undead, stray elementals and one spectral presence.","identity":"Undead-led","mobs":["ENM-002","ENM-036","ENM-024","ENM-031"],"elite":"ENM-006","boss":"ENM-041","mobRounds":3},
   {"id":"DNG-006","rank":"E","name":"Feral Moon Caves","theme":"Shallow cave system. Pack beasts and territorial predators.","identity":"Beast-led","mobs":["ENM-008","ENM-009","ENM-011"],"elite":"ENM-012","boss":"ENM-007","mobRounds":3},
   {"id":"DNG-007","rank":"D","name":"The Shielded Ossuary","theme":"Armed crypt around a sealed memorial. The dead hold formation.","identity":"Undead-led","mobs":["ENM-039","ENM-041","ENM-038"],"elite":"ENM-037","boss":"ENM-065","mobRounds":3},
   {"id":"DNG-008","rank":"D","name":"Plaguewake Crypts","theme":"Contaminated burial complex. Carrion and disease spread together.","identity":"Undead-led","mobs":["ENM-039","ENM-004","ENM-041"],"elite":"ENM-038","boss":"ENM-040","mobRounds":3},
@@ -67,6 +67,10 @@ export const DUNGEONS: Dungeon[] = [
  */
 const CELLAR = ['ENM-001', 'ENM-002', 'ENM-003', 'ENM-004'];
 export const HELD_BEFORE: Record<string, { mobs: string[]; elite: string }> = {
+  'DNG-001': { mobs: ['ENM-001', 'ENM-002', 'ENM-004', 'ENM-005'], elite: 'ENM-005' },
+  'DNG-002': { mobs: ['ENM-029', 'ENM-030', 'ENM-023', 'ENM-024'], elite: 'ENM-028' },
+  'DNG-003': { mobs: ['ENM-025', 'ENM-027', 'ENM-010', 'ENM-035'], elite: 'ENM-026' },
+  'DNG-005': { mobs: ['ENM-001', 'ENM-002', 'ENM-003'], elite: 'ENM-006' },
   'DNG-015': { mobs: CELLAR, elite: 'ENM-065' },
   'DNG-016': { mobs: CELLAR, elite: 'ENM-004' },
   'DNG-017': { mobs: CELLAR, elite: 'ENM-067' },

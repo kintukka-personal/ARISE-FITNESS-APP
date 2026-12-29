@@ -167,13 +167,22 @@ export function hunter(id: string, rank: Rank, spread = ALLY_TUNE.spread, center
 
 /** Odds that an ally is drawn one, two or three grades above the gate. */
 const tierUp = () => ALLY_TUNE.tierUp.map((w, up) => ({ up, w }));
+/** Whether a hunter may be sent into an E-Rank Gate: near the middle of what their grade sends, and a lead who holds the front. */
+function steady(a: Ally, lead: boolean) {
+  const [lo, hi] = BANDS[a.rank];
+  const at = (STATS.reduce((n, k) => n + a.base[k], 0) - lo) / (hi - lo);
+  return Math.abs(at - ALLY_TUNE.center) <= STEADY && (!lead || a.role === 'Brute' || a.role === 'Guardian');
+}
+const STEADY = 0.08;
 export const PARTY_MIN = 3;
 export const PARTY_MAX = 3;
 
 /**
  * The hunters sent in with you: fixed per gate per day, drawn at your grade
  * (or the gate's, if that is lower). Reaching above your grade means going
- * in with people who are not ready for it either.
+ * in with people who are not ready for it either. An E-Rank Gate is led by one D-Rank hunter who stands in
+ * front, a Brute or a Guardian, and has no other above its grade: a C-Rank hunter counts for four of an E-Rank one, so
+ * which strangers a day drew decided a new hunter's Gate more than the Gate did (`steady`).
  */
 export function allies(d: Dungeon, day = dayKey(), yours: Rank = d.rank as Rank): Ally[] {
   if (isPractice(d)) {
@@ -191,9 +200,12 @@ export function allies(d: Dungeon, day = dayKey(), yours: Rank = d.rank as Rank)
   if (rankIdx(d.rank) > at) out.push({ ...hunter(`HTR-${d.rank}-ESC-${d.id}-${day}`, d.rank as Rank), note: 'Escort' });
   for (let i = out.length; i < n; i++) {
     let step = weighted(tierUp(), r()).up;
+    if (d.rank === 'E') step = i === 0 ? 1 : 0;
     if (at > 0 && under < 1 && r() < 0.25) { step = -1; under++; }
     const grade = RANKS[Math.max(0, Math.min(5, at + step))];
-    const id = `HTR-${grade}-${String(1 + Math.floor(r() * 900)).padStart(3, '0')}`;
+    const draw = () => `HTR-${grade}-${String(1 + Math.floor(r() * 900)).padStart(3, '0')}`;
+    let id = draw();
+    while (d.rank === 'E' && !steady(hunter(id, grade), i === 0)) id = draw();
     if (out.some((a) => a.id === id)) continue;
     out.push(hunter(id, grade));
   }

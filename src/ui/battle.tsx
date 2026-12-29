@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, RefObject } from 'preact';
 import { sfx } from '@/audio/audio';
 import {
-  ability, counts, COVER, finishers, GUARD, GUARD_REST, POTION_HEAL, REACH_TEXT, STATUS, STATUS_TEXT, THROWABLES, throwReachText, TIMED,
+  ability, counts, COVER, finishers, GUARD, GUARD_CHARGED, GUARD_REST, POTION_HEAL, REACH_TEXT, STATUS, STATUS_TEXT, THROWABLES, throwReachText, TIMED,
   type Intent as CombatIntent, type Threat, type ThrowId, type Turn,
 } from '@/core/combat';
 import type { Dungeon, Stat } from '@/core/types';
@@ -423,6 +423,8 @@ export interface Act {
   chance?: number;
   /** It defeats that foe. */
   fell?: 'sure' | 'maybe';
+  /** What it does to the turn as it stands, over the button: a guard that meets a gathered blow. */
+  tag?: string;
   count?: number;
   /** One short line under a small action's name. */
   sub?: string;
@@ -475,13 +477,15 @@ export function actsOf({ turn, units, aim, ward, toss, sight, dry, level }: {
   const coming = turn.threats.filter((x) => x.soon && x.at === turn.uid && x.hit && x.guarded);
   const onWard = turn.threats.filter((x) => x.soon && ward && x.at === ward && x.hit && x.guarded);
   const sum = (xs: Threat[], k: 'hit' | 'guarded') => `${xs.reduce((n, x) => n + (x[k]?.lo ?? 0), 0)}-${xs.reduce((n, x) => n + (x[k]?.hi ?? 0), 0)}`;
-  const less = `-${(1 - GUARD) * 100}%`;
+  // A gathered blow is what a guard is best at, so the button says so while one is about to land.
+  const met = coming.some((x) => x.wind);
+  const less = `-${(1 - (met ? GUARD_CHARGED : GUARD)) * 100}%`;
   const tk = THROWABLES.find((k) => k.id === toss);
   const left = tk ? turn.throws[tk.id] ?? 0 : 0;
   const you = units.find((u) => u.uid === turn.uid);
   const side: Act[] = [
-    { use: 'Guard', name: 'Guard', glyph: 'shield', kind: 'guard', sub: less,
-      lines: [`Damage taken ${less} until your next turn. Every skill returns ${GUARD_REST} turn sooner.`, coming.length ? (sight ? `Incoming ${sum(coming, 'hit')}. Guarded, ${sum(coming, 'guarded')}.` : `Aimed at you: ${coming.length}.`) : 'Nothing is aimed at you.'] },
+    { use: 'Guard', name: 'Guard', glyph: 'shield', kind: 'guard', sub: less, tag: met ? 'Breaks it' : undefined,
+      lines: [`Damage taken -${(1 - GUARD) * 100}% until your next turn. Every skill returns ${GUARD_REST} turn sooner.`, `A charged or channelled blow: -${(1 - GUARD_CHARGED) * 100}%, and its creature is Broken.`, coming.length ? (sight ? `Incoming ${sum(coming, 'hit')}. Guarded, ${sum(coming, 'guarded')}.` : `Aimed at you: ${coming.length}.`) : 'Nothing is aimed at you.'] },
   ];
   if (ward) side.push({ use: COVER, name: COVER, glyph: 'cover', kind: 'guard', at: ward, sub: calledAt(ward),
     lines: [`Take what is aimed at ${name(ward)}, guarded, until your next turn.`, onWard.length ? (sight ? `On them ${sum(onWard, 'hit')}. On you ${sum(onWard, 'guarded')}.` : `Aimed at them: ${onWard.length}.`) : 'Nothing is aimed at them.', ...(turn.allies.length > 1 ? ['Tap another ally to cover them instead.'] : [])] });
@@ -502,11 +506,12 @@ function ActButton({ a, small, busy, onUse, tell, armed, point }: { point?: bool
   const drop = () => window.clearTimeout(held.current);
   useEffect(() => drop, []);
   return (
-    <button type="button" data-act={a.use} class={`act act--${a.kind} ${small ? 'is-small' : ''} ${a.off ? 'is-off' : ''} ${a.fell ? `is-${a.fell}` : ''} ${armed ? 'is-armed' : ''} ${point ? 'is-point' : ''}`} aria-disabled={!!a.off || busy}
+    <button type="button" data-act={a.use} class={`act act--${a.kind} ${small ? 'is-small' : ''} ${a.off ? 'is-off' : ''} ${a.fell ? `is-${a.fell}` : ''} ${a.tag ? 'is-met' : ''} ${armed ? 'is-armed' : ''} ${point ? 'is-point' : ''}`} aria-disabled={!!a.off || busy}
       aria-label={`${a.name}${a.off ? `. ${a.off}` : ''}${a.dmg ? `. Damage ${a.dmg}, hit chance ${a.chance}%` : a.sub ? `. ${a.sub}` : ''}${a.fell === 'sure' ? '. Defeats it' : a.fell ? '. May defeat it' : ''}`}
       onPointerDown={(e) => { told.current = false; const el = e.currentTarget; held.current = window.setTimeout(() => say(el), HOLD); }}
       onPointerUp={drop} onPointerLeave={drop} onPointerCancel={drop} onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => { drop(); if (told.current) { told.current = false; return; } if (busy) return; if (a.off) return say(e.currentTarget); onUse(a); }}>
+      {a.tag && !a.off && <em class="act__ko">{a.tag}</em>}
       {a.fell && <em class="act__ko">{a.fell === 'sure' ? 'Defeats' : 'May defeat'}</em>}
       <span class="act__glyph"><Glyph name={a.glyph} />{a.count !== undefined && <b class="act__count num">{a.count}</b>}{a.cd ? <b class="act__cd num">{a.cd}</b> : null}</span>
       <span class="act__name">{a.name}</span>

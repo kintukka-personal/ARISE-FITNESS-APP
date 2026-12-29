@@ -54,7 +54,7 @@ import type { MedalId } from '@/data/par';
 import { LOG_MAX } from './save';
 import type { AssocMove } from './association';
 import * as shop from './shop';
-import type { Dungeon, Item, OpenRaid, Order, Rank, RunTally, Save, Shadow, ShadowItem, StockId, Tactic } from './types';
+import type { Dungeon, Enemy, Item, OpenRaid, Order, Rank, RunTally, Save, Shadow, ShadowItem, StockId, Tactic } from './types';
 import { RANKS } from './types';
 import { clamp, dayKey, rng } from './util';
 import * as vitals from './vitals';
@@ -213,6 +213,15 @@ export const conditionOf = (ref: string, boss: boolean) => (boss ? BOSS_CONDITIO
 /** Per-gate difficulty, from calibration, or a Spire block's own. Exported so the calibrator can drive it. */
 export const tuneOf = (d: Dungeon) => d.scale ?? GATE_TUNE[d.id] ?? 1;
 
+/**
+ * How a creature's wind-up runs. A heavy strikes with nothing else, and at the hunter; in an E-Rank Gate every wind-up is
+ * at the hunter, whose Guard answers it, so the first Gates teach it. Past them a boss picks its target as it always has.
+ */
+function chargeOf(e: Enemy, d: Dungeon, head: boolean): Pick<UnitSpec, 'charge'> {
+  if (head) return isPractice(d) ? { charge: PRACTICE_CHARGE } : d.rank === 'E' ? { charge: { hunts: true } } : {};
+  return e.heavy ? { charge: { hunts: true, always: true } } : {};
+}
+
 function foeUnits(c: Chamber, d: Dungeon, index: number, level = 0, might = 1, seals: readonly SealId[] = []): Unit[] {
   // The run's Seals: Heavier Air makes every creature stronger, Wardens Wake wakes the Gatekeeper, Swollen swells every creature.
   const pace = PACE[d.rank] ?? PACE.C;
@@ -222,7 +231,7 @@ function foeUnits(c: Chamber, d: Dungeon, index: number, level = 0, might = 1, s
     const e = enemyById(id)!;
     // Its behaviours: its role's, its family's from C-Rank, and a wind-up for the chamber's boss or Gatekeeper.
     const head = j === 0 && (c.boss || c.elite || !!c.champion);
-    return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', base: e.base, kit: e.kit, passives: e.passive ? [e.passive] : [], imm: e.imm, res: e.res, hpMult: k * t * ((c.boss || c.champion) && (j === 0 || !c.retinue) ? BOSS_HP * pace.boss : 1), atkMult: t, tag: 'foe', ref: e.id, tricks: tricksOf(e, head), grade: String(e.rank), ...(head && isPractice(d) ? { charge: PRACTICE_CHARGE } : {}), ...ranks.byRole(e.role, (c.boss || !!c.champion) && j === 0) });
+    return new Unit({ uid: `e${index}-${j}`, name: e.name, side: 'e', base: e.base, kit: e.kit, passives: e.passive ? [e.passive] : [], imm: e.imm, res: e.res, hpMult: k * t * ((c.boss || c.champion) && (j === 0 || !c.retinue) ? BOSS_HP * pace.boss : 1), atkMult: t, tag: 'foe', ref: e.id, tricks: tricksOf(e, head), grade: String(e.rank), ...chargeOf(e, d, head), ...ranks.byRole(e.role, (c.boss || !!c.champion) && j === 0) });
   });
   const seen: Record<string, number> = {};
   for (const u of units) seen[u.name] = (seen[u.name] ?? 0) + 1;
@@ -1466,6 +1475,11 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   if (rifted && cleared) mats = forge.addUp(mats, { [forge.EMBER.id]: RIFT_EMBER[d.rank as Rank] ?? 0 });
   if (medals.length) mats = forge.addUp(mats, { [forge.EMBER.id]: par.emberFor(d.rank, medals) });
   forge.give(s, mats);
+  // The first real clear opens the Forge, and leaves something to forge there with what is already in hand.
+  if (cleared && !practice && !tower && s.gates.clears === 0) {
+    const id = forge.firstBlueprint(s, 'E', r);
+    if (id) left.blueprints.push(id);
+  }
   // Shadow equipment found in a Shadows' cache, kept as the rest of the haul is.
   const shadowLoot = kept ? run.shadowHaul ?? [] : [];
   shadowgear.give(s, shadowLoot);

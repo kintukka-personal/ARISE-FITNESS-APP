@@ -21,11 +21,12 @@ import { dayKey } from '@/core/util';
 import { ASCENSION_TUNE, BLOCK_TUNE, GATE_TUNE, SPIRE_TUNE, TRIAL_TUNE } from '@/data/gatetune';
 import { trialDungeon } from '@/core/trial';
 import { setAllBySystem } from '@/core/marks';
+import { ASSOC } from '@/data/association';
 import { ASCENSION_FROM, ASCENSION_TARGET, ASCENSION_RULED } from '@/data/ascension';
 import { RANKS } from '@/core/types';
 import { BLOCK, SPIRE_TOP } from '@/data/spire';
 import type { Dungeon, Rank } from '@/core/types';
-import { keptUpHunter, LEVELS, typicalHunter } from './hunters';
+import { keptUpHunter, LEVELS, newHunter, typicalHunter } from './hunters';
 import { describeTune, parseTune, TUNE_FILE } from './tune';
 
 // What the tunings were before this run, so it can end by saying exactly what it changed.
@@ -42,9 +43,12 @@ const THRONE = { level: 92, target: 0.5 };
  * Ascension is what presses the other.
  */
 const GATE_AIM: Record<Rank, { both: boolean; target: number }> = {
+  // E-Rank for a hunter fresh from the Practice Gate (`newHunter`): their first Gates are the ones that must be fair.
   E: { both: false, target: 0.85 }, D: { both: true, target: 0.77 }, C: { both: true, target: 0.8 },
   B: { both: true, target: 0.8 }, A: { both: true, target: 0.8 }, S: { both: true, target: 0.8 },
 };
+/** The Gate of Ryn's first job, a little kinder than the rest. */
+const FIRST_AIM = 0.92;
 const HUNTERS = 12;
 const RUNS = 10;
 /** How far a clear rate may sit from its target, either way, before its tuning is moved: 5 points. */
@@ -91,14 +95,26 @@ function rate(d: Dungeon, level: number, kept = false) {
   return c / n;
 }
 
+/** The first Gates, each hunter on a day and with a party of their own: more days, since the days are what differ. */
+const NEW_DAYS = 24;
+function firstRate(d: Dungeon) {
+  let c = 0, n = 0;
+  for (let h = 0; h < NEW_DAYS; h++) {
+    const now = Date.UTC(2026, 0, 1 + h * 11, 12);
+    const p = project(newHunter(`cal${h}`, now), d, RUNS, now);
+    c += p.cleared; n += p.runs;
+  }
+  return c / n;
+}
+
 const out: Record<string, number> = {};
 for (const d of [...ALL_DUNGEONS, HOLLOW_THRONE]) {
   const throne = d === HOLLOW_THRONE;
   const level = throne ? THRONE.level : LEVELS[d.rank as Rank][1];
-  const aim = throne ? { both: false, target: THRONE.target } : GATE_AIM[d.rank as Rank];
-  const kept = tune(OLD_GATE[d.id], (v) => { GATE_TUNE[d.id] = v; }, () => (aim.both ? (rate(d, level) + rate(d, level, true)) / 2 : rate(d, level)), aim.target, 0.2, 5);
+  const aim = throne ? { both: false, target: THRONE.target } : d.id === ASSOC.first.gate ? { both: false, target: FIRST_AIM } : GATE_AIM[d.rank as Rank];
+  const kept = tune(OLD_GATE[d.id], (v) => { GATE_TUNE[d.id] = v; }, () => (d.rank === 'E' ? firstRate(d) : aim.both ? (rate(d, level) + rate(d, level, true)) / 2 : rate(d, level)), aim.target, 0.2, 5);
   out[d.id] = GATE_TUNE[d.id];
-  console.log(d.id, d.rank, out[d.id], `typical ${(rate(d, level) * 100).toFixed(0)}%, kept up ${(rate(d, level, true) * 100).toFixed(0)}%`, how(kept), d.name);
+  console.log(d.id, d.rank, out[d.id], `typical ${(rate(d, level) * 100).toFixed(0)}%, kept up ${(rate(d, level, true) * 100).toFixed(0)}%${d.rank === 'E' ? `, new ${(firstRate(d) * 100).toFixed(0)}%` : ''}`, how(kept), d.name);
 }
 /** A block of the Spire, tried by hunters of the level it is built for, each in a different week. */
 function spireRate(b: number, level: number, shape?: Dungeon) {

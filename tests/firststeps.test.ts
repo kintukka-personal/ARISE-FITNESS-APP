@@ -1,9 +1,13 @@
 /** A new hunter's first evening, and the rules of a fight every hunter meets there. */
 import { describe, expect, it } from 'vitest';
-import { ability, battle, GUARD_REST, TIMED, Unit, type Ev } from '@/core/combat';
-import { ALL_DUNGEONS, allies, board, dungeonById, HOLLOW_THRONE, PRACTICE_GATE } from '@/core/gates';
-import { asOpened, build, LAYOUT, mapSeed } from '@/core/map';
+import { ability, battle, GUARD_CHARGED, GUARD_REST, TIMED, Unit, type Ev } from '@/core/combat';
+import * as association from '@/core/association';
+import { ALL_DUNGEONS, allies, board, dungeonById, enemyById, HOLLOW_THRONE, PRACTICE_GATE } from '@/core/gates';
+import { asOpened, build, LAYOUT, mapSeed, systemRoad } from '@/core/map';
+import * as forge from '@/core/forge';
+import { gearDef } from '@/core/gear';
 import { MISSIONS } from '@/core/missions';
+import { POWER_SHOWN } from '@/core/shown';
 import { grantXP, totalXpFor } from '@/core/progression';
 import * as raid from '@/core/raid';
 import * as rift from '@/core/rift';
@@ -18,9 +22,11 @@ import * as vitals from '@/core/vitals';
 import { HELD_BEFORE } from '@/data/dungeons';
 import { ASCENSION_TUNE } from '@/data/gatetune';
 import { BEATS } from '@/data/narrative';
+import { PACK_E } from '@/data/ranks';
 import { SEAL } from '@/data/seals';
 import { PRACTICE_KIT } from '@/data/special';
-import { keptUpHunter, typicalHunter } from '../scripts/hunters';
+import { keptUpHunter, newHunter, typicalHunter } from '../scripts/hunters';
+import * as ui from '@/ui/power';
 import { toBoss, walk } from './walk';
 
 const now = Date.parse('2026-02-04T12:00:00');
@@ -192,6 +198,120 @@ describe('a fight', () => {
     expect(s.gates.raid!.orders.some((o) => o?.timed)).toBe(true);
     const back = JSON.parse(JSON.stringify(s)) as Save;
     expect(raid.resume(back, d, back.gates.raid!, now).ch.log).toEqual(ch.log);
+  });
+});
+
+describe('a creature that only charges', () => {
+  /** The hunter and an ally against one, the ally too weak to break it: what lands on the hunter, and what each turn was shown. */
+  const meet = (order: (soon: boolean) => Order, seed = 'heavy') => {
+    const hero = new Unit({ uid: 'hero', name: 'H', side: 'p', base, tag: 'hero', hpMult: 40 });
+    const ally = new Unit({ uid: 'a0', name: 'A', side: 'p', base: { ...base, STR: 1 }, tag: 'ally', hpMult: 40 });
+    const e = enemyById('ENM-030')!;
+    const foe = new Unit({ uid: 'e0', name: e.name, side: 'e', base: { STR: 14, AGI: 40, PER: 40, VIT: 10, INT: 4 }, tag: 'foe', tricks: ['windup'], charge: { hunts: true, always: true, pips: 99 }, hpMult: 60 });
+    const log: Ev[] = [];
+    const g = battle([hero, ally], [foe], rng(seed), 1, () => {}, log, { hero: 'hero' });
+    const turns: { soon: boolean; from: number }[] = [];
+    let step = g.next();
+    for (let n = 0; !step.done && n < 12; n++) {
+      const t = step.value.threats[0];
+      expect(t.at).toBe('hero');
+      const soon = !!(t.wind && t.soon);
+      turns.push({ soon, from: log.length });
+      step = g.next(order(soon));
+    }
+    const blow = (e: Ev): e is Extract<Ev, { t: 'hit' }> => (e.t === 'hit' || e.t === 'miss') && e.a === 'e0';
+    return { log, turns, blow };
+  };
+  const strike = { use: 'Strike', at: 'e0' };
+
+  it('hunts the hunter with a blow shown first, which lands before the turn it was shown to land by', () => {
+    const { log, turns, blow } = meet(() => strike);
+    expect(turns.some((t) => t.soon)).toBe(true);
+    turns.slice(0, -1).forEach((t, i) => expect(log.slice(t.from, turns[i + 1].from).some(blow), `turn ${i}`).toBe(t.soon));
+  });
+
+  it('a guard takes the most of it and leaves it Broken; unguarded it lands in full', () => {
+    const hits = (order: (soon: boolean) => Order) => { const { log, blow } = meet(order); return log.filter(blow).filter((e) => e.t === 'hit' && !e.crit).map((e) => e.dmg); };
+    const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const guarded = (soon: boolean): Order => (soon ? { use: 'Guard' } : strike);
+    expect(mean(hits(guarded)) / mean(hits(() => strike))).toBeCloseTo(GUARD_CHARGED, 1);
+    const broke = (log: Ev[]) => log.some((e) => e.t === 'status' && e.v === 'e0' && e.s === 'Broken');
+    expect(broke(meet(guarded).log)).toBe(true);
+    expect(broke(meet(() => strike).log)).toBe(false);
+  });
+
+  it('waits in the first fight of every E-Rank Gate, and never two together', () => {
+    for (const d of ALL_DUNGEONS.filter((x) => x.rank === 'E')) for (let k = 0; k < 8; k++) {
+      const m = build(d, mapSeed(d, dayKey(now + k * 864e5)));
+      const heavies = (x: { foes?: string[] }) => x.foes!.filter((id) => enemyById(id)!.heavy).length;
+      const first = systemRoad(m).map((id) => m.byId[id]).find((x) => x.kind === 'fight')!;
+      expect(heavies(first), d.id).toBe(1);
+      for (const x of m.nodes) {
+        if (x.kind === 'fight') { expect(heavies(x), d.id).toBeLessThanOrEqual(1); expect(x.foes, d.id).toHaveLength(PACK_E); }
+        // Whoever stands behind a boss or a Gatekeeper never charges.
+        if (x.kind === 'boss' || x.kind === 'elite') expect(heavies({ foes: x.foes!.slice(1) }), d.id).toBe(0);
+      }
+    }
+  });
+
+  it('leaves room between two uses of a Path’s first skill, so Strike and Guard have their turns', () => {
+    for (const path of ['STR', 'AGI', 'PER', 'VIT', 'INT'] as const) {
+      const s = defaults();
+      s.hunter.attrs = { ...s.hunter.attrs, [path]: 40 };
+      expect(ability(tree.starterOf(s).name)!.cd, path).toBeGreaterThanOrEqual(2);
+    }
+  });
+});
+
+describe('the first Gates, for a hunter fresh from the Practice Gate', () => {
+  const DAYS = 10;
+  const gates = ALL_DUNGEONS.filter((d) => d.rank === 'E');
+  /** What Auto clears of each Gate, a day at a time. */
+  const rates = Object.fromEntries(gates.map((d) => [d.id, Array.from({ length: DAYS }, (_, k) => {
+    const at = Date.UTC(2027, 0, 3 + k, 12);
+    return raid.project(newHunter(`first${k}`, at), d, 12, at).rate;
+  })]));
+
+  it('are never a wall on a day’s draw: nearly every Gate, every day, stands well above even', () => {
+    const all = Object.values(rates).flat();
+    expect(all.filter((x) => x < 0.55).length / all.length).toBeLessThanOrEqual(0.08);
+    expect(Math.min(...all)).toBeGreaterThanOrEqual(0.25);
+    for (const d of gates) {
+      const mean = rates[d.id].reduce((a, b) => a + b, 0) / DAYS;
+      expect(mean, d.id).toBeGreaterThan(0.65);
+    }
+  });
+
+  it('Ryn’s first job is at one they clear', () => {
+    const job = association.make(0, 'E');
+    for (const x of rates[job.gate]) expect(x).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('send one D-Rank hunter who holds the front, and two of the grade', () => {
+    for (const d of gates) for (let k = 0; k < 12; k++) {
+      const party = allies(d, dayKey(now + k * 864e5), 'E');
+      expect(party.map((a) => a.rank)).toEqual(['D', 'E', 'E']);
+      expect(['Brute', 'Guardian']).toContain(party[0].role);
+    }
+  });
+});
+
+describe('the first forge', () => {
+  it('the first real clear opens the Forge with a design what is held can forge, on the results; the next leaves no such gift', () => {
+    for (let k = 0; k < 8; k++) {
+      const { s } = practised();
+      expect(s.blueprints).toEqual([]);
+      const res = settle(s, 'DNG-005', 'cleared', now + k * 864e5);
+      const ready = res.blueprints.filter((id) => forge.affords(s, forge.recipe(gearDef(id)!)));
+      expect(ready).toHaveLength(1);
+      expect(s.blueprints).toContain(ready[0]);
+      expect(forge.firstBlueprint(s, 'E', rng('again'))).toBeNull();
+    }
+  });
+
+  it('a Secret Mission quotes Equipment Power as the screens show it', () => {
+    expect(ui.POWER_SHOWN).toBe(POWER_SHOWN);
+    expect(MISSIONS.find((m) => m.id === 'well_equipped')!.did).toContain(ui.powerText(300));
   });
 });
 

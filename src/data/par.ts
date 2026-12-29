@@ -19,8 +19,8 @@ export type MedalId = 'bronze' | 'silver' | 'gold';
  * own level (`npm run parstats`), a Gatekeeper's halfway between a fight's and the boss's.
  */
 export const PAR: Record<Rank, Record<FightKind, number>> = {
-  E: { fight: 3.7, elite: 5.2, boss: 6.6 },
-  D: { fight: 3.9, elite: 6.8, boss: 9.7 },
+  E: { fight: 2.6, elite: 4.9, boss: 7.2 },
+  D: { fight: 3.6, elite: 6.2, boss: 8.8 },
   C: { fight: 2.7, elite: 5.2, boss: 7.6 },
   B: { fight: 3.7, elite: 5.4, boss: 7.0 },
   A: { fight: 3.3, elite: 4.9, boss: 6.5 },

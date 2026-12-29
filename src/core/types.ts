@@ -101,6 +101,8 @@ export interface Enemy {
   base: Attrs;
   kit: string[];
   passive?: string;
+  /** It attacks with nothing but Charged Strikes, and at the hunter: a blow seen coming, there to be guarded (`data/tricks.ts`). */
+  heavy?: boolean;
   imm: string[];
   res: string[];
 }

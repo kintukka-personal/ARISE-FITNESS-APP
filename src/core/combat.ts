@@ -151,6 +151,8 @@ export const reaches = (u: Unit, a: Ability, t: Unit, foes: Unit[]) => reachable
 export { STRIKE };
 /** What a guarding unit takes of every hit. */
 export const GUARD = 0.5;
+/** The share of a charged or channelled blow a guard lets through: what a guard is best at. */
+export const GUARD_CHARGED = TRICK.windup.guarded;
 /** Turns a Guard takes off every skill still cooling down, on top of the turn it spends. */
 export const GUARD_REST = 1;
 STATUS_TEXT.Guarded = `Damage taken -${(1 - GUARD) * 100}% until its next turn`;
@@ -204,6 +206,9 @@ export function passiveFor(n: string, base: Attrs): string {
   return `${STAT_WORDS[SIGNATURE[lead]]} +${Math.round(IDENTITY_GAIN * 100)}%, from ${lead}, its highest stat.`;
 }
 
+/** How a creature's wind-up differs from its grade's (`UnitSpec.charge`). */
+export interface Charge { chance?: number; pips?: number; hunts?: boolean; always?: boolean }
+
 export interface UnitSpec {
   uid: string;
   name: string;
@@ -224,8 +229,11 @@ export interface UnitSpec {
   /** A creature's behaviours (`data/tricks.ts`), and the grade its numbers are read at. */
   tricks?: TrickId[];
   grade?: string;
-  /** A wind-up of its own odds and break pips, in place of its grade's: the Practice Gate's boss, there to be broken. */
-  charge?: { chance: number; pips: number };
+  /**
+   * A wind-up of its own: its odds and break pips, where they are not its grade's; at the hunter while it can reach them
+   * (`hunts`); and before anything else it could do (`always`), so it strikes with nothing else.
+   */
+  charge?: Charge;
   /** The hunter's blessings for the run (`data/blessings.ts`), by id, at their tiers 1 to 3. */
   boons?: Record<string, number>;
   /**
@@ -287,8 +295,8 @@ export class Unit {
   /** The hunter's blessings, by id, at their tiers; and, on a foe, the hunter it fights, whose blessings reach it. */
   boons: Record<string, number>;
   against?: Unit;
-  /** Its wind-up's own odds and pips, where it has them (`UnitSpec.charge`). */
-  charge?: { chance: number; pips: number };
+  /** Its wind-up's own terms, where it has them (`UnitSpec.charge`). */
+  charge?: Charge;
   /** What blessings have gathered this fight: a Bloodrush waiting, Grudge's hits taken, Thousand Cuts' hits landed, Killing Gaze's quarry, Iron Skin spent this round. */
   rush = false; grudge = 0; cuts = 0; gaze?: string; ironUsed = false;
   /** Where it stands this fight, and how its hits reach (`UnitSpec.row`). */
@@ -419,7 +427,7 @@ function blow(u: Unit, t: Unit, a: Ability, swing: number, crit: boolean, guarde
   if (u.does('frenzy') && t.hp < t.maxHp * TRICK.frenzy.below) dmg *= 1 + TRICK.frenzy.dmg;
   if (t.does('hardened') && !t.hardUsed) dmg *= TRICK.hardened.taken;
   if (t.shieldOf?.alive()) dmg *= TRICK.shield.taken;
-  if (guarded) dmg *= GUARD * (1 - t.bv('aegis'));
+  if (guarded) dmg *= (u.wind ? GUARD_CHARGED : GUARD) * (1 - t.bv('aegis'));
   // A melee hit struck from the rear lands at half.
   if (!plain && u.row === 'rear' && melee(u, a)) dmg *= REAR_MELEE;
   return Math.round(dmg);
@@ -562,6 +570,19 @@ function foresee(u: Unit, enemy: Unit[], r: Rand, log: Ev[], ahead: number) {
     else if (t) u.wind.at = t.uid;
     return show({ ab: u.wind.ab, at: u.wind.at, mult: u.wind.mult, wind: u.wind.left, pips: u.wind.pips, max: u.wind.max });
   }
+  /** Start gathering a blow at `t`, and show it. */
+  const gather = (a: Ability, t?: Unit) => {
+    const max = u.charge?.pips ?? byGrade(TRICK.windup.pips, u.grade);
+    u.wind = { ab: a.name, at: t?.uid, left: TRICK.windup.ahead, pips: max, max, mult: byGrade(TRICK.windup.mult, u.grade) };
+    show({ ab: a.name, at: t?.uid, mult: u.wind.mult, wind: u.wind.left, pips: max, max });
+  };
+  /** The hunter, for a wind-up that hunts them, while it can reach them: or whoever covers them. */
+  const hunted = (can: Unit[]) => (u.charge?.hunts ? through(can.find((x) => x.tag === 'hero')) : undefined);
+  if (u.charge?.always) {
+    const a = heaviest(u) ?? STRIKE;
+    const can = reachable(u, a, live);
+    return gather(a, hunted(can) ?? through(can[Math.floor(r() * can.length)]));
+  }
   if (u.does('secondwind') && !u.drank && u.hp < u.maxHp * TRICK.secondwind.below) return show({ ab: TRICKS.secondwind.name, kind: 'drink' });
   const kin = u.kin.filter((k) => k !== u && k.alive());
   if (u.does('shield') && kin.length && r() < TRICK.shield.chance) {
@@ -583,11 +604,7 @@ function foresee(u: Unit, enemy: Unit[], r: Rand, log: Ev[], ahead: number) {
   let t = !aimed ? undefined : u.does('pickoff') ? can.reduce((x, y) => (y.hp < x.hp ? y : x)) : can[Math.floor(r() * can.length)];
   t = through(t);
   const heavy = heaviest(u);
-  if (u.does('windup') && heavy && a.name === heavy.name && r() < (u.charge?.chance ?? TRICK.windup.chance)) {
-    const max = u.charge?.pips ?? byGrade(TRICK.windup.pips, u.grade);
-    u.wind = { ab: a.name, at: t?.uid, left: TRICK.windup.ahead, pips: max, max, mult: TRICK.windup.mult };
-    return show({ ab: a.name, at: t?.uid, mult: u.wind.mult, wind: u.wind.left, pips: max, max });
-  }
+  if (u.does('windup') && heavy && a.name === heavy.name && r() < (u.charge?.chance ?? TRICK.windup.chance)) return gather(a, hunted(can) ?? t);
   if (u.does('channel') && a.mult > 0 && r() < TRICK.channel.chance) {
     const max = byGrade(TRICK.channel.pips, u.grade);
     u.wind = { ab: a.name, at: t?.uid, left: 1, pips: max, max, mult: TRICK.channel.mult };
@@ -1028,6 +1045,11 @@ function act(u: Unit, foes: Unit[], friends: Unit[], r: Rand, log: Ev[], onKill:
     survive(t, log);
     enrage(t, log);
     chip(t, log, u);
+    // A gathered blow met with a guard throws its creature off balance: what a guard is for.
+    if (u.wind && was && t.status.Guarded && u.alive()) {
+      u.status.Broken = STATUS.Broken.turns;
+      log.push({ t: 'status', v: u.uid, s: 'Broken', n: u.status.Broken });
+    }
     if (u.does('bloodlust') && u.lust < TRICK.bloodlust.max) u.lust += 1;
     if (u.has('escalation') && u.esc < 2) u.esc += 1;
     if (u.has('vamp')) drawn += took * EDGE.vamp;
@@ -1333,8 +1355,9 @@ function turnOf(u: Unit, foes: Unit[], own: Unit[], potions: number, after: Unit
     const hit = a && t ? reckon(f, t, a, t === u ? false : undefined) : null;
     return {
       uid: f.uid, ab, at, kind, wind, pips: wind ? f.wind?.pips ?? pips : undefined, max, order: k + 1,
-      // A wind-up still gathering lands after its next action, never before the hunter's next turn.
-      soon: (now.includes(f) || next.indexOf(f) < mine) && !(wind && wind > 1), times: actions, hit,
+      // Its actions before the hunter's next turn: this round's, if it has yet to act, and next round's, if it acts first
+      // then (both, after a first round the hunter opened). A wind-up lands on the one its count reaches.
+      soon: (Number(now.includes(f)) + Number(next.indexOf(f) < mine)) * actions >= (wind ?? 1), times: actions, hit,
       // On an ally, what the hunter would take of it covering them.
       guarded: a && t ? reckon(f, u, a, true) : null,
     };

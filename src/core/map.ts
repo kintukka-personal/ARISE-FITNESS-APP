@@ -16,7 +16,7 @@ import { FONT_SHARE } from '@/data/blessings';
 import { HELD_BEFORE } from '@/data/dungeons';
 import { landmarkOf, leadFamily } from '@/data/landmarks';
 import { EVENTS, SEALS, TRAP_LEAN, TRAPS, type NodeKind, type SealKind } from '@/data/nodes';
-import { PACK, ROLE_ROW } from '@/data/ranks';
+import { PACK, PACK_E, ROLE_ROW } from '@/data/ranks';
 import { PRACTICE_BEFORE } from '@/data/special';
 import { enemyById, isPractice } from './gates';
 import { powerOf } from './combat';
@@ -856,6 +856,7 @@ export function build(gate: Dungeon, seed: string, layout: Layout = LAYOUT): Gat
   if (layout === 'floors') return dungeon(d, seed, floorsOf(d, layout), true);
   const m = dungeon(d, seed, floorsOf(d, layout), true, floorSizeOf(d, layout), from(layout, 'labyrinth2'));
   if (isPractice(d) && from(layout, 'labyrinth6')) return taught(d, m);
+  if (d.rank === 'E' && from(layout, 'labyrinth6')) return weighed(d, sealed(seed, trapped(seed, packed(d, seed, m, PACK_E), layout), layout));
   return from(layout, 'labyrinth3') ? sealed(seed, trapped(seed, packed(d, seed, m), layout), layout) : m;
 }
 
@@ -866,6 +867,28 @@ export function build(gate: Dungeon, seed: string, layout: Layout = LAYOUT): Gat
 function taught(d: Dungeon, m: GateMap): GateMap {
   const fights = m.nodes.filter((x) => x.kind === 'fight').sort((a, b) => a.n - b.n);
   fights.forEach((x, i) => { x.foes = i === 0 ? [d.mobs[0]] : [...d.mobs]; });
+  return m;
+}
+
+/**
+ * An E-Rank Gate from `labyrinth6`: its first fight on the road holds one of the Gate's heavies, whose blow is seen coming
+ * and falls on the hunter, so Guard is asked for in the first Gate a hunter walks into; and no fight holds more than one,
+ * since one Guard answers one blow: nor does one stand behind a boss or a Gatekeeper.
+ */
+function weighed(d: Dungeon, m: GateMap): GateMap {
+  const heavy = d.mobs.filter((id) => enemyById(id)?.heavy);
+  const other = d.mobs.filter((id) => !heavy.includes(id));
+  if (!heavy.length || !other.length) return m;
+  const opening = systemRoad(m).map((id) => m.byId[id]).find((x) => x.kind === 'fight');
+  for (const x of m.nodes) {
+    if (!x.foes?.length) continue;
+    const foes = [...x.foes];
+    // The boss and the Gatekeeper charge on their own: whoever stands behind them does not.
+    let held = x.kind === 'fight' ? 0 : 1;
+    foes.forEach((id, i) => { if (heavy.includes(id) && (x.kind === 'fight' || i) && held++) foes[i] = other[(x.n + i) % other.length]; });
+    if (x === opening && !held) foes[0] = heavy[0];
+    x.foes = foes;
+  }
   return m;
 }
 
@@ -931,7 +954,7 @@ function trapped(seed: string, m: GateMap, layout: Layout): GateMap {
  * Gatekeeper and a boss each stand with one of the Gate's creatures behind them, of the rear's roles where it has one.
  * The Practice Gate keeps its fights as they are.
  */
-function packed(d: Dungeon, seed: string, m: GateMap): GateMap {
+function packed(d: Dungeon, seed: string, m: GateMap, most: number = PACK.max): GateMap {
   if (isPractice(d) || !d.mobs.length) return m;
   const place = (id: string) => ROLE_ROW[enemyById(id)?.role ?? ''] ?? 'front';
   const fronts = d.mobs.filter((id) => place(id) === 'front');
@@ -941,8 +964,8 @@ function packed(d: Dungeon, seed: string, m: GateMap): GateMap {
     const rr = rng(`arise|pack|${seed}|${x.id}`);
     const pick = (pool: string[]) => pool[Math.floor(rr() * pool.length)];
     if (x.kind === 'fight') {
-      const n = Math.max(PACK.min, Math.min(PACK.max, x.foes.length + PACK.add));
-      const foes = [...x.foes];
+      const n = Math.max(PACK.min, Math.min(most, x.foes.length + PACK.add));
+      const foes = x.foes.slice(0, n);
       while (foes.length < n) foes.push(pick(d.mobs));
       if (fronts.length && !foes.some((id) => place(id) === 'front')) foes[0] = pick(fronts);
       if (rears.length && !foes.some((id) => place(id) === 'rear')) foes[foes.length - 1] = pick(rears);

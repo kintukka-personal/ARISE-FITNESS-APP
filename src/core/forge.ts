@@ -185,6 +185,24 @@ export function pickBlueprint(s: Save, rank: Rank, r: () => number, pool?: GearD
   return pick[Math.floor(r() * pick.length)]?.id ?? null;
 }
 
+/**
+ * The first blueprint, left by a hunter's first real clear as the Forge opens: a design of the rarity that what they hold
+ * can forge there and then, for a slot they wear nothing in before one they fill, a weapon first. Null when they know a
+ * design they can forge already, or nothing held forges one. Learned. Mutates.
+ */
+export function firstBlueprint(s: Save, rank: Rank, r: () => number): string | null {
+  if ((s.blueprints ?? []).some((id) => { const d = gearDef(id); return !!d && affords(s, recipe(d)); })) return null;
+  const can = ofRank(rank).filter((d) => !d.set && !d.issued && !knows(s, d.id) && affords(s, recipe(d)));
+  if (!can.length) return null;
+  const bare = (d: GearDef) => !s.items.some((it) => defOf(it)?.slot === d.slot && !defOf(it)?.issued);
+  const place = (d: GearDef) => (bare(d) ? 0 : 10) + (d.slot === 'Weapon' ? 0 : 1);
+  const best = Math.min(...can.map(place));
+  const pick = can.filter((d) => place(d) === best);
+  const id = pick[Math.floor(r() * pick.length)].id;
+  learn(s, id);
+  return id;
+}
+
 /** A blueprint left at a rarity, learned; or, if every design there is known, its alloy. Mutates. */
 export function leaveBlueprint(s: Save, rank: Rank, r: () => number, pool?: GearDef[]): { blueprint: string | null; mats: Bundle } {
   const id = pickBlueprint(s, rank, r, pool);
