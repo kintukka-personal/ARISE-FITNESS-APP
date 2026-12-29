@@ -195,8 +195,9 @@ function Cut({ onDark }: { onDark: () => void }) {
       await a.leave();
       if (!live) return;
       // A Player from here on, and straight into the Practice Gate: the Gates screen waits behind it, with no tour.
-      store.update((x) => { x.onboarded = true; story.markOnce(x, 'gates-visited'); story.markOnce(x, story.TOLD); });
+      // The Gate opens first, in the same breath, so the Gates screen never shows between.
       void enterGate(PRACTICE_GATE);
+      store.update((x) => { x.onboarded = true; story.markOnce(x, 'gates-visited'); story.markOnce(x, story.TOLD); });
     })();
     return () => { live = false; clearTimeout(gone); a.stop(); };
   }, []);

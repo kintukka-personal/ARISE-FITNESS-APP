@@ -5,10 +5,11 @@ import { fixture } from '../lib.mjs';
 export const weight = 22;
 
 export async function run(ctx) {
-  const { phone, motion, settle, snap, drain, close, nav, chip, autoToResults, revealLoot } = ctx;
+  const { phone, motion, settle, until, snap, drain, close, nav, chip, autoToResults, revealLoot } = ctx;
   const page = await phone(fixture('veteran'));
-  // The Daily Rift, from its row on Quests: its Quest Info with the two modifiers; its brief with the modifiers fixed and the score's rules; and, if the hunter is fit, a run on
-  // Auto to its score worked out on the results, after which it is walked for the day.
+  // The Daily Rift, from its row on Quests: its Quest Info with the two modifiers; its brief with the
+  // modifiers fixed and the score's rules; and, if the hunter is fit, a run on Auto to its score worked out on the
+  // results, after which it is walked for the day.
   await nav('quests');
   if (!(await page.locator('#quest-rift').count())) throw new Error('THE DAILY RIFT IS NOT ON QUESTS');
   await page.locator('#quest-rift').scrollIntoViewIfNeeded(); await snap('quests-rift');
@@ -30,14 +31,18 @@ export async function run(ctx) {
     await page.waitForSelector('.arena', { timeout: 10000 });
     await motion(true);
     await autoToResults();
-    // The score is worked a row at a time.
-    await page.waitForFunction(() => document.querySelectorAll('.arena--results .riftres__lines li').length >= 5 && document.querySelector('.arena--results .riftres .ratingmark'), null, { timeout: 8000 }).catch(() => {}); await settle(4000);
+    // The score is worked a row to each part that scored, and the rows add up to it once it has counted up.
+    await page.waitForSelector('.arena--results .riftres__lines li', { timeout: 8000 }).catch(() => { throw new Error('THE RIFT RESULTS WORK NO SCORE'); });
     if (!(await page.locator('.arena--results .riftres .ratingmark').count())) throw new Error('THE RIFT RESULTS HAVE NO RATING');
-    if ((await page.locator('.arena--results .riftres__lines li').count()) < 5) throw new Error('THE RIFT SCORE IS NOT WORKED A ROW AT A TIME');
+    await until(() => {
+      const n = (el) => Number(el.textContent.replace(/\D/g, ''));
+      return [...document.querySelectorAll('.riftres__lines li > b')].reduce((sum, el) => sum + n(el), 0) === n(document.querySelector('.riftres__score b'));
+    }, 'THE ROWS OF THE RIFT SCORE DO NOT ADD UP TO IT', null, 5000);
+    await settle();
     await snap('rift-results-top');
     await snap('rift-results', true);
     await revealLoot();
-    await page.locator('text=Leave The Gate').click(); await drain();
+    await page.locator('.rdock .btn', { hasText: 'Leave' }).click(); await drain();
     await motion(false);
     await nav('quests');
     if (!(await page.locator('#quest-rift.is-done').count())) throw new Error('A RIFT WALKED DOES NOT SHOW ITS SCORE ON QUESTS');

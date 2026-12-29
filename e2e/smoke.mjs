@@ -188,32 +188,19 @@ async function raidGate(name, { auto = false, before = {} } = {}) {
   if (name === 'practice' && !restedBack) throw new Error('THE PRACTICE GATE NEVER WALKED BACK TO ITS REST');
   await page.waitForSelector('.arena--results');
   if (name !== 'practice') {
-    // What the clear met is struck one row after another, the medal first: frames of it as it goes, then every row
-    // met struck, and none of them saying New.
-    if (await page.locator('.arena--results .rchal').count()) {
-      let was = 0;
-      for (const [k, at] of [[1, 450], [2, 1100], [3, 1800], [4, 3300]]) {
-        await sleep(at - was); was = at;
-        await page.locator('.arena--results .rchal').scrollIntoViewIfNeeded().catch(() => {});
-        await page.locator('.arena--results .rchal').screenshot({ path: `${OUT}/${name}-strike-${k}.png` }).catch(() => {});
-      }
-      const met = await page.locator('.arena--results .rchal__row.is-met').count();
-      if (met !== (await page.locator('.arena--results .rchal__row.is-lit').count())) throw new Error('A CHALLENGE MET WAS NOT STRUCK');
-      if (await page.locator('.arena--results .rnew').count()) throw new Error('A CHALLENGE STILL SAYS NEW');
-      await page.evaluate(() => window.scrollTo(0, 0));
-    }
+    // What the clear met is struck, one row after another, and none of them says New.
+    await until(() => document.querySelectorAll('.arena--results .rchal__row.is-met').length === document.querySelectorAll('.arena--results .rchal__row.is-lit').length, 'A CHALLENGE MET WAS NOT STRUCK');
+    if (await page.locator('.arena--results .rnew').count()) throw new Error('A CHALLENGE STILL SAYS NEW');
     // The results show exactly the Daily Quests the run moved, and nothing when it moved none.
     await sleep(200); // the save is written 150 ms after the run is settled
     const after = await questCounts();
     const moved = Object.keys(after).filter((k) => after[k] > (before[k] ?? 0)).sort().join();
     const shown = (await page.locator('.arena--results .questlines [data-contract]').evaluateAll((els) => els.map((e) => e.dataset.contract))).sort().join();
     if (shown !== moved) throw new Error(`THE RESULTS SHOWED DAILY QUESTS [${shown}] BUT THE RUN MOVED [${moved}]`);
-    // An alert that only reports goes when it is tapped, and the rest go of themselves; one that opens something stays.
-    const fyi = () => page.locator('.arena--results .sysalert.is-fyi').count();
-    const n = await fyi();
-    if (n) {
-      await page.locator('.arena--results .sysalert.is-fyi').first().click();
-      await until((left) => document.querySelectorAll('.arena--results .sysalert.is-fyi').length <= left, 'A TAPPED ALERT DID NOT GO', n - 1, 3000);
+    // What only grew a little is one row, opened at a tap.
+    if (await page.locator('.arena--results .rmore').count()) {
+      await page.locator('.arena--results .rmore summary').click();
+      if (!(await page.locator('.arena--results .rmore[open] .sysalert').first().isVisible())) throw new Error('PROGRESS OPENED ON NOTHING');
     }
   }
   // Leaving with loot face down turns it over first, and stays.
@@ -232,8 +219,6 @@ async function raidGate(name, { auto = false, before = {} } = {}) {
     await page.waitForSelector('.sheet.is-top[aria-label^="Item:"], .sheet.is-top[aria-label^="Blueprint:"]', { timeout: 3000 }).catch(() => { throw new Error('A REVEALED FIND DID NOT OPEN ITS CARD'); });
     await close();
   }
-  // Eight seconds after they land (`ALERT_STAYS`), the alerts that only report have gone of themselves.
-  if (name !== 'practice') await until(() => !document.querySelector('.arena--results .sysalert.is-fyi'), 'AN ALERT THAT ONLY REPORTS STAYED', null, 12000);
   // The first boss of a Gate a hunter clears always leaves its Shadow, and the first extraction always holds.
   if (name === 'first-gate' && await visible('.arena--results.is-cleared')) {
     if (!(await visible('.lingers:not(.is-done)'))) throw new Error('THE FIRST BOSS LEFT NO SHADOW');
@@ -278,12 +263,10 @@ try {
   await snap('awakening');
   // Held to accept, the System walks the new Player straight into the Practice Gate: no board, no brief first.
   await hold('.sysgate .holdbtn');
-  await page.waitForSelector('.syswin', { timeout: 8000 });
+  await page.waitForSelector('.syswin:has-text("becoming a Player")', { timeout: 8000 });
   await snap('player');
   await raidGate('practice');
-  await page.waitForSelector('.gcard', { timeout: 10000 });
-  await snap('gates');
-  if (!(await page.locator('.xpbar__label').innerText()).includes('LV 5')) throw new Error('THE PRACTICE GATE DID NOT LAND ON LEVEL 5');
+  if (!(await page.locator('.topbar').innerText()).includes('Lv.5')) throw new Error('THE PRACTICE GATE DID NOT LAND ON LEVEL 5');
 
   // Spend the points it paid. The level-up's Allocate opens the Status sheet itself; if it was closed, the Status tile does.
   if (!(await visible('.sheet.is-top .status'))) {
@@ -306,6 +289,7 @@ try {
   await nav('quests', { leave: true });
   // The first visit is when the System announces the day's Daily Quests.
   await page.waitForSelector('.syswin', { timeout: 3000 }).catch(() => { throw new Error('THE FIRST QUESTS VISIT DID NOT ANNOUNCE THE DAILY QUESTS'); });
+  await page.locator('.syswin').click(); // a tap finishes its typing
   await page.waitForSelector('.syswin__foot .btn');
   await snap('quests-arrival');
   await drain();
@@ -332,7 +316,9 @@ try {
 
   // A real gate, at E: the board opens from the Gates screen, and a Gate on it opens its brief.
   await nav('gates');
-  const before = await page.locator('.xpbar__label').innerText();
+  await page.waitForSelector('.gcard .gcard__foot .btn');
+  await snap('gates');
+  const before = (await stored()).hunter;
   await page.locator('.gradar__all').click();
   await settle();
   if (!(await visible('.sheet.is-top .gboard .gaterow'))) throw new Error('ALL GATES DID NOT OPEN THE BOARD');
@@ -349,11 +335,19 @@ try {
   // Win or lose it pays: a defeat still pays a share. The System fights this one.
   await raidGate('first-gate', { auto: true, before: counts });
   const firstCleared = await page.evaluate(() => JSON.parse(localStorage.getItem('arise-rpg:save') ?? '{}').gates?.clears > 0).catch(() => false);
-  if ((await page.locator('.xpbar__label').innerText()) === before) throw new Error('A GATE PAID NO EXPERIENCE');
+  await sleep(200); // the save is written 150 ms after
+  const { level, xp } = (await stored()).hunter;
+  if (level === before.level && xp === before.xp) throw new Error('A GATE PAID NO EXPERIENCE');
 
   // The first real Gate left its materials, and now and then a blueprint: a first clear finds one only by chance
   // (`BLUEPRINTS.first`), so the Forge is held to listing every blueprint the save knows, whatever was found.
   await nav('inventory');
+  if (!firstCleared) {
+    // Lost, the first Gate opens nothing yet: the Forge stays off the page. The clear is written in, so the rest is played either way.
+    if (await page.locator('[data-hub="forge"]').count()) throw new Error('THE FORGE OPENED BEFORE THE FIRST GATE WAS CLEARED');
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('arise-rpg:save')); s.gates.clears = Math.max(s.gates.clears, 2); localStorage.setItem('arise-rpg:save', JSON.stringify(s)); });
+    await page.reload(); await drain(); await nav('inventory');
+  }
   await page.locator('[data-hub="forge"]').click();
   await settle();
   const known = await page.evaluate(() => new Set(JSON.parse(localStorage.getItem('arise-rpg:save') ?? '{}').blueprints ?? []).size);
@@ -376,7 +370,9 @@ try {
   if (await forgeBtn.isEnabled()) {
     const held = await page.locator('.sheet.is-top .heldrow').count();
     await forgeBtn.click();
-    await page.waitForSelector('.sheet.is-top .recipe__reveal .flip.is-open', { timeout: 5000 }).catch(() => {}); await settle();
+    await page.waitForSelector('.anvil.is-done .anvil__say h3', { timeout: 5000 }).catch(() => { throw new Error('THE ANVIL GAVE NO PIECE'); }); await settle();
+    await snap('forge-anvil');
+    await close(); await settle();
     if ((await page.locator('.sheet.is-top .heldrow').count()) !== held + 1) throw new Error('FORGING PUT NO PIECE IN THE BAG');
     await snap('forge-forged');
   }

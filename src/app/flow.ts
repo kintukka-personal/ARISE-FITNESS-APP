@@ -379,11 +379,14 @@ export async function rewardChain(xp: XpResult | null, then?: Route): Promise<Ro
  * arena opens on it. False if the hunter turned back, or drank a potion instead.
  */
 /** Walk into a Gate from its brief, with the Seals taken there. */
+/** Fatigue past which a hunter is asked before they walk in: below it, the bar on every screen says enough. */
+const TIRED = 50;
+
 /** Into a Gate. A hunter who is tired, or whom the System reads as unlikely to clear it (`rate`, the odds on the screen they came from), is told so once first. */
 export async function enterGate(d: Dungeon, seals: readonly SealId[] = [], rate = 1): Promise<boolean> {
   const s = store.get();
   const f = vitals.read(s).fatigue;
-  const tired = f > 20 && !isPractice(d);
+  const tired = f > TIRED && !isPractice(d);
   if (!tired && rate < raid.RISKY && !isPractice(d) && !isTrial(d)) {
     const go = await sys({
       ...system.notify([`Clear rate: ${system.red(`${Math.round(rate * 100)}%`)}`, `Assessment: ${system.red(raid.verdict(rate).text)}`], 'gates',

@@ -17,10 +17,9 @@ import { setById } from '@/data/sets';
 import * as store from '@/store';
 import { useSave } from '@/store';
 import { Btn, Count, Empty, Facts, GearArt, Section, SetMark, Shards } from '@/ui/components';
-import { buzz } from '@/ui/feedback';
+import { buzz, flash, reducedMotion } from '@/ui/feedback';
 import { CostGrid, MatArt, TrackMark, bundleText, track } from '@/ui/forge';
 import { Glyph, Shard, STAT_ICON } from '@/ui/icons';
-import { LootCell, useReveal } from '@/ui/loot';
 import { openSheet, sys, toast } from '@/ui/overlays';
 import { powerText } from '@/ui/power';
 import * as system from '@/ui/system';
@@ -180,7 +179,6 @@ function wornFor(s: Save, d: GearDef): Item | null {
 function Recipe({ defId }: { defId: string }) {
   const s = useSave();
   const d = gear.gearDef(defId)!;
-  const [fresh, setFresh] = useState<string[]>([]);
   const [strikes, setStrikes] = useState(0);
   const known = forge.knows(s, d.id);
   const cost = forge.recipe(d);
@@ -196,7 +194,7 @@ function Recipe({ defId }: { defId: string }) {
     if (!it) return;
     buzz([18, 40, 26]);
     setStrikes((n) => n + 1);
-    setFresh((f) => [it.id, ...f]);
+    openAnvil(it.id, gear.defOf(it)!.name);
     void checkAwards();
   };
   return (
@@ -238,9 +236,6 @@ function Recipe({ defId }: { defId: string }) {
         <span class="forgealtar__head"><span class="label">Required materials</span><Shards n={cost.shards} /></span>
         <CostGrid s={s} c={cost} />
         <TrackMissing c={cost} />
-        {fresh.length > 0 && (
-          <div class="haul recipe__fresh">{fresh.slice(0, 1).map((id) => <Forged key={id} id={id} />)}</div>
-        )}
         <span class="forgealtar__burst" key={strikes} aria-hidden="true">{strikes > 0 && <>{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <i key={i} style={`--k: ${i}`} />)}</>}</span>
         <Btn kind="gold" block class="forgebtn" disabled={!known || !ok} sound="success" onClick={go}>
           {!known ? 'Blueprint not known' : ok ? <><Glyph name="forge" /> Forge<span class="btn__aside"><Shards n={cost.shards} /></span></> : s.wallet.shards < cost.shards ? `Mana Shards ${group(s.wallet.shards)}/${group(cost.shards)}` : 'Materials missing'}
@@ -277,22 +272,54 @@ function TrackMissing({ c }: { c: forge.Cost }) {
   );
 }
 
-/** A piece just forged, turned over by its grade where the Forge button is. */
-function Forged({ id }: { id: string }) {
+/**
+ * A piece on the anvil, the whole screen its own: three blows, then the piece in its grade's light, how well it rolled, and
+ * what it is beside the one worn.
+ */
+function OnAnvil({ id, close }: { id: string; close: () => void }) {
   const s = useSave();
   const it = s.items.find((x) => x.id === id);
-  const [loot] = useState(() => (it ? [{ item: it }] : []));
-  const turn = useReveal(loot);
-  useEffect(() => { if (loot.length) turn.reveal(0); }, []);
+  const calm = reducedMotion();
+  const [struck, setStruck] = useState(calm ? BLOWS : 0);
+  useEffect(() => {
+    if (struck >= BLOWS) return;
+    const t = setTimeout(() => {
+      setStruck(struck + 1);
+      if (struck + 1 < BLOWS) { sfx.blow(false, false); buzz(16); } else { sfx.blow(true, false); sfx.success(); flash('gold'); buzz([30, 40, 90]); }
+    }, struck ? 330 : 260);
+    return () => clearTimeout(t);
+  }, [struck]);
   if (!it) return null;
+  const d = gear.defOf(it)!;
+  const done = struck >= BLOWS;
+  const worn = wornFor(s, d);
+  const by = gear.score(it) - (worn && worn.id !== it.id ? gear.score(worn) : 0);
+  const on = !!gear.slotOf(s, it);
   return (
-    <div class={`recipe__reveal ${turn.quake ? 'is-quake' : ''}`}>
-      {turn.flash}
-      <LootCell loot={loot[0]} i={0} state={turn.stateOf(0)} onTap={() => turn.reveal(0)} onOpen={() => { sfx.tap(); openItem(it.id); }} />
-      {turn.stateOf(0) === 'open' && <span class="recipe__q"><small class="label">Equipment Power</small><b class="num">{powerText(gear.score(it))}</b></span>}
+    <div class={`anvil ${done ? 'is-done' : ''}`} style={`--rc: var(--rank-${d.rank})`}>
+      <div class="anvil__stage" aria-hidden="true">
+        <span class="anvil__rays" />
+        <span class={`anvil__piece is-${struck}`}><GearArt item={it} size={148} plain /></span>
+        {struck > 0 && <span class="anvil__sparks" key={struck}>{Array.from({ length: 16 }, (_, i) => <i key={i} style={`--i: ${i}`} />)}</span>}
+        {!done && <span class="anvil__hammer" key={`h${struck}`}><Glyph name="hammer" /></span>}
+      </div>
+      <div class="anvil__say">
+        {done && <>
+          <small>{gear.RARITY[d.rank as Rank].name} {d.slot}</small>
+          <h3>{d.name}</h3>
+          <p class="anvil__score"><Glyph name="power" /><b class="num">{powerText(gear.score(it))}</b>{!on && by !== 0 && <span class={by > 0 ? 'grant' : 'warn'}>{by > 0 ? '+' : '-'}{powerText(Math.abs(by))}</span>}</p>
+          <div class="row anvil__acts">
+            <Btn onClick={() => { close(); openItem(it.id); }}>See Card</Btn>
+            {on ? <Btn kind="primary" class="grow" onClick={close}>Close</Btn>
+              : <Btn kind={by > 0 ? 'gold' : undefined} class="grow" onClick={() => { store.update((x) => gear.equip(x, it.id)); sfx.success(); close(); }}>Equip</Btn>}
+          </div>
+        </>}
+      </div>
     </div>
   );
 }
+const BLOWS = 3;
+const openAnvil = (id: string, name: string) => openSheet({ title: `Item: ${name}`, system: { kind: 'gold' }, stage: true, banner: () => null, render: (close) => <OnAnvil id={id} close={close} /> });
 
 /** A piece of this design held: its Equipment Power, and a way back to the Forge for a weak one. */
 function HeldRow({ it }: { it: Item }) {

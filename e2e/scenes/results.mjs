@@ -7,7 +7,7 @@ export const weight = 22;
 export async function run(ctx) {
   const { phone, motion, until, settle, sleep, stored, hold, snap, drain, openBrief, enterGate, autoToResults, revealLoot } = ctx;
   // No Shadow has ever come to this hunter, so the boss's is sure to linger and the first extraction to hold.
-  const page = await phone(seed(fixture('veteran'), (x) => { x.shadows = { ...x.shadows, army: [], deployed: [] }; }));
+  const page = await phone(seed(fixture('veteran'), (x) => { x.stats.extractionsWon = 0; x.shadows = { ...x.shadows, army: [], deployed: [] }; }));
 
   await openBrief();
   await enterGate();
@@ -36,15 +36,10 @@ export async function run(ctx) {
     await page.locator('.arena--results .rchal').scrollIntoViewIfNeeded(); await snap('raid-results-par');
   }
   {
-    // An alert that only reports goes when it is tapped, and the rest go of themselves.
-    const fyi = () => page.locator('.arena--results .sysalert.is-fyi').count();
-    const n = await fyi();
-    if (!n) throw new Error('THE RESULTS SHOWED NO ALERT THAT ONLY REPORTS');
-    await page.locator('.arena--results .sysalert.is-fyi').first().click();
-    await until((left) => document.querySelectorAll('.arena--results .sysalert.is-fyi').length <= left, 'A TAPPED ALERT DID NOT GO', n - 1, 3000);
-    await snap('raid-results-tapped', true);
-    // Eight seconds after they land (`ALERT_STAYS`), the rest have gone.
-    await until(() => !document.querySelector('.arena--results .sysalert.is-fyi'), 'AN ALERT THAT ONLY REPORTS STAYED', null, 12000);
+    // What only grew a little is one row, opened at a tap.
+    await page.locator('.arena--results .rmore summary').click(); await settle();
+    if (!(await page.locator('.arena--results .rmore[open] .sysalert').first().isVisible())) throw new Error('PROGRESS OPENED ON NOTHING');
+    await snap('raid-results-progress', true);
   }
   // The Shadow left lingering: its card opens the extraction, the hold brings it in, and it is named and kept.
   if (await page.locator('.arena--results.is-cleared').count()) {

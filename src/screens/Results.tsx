@@ -6,7 +6,7 @@ import { sfx } from '@/audio/audio';
 import { SEALS } from '@/data/seals';
 import { EMBER } from '@/data/forge';
 import * as sealing from '@/core/seals';
-import type { Dungeon } from '@/core/types';
+import type { Dungeon, Save } from '@/core/types';
 import { group } from '@/core/util';
 import { dungeonById, enemyById, entryBlock, isPractice } from '@/core/gates';
 import * as spire from '@/core/spire';
@@ -31,96 +31,103 @@ import { AssocStrip } from '@/ui/assoc';
 import * as association from '@/core/association';
 import { SysAlert } from '@/ui/frame';
 import { Portrait } from '@/ui/portraits';
-import { buzz, flash } from '@/ui/feedback';
+import { buzz, flash, reducedMotion } from '@/ui/feedback';
 import { Glyph, Shard } from '@/ui/icons';
-import { drinkFlow } from './Inventory';
-import { openItem } from './Gear';
+import { drinkFlow, openStatus } from './Inventory';
+import { openEquipment, openItem } from './Gear';
+import { openSkills } from './Skills';
+import * as skilltree from '@/core/skilltree';
 import { openBlueprint } from './Forge';
 import * as forge from '@/core/forge';
 import { MatArt, ordered } from '@/ui/forge';
 import { LootCell, useReveal, type Loot } from '@/ui/loot';
 import { HoldButton, openSheet, sys } from '@/ui/overlays';
-import { EssenceMark, NameField, ShadowAlerts } from './Shadows';
+import { EssenceMark, NameField, ShadowAlerts, openArmy } from './Shadows';
 import { Reach } from '@/ui/keyed';
 import { ShadeFind } from './Arena';
 
 const MANA = shop.POTIONS.find((p) => p.id === 'mp')!;
 
 /**
- * The extraction of one lingering Shadow, on the System's sheet: what it was, the cost and the odds,
- * and the hold. The roll is made the moment the hold completes, so the button finishes on it: ARISE,
- * or Failed. A reach that fails leaves it lingering while reaches are left, each at twice the MP of
- * the last; the last to fail disperses it. Bound, the System offers a name.
+ * The extraction of one lingering Shadow, the whole screen its own: the creature as it fell, coming apart as the hold
+ * goes on, and, if the reach holds, the Shadow standing up out of it. The roll is made the moment the hold completes.
+ * A reach that fails leaves it lingering while reaches are left, each at twice the MP of the last; the last to fail
+ * disperses it. Bound, the System offers a name.
  */
 function Extraction({ l, close, onResult }: { l: raid.Lingering; close: () => void; onResult: (res: Reach, id?: string) => void }) {
   const s = useSave();
   const v = vitals.read(s);
   const e = enemyById(l.enemyId)!;
+  const stage = useRef<HTMLDivElement>(null);
   const rolled = useRef<{ res: Reach | 'no-mana'; id?: string } | null>(null);
+  // The Shadow is rising: from the roll until its words are due.
+  const [rising, setRising] = useState(false);
   const [out, setOut] = useState<{ res: Reach; id?: string } | null>(l.bound ? { res: l.essence ? 'essence' : 'bound' } : raid.reachesLeft(l) <= 0 ? { res: 'lost' } : l.tries ? { res: 'failed' } : null);
   const cost = raid.reachCost(l);
   const left = raid.reachesLeft(l);
   const again = !out || out.res === 'failed';
+  const held = rolled.current?.res === 'bound' || rolled.current?.res === 'essence';
   return (
-    <div class={`stack extract ${out ? `is-${out.res}` : ''}`}>
-      <div class="extract__who"><RankPlate rank={e.rank} size={30} /><b>{e.shadow}</b></div>
-      {again && <>
-        <p>The mana of <strong>[{e.name}]</strong> {l.tries ? 'still lingers' : 'lingers'}.</p>
-        {/* One like it already serves: this reach is for its Essence. */}
-        {l.essence && <>
-          <p>But <strong>[{e.shadow}]</strong> already serves in your army.<br />Would you like to extract its Shadow Essence instead?</p>
-          <p class="extract__gain"><EssenceMark size={18} /> Shadow Essence <span class="grant num">+{l.essence}</span></p>
+    <div class={`extract ${out ? `is-${out.res}` : ''} ${rising ? 'is-rising' : ''}`}>
+      <div class="extract__stage" ref={stage} aria-hidden="true">
+        <span class="extract__beam" />
+        <span class="extract__pool" />
+        <span class="extract__foe"><Portrait id={e.id} size="100%" tone="red" /></span>
+        <span class="extract__shade"><Portrait id={e.id} size="100%" tone="shadow" /></span>
+        <span class="extract__motes">{Array.from({ length: 14 }, (_, i) => <i key={i} style={`--i: ${i}; --x: ${(i * 37) % 100}`} />)}</span>
+        <b class="extract__word">ARISE</b>
+      </div>
+      <div class="extract__say">
+        <h3 class="extract__who"><RankPlate rank={e.rank} size={26} />{out?.res === 'bound' || out?.res === 'essence' ? e.shadow : e.name}</h3>
+        {again && <>
+          <p class={l.tries ? 'warn' : ''} key={`t${l.tries}`}>{l.tries ? 'The reach failed. Its mana still lingers.' : 'Its mana lingers.'}</p>
+          {/* One like it already serves: this reach is for its Essence. */}
+          {l.essence && <p class="extract__gain"><EssenceMark size={18} /> Shadow Essence <span class="grant num">+{l.essence}</span></p>}
+          <p class="extract__terms"><Facts items={[<>Attempts left: <b class="num">{left}</b></>, <>Cost: <b class="num">{cost} MP</b></>]} /></p>
+          {v.mp >= cost || held
+            // A fresh hold for every reach; it stays up while it settles, though the reach has spent the MP it showed.
+            ? <HoldButton key={l.tries} hold={{ label: l.tries ? 'Hold To Extract Again' : 'Hold To Extract', ms: 2200, ticks: 8, holding: 'Extracting…', done: 'ARISE', failed: 'Failed', after: reducedMotion() ? 500 : 1900,
+              charge: (f) => stage.current?.style.setProperty('--c', String(f)) }}
+              decide={() => {
+                const res = store.update((x) => raid.extract(x, l, Math.random()));
+                const id = res === 'bound' ? store.get().shadows.army[store.get().shadows.army.length - 1]?.id : undefined;
+                rolled.current = { res, id };
+                const took = res === 'bound' || res === 'essence';
+                if (took) { setRising(true); sfx.rankUp(); flash('shadow'); buzz([60, 90, 30, 60, 140]); }
+                else stage.current?.style.setProperty('--c', '0');
+                return took;
+              }}
+              onFire={() => {
+                const got = rolled.current;
+                if (!got || got.res === 'no-mana') return;
+                rolled.current = null;
+                setRising(false);
+                setOut({ res: got.res, id: got.id });
+                onResult(got.res, got.id);
+                if (got.res === 'failed' || got.res === 'lost') buzz(40);
+              }} />
+            : <>
+              <p class="warn">Not enough MP. ({v.mp}/{cost})</p>
+              {/* Short of mana with the Shadow still lingering: a Mana Potion, held or bought, drunk here, without leaving. */}
+              <Btn block onClick={() => void drinkFlow('mp')}>
+                <Glyph name="potion" /> {shop.held(s, 'mp') ? <>Drink {MANA.name} <span class="btn__aside num">{shop.held(s, 'mp')} held</span></> : <>Buy {MANA.name} <span class="btn__aside"><Shard size={12} /> <span class="num">{MANA.price}</span></span></>}
+              </Btn>
+            </>}
         </>}
-        {/* After a failure the reach's terms are the warning, in red: what failed, what is left, what the next one costs. */}
-        <p class={`extract__terms ${l.tries ? 'warn' : ''}`} key={`t${l.tries}`}>
-          {l.tries ? <>[Skill: Shadow Extraction] has failed.<br /></> : null}
-          Attempts left: {left}<br />
-          Extraction cost: {cost} MP
-        </p>
-        {v.mp >= cost || rolled.current?.res === 'bound' || rolled.current?.res === 'essence'
-          // A fresh hold for every reach; it stays up while it settles, though the reach has spent the MP it showed.
-          ? <HoldButton key={l.tries} hold={{ label: l.tries ? 'Hold To Extract Again' : 'Hold To Extract', ms: 3000, ticks: 8, holding: 'Extracting…', done: 'ARISE', failed: 'Failed', after: 900 }}
-            decide={() => {
-              const res = store.update((x) => raid.extract(x, l, Math.random()));
-              const id = res === 'bound' ? store.get().shadows.army[store.get().shadows.army.length - 1]?.id : undefined;
-              rolled.current = { res, id };
-              return res === 'bound' || res === 'essence';
-            }}
-            onFire={() => {
-              const got = rolled.current;
-              if (!got || got.res === 'no-mana') return;
-              rolled.current = null;
-              setOut({ res: got.res, id: got.id });
-              onResult(got.res, got.id);
-              if (got.res === 'bound') { sfx.rankUp(); flash('shadow'); buzz([60, 90, 30, 60, 140]); }
-              else if (got.res === 'essence') { sfx.success(); flash('shadow'); buzz([30, 50, 60]); }
-              else buzz(40);
-            }} />
-          : <>
-            <p class="warn">Not enough MP. ({v.mp}/{cost})</p>
-            {/* Short of mana with the Shadow still lingering: a Mana Potion, held or bought, drunk here, without leaving. */}
-            <Btn size="sm" block onClick={() => void drinkFlow('mp')}>
-              <Glyph name="potion" /> {shop.held(s, 'mp') ? <>Drink {MANA.name} <span class="btn__aside num">{shop.held(s, 'mp')} held</span></> : <>Buy {MANA.name} <span class="btn__aside"><Shard size={12} /> <span class="num">{MANA.price}</span></span></>}
-            </Btn>
-          </>}
-        {out?.res === 'failed' && <Btn block onClick={close}>Close</Btn>}
-      </>}
-      {out?.res === 'bound' && out.id && <>
-        <p class="grant">Extraction successful.</p>
-        <p><strong>[{e.shadow}]</strong> has joined your army.</p>
-        <p>You may bestow a name.</p>
-        <NameField id={out.id} close={() => close()} />
-      </>}
-      {out?.res === 'essence' && <>
-        <p class="grant">Extraction successful.</p>
-        <p><strong>[{e.shadow}]</strong> has become Shadow Essence.</p>
-        <p class="extract__essence"><EssenceMark size={18} /> <Facts items={[<>Shadow Essence <span class="grant">+{l.essence}</span></>, <>Held: <span class="num">{s.shadows.essence}</span></>]} /></p>
-        <Btn block onClick={close}>Close</Btn>
-      </>}
-      {out?.res === 'lost' && <>
-        <p class="warn">[Skill: Shadow Extraction] has failed.<br />The mana has dispersed.</p>
-        <Btn block onClick={close}>Close</Btn>
-      </>}
+        {out?.res === 'bound' && out.id && <>
+          <p><strong>[{e.shadow}]</strong> has joined your army.</p>
+          <NameField id={out.id} close={() => close()} />
+        </>}
+        {out?.res === 'bound' && !out.id && <Btn block onClick={close}>Close</Btn>}
+        {out?.res === 'essence' && <>
+          <p class="extract__gain"><EssenceMark size={18} /> <Facts items={[<>Shadow Essence <span class="grant">+{l.essence}</span></>, <>Held: <span class="num">{s.shadows.essence}</span></>]} /></p>
+          <Btn block onClick={close}>Close</Btn>
+        </>}
+        {out?.res === 'lost' && <>
+          <p class="warn">The mana has dispersed.</p>
+          <Btn block onClick={close}>Close</Btn>
+        </>}
+      </div>
     </div>
   );
 }
@@ -128,7 +135,23 @@ function Extraction({ l, close, onResult }: { l: raid.Lingering; close: () => vo
 /** How a reach for a lingering Shadow ended: it held and joined, it held and became Essence, it failed with reaches left, or the last failed. */
 type Reach = 'bound' | 'essence' | 'failed' | 'lost';
 
-export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & object; r: raid.RaidResult; onDone: (next?: Dungeon) => void }) {
+/** What a hunter just carried out could do about it: the first of these that waits on them, a tap from its window. */
+function NextStep({ s }: { s: Save }) {
+  const sp = skilltree.canSpend(s) ? skilltree.points(s) : 0;
+  const next = s.hunter.points > 0 ? { t: 'Ability Points to spend', n: s.hunter.points, g: 'up', go: openStatus }
+    : gear.upgradeCount(s) > 0 ? { t: 'Better gear to wear', n: gear.upgradeCount(s), g: 'Weapon', go: openEquipment }
+      : sp > 0 ? { t: 'Skill Points to spend', n: sp, g: 'spark', go: openSkills }
+        : shadows.squad(s).length < shadows.slots(s) && s.shadows.army.length > shadows.squad(s).length ? { t: 'Shadows to deploy', n: s.shadows.army.length - shadows.squad(s).length, g: 'roster', go: () => openArmy() }
+          : null;
+  if (!next) return null;
+  return (
+    <button type="button" class="nextstep" onClick={() => { sfx.tap(); next.go(); }}>
+      <Glyph name={next.g} /><span>{next.t}</span><b class="num">{next.n}</b><Glyph name="chevron" />
+    </button>
+  );
+}
+
+export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonById> & object; r: raid.RaidResult; onDone: (next?: Dungeon) => void; fell?: string }) {
   const s = useSave();
   // Everything the run found, to turn over by its grade (ui/loot.tsx): the blueprints first, then any piece found whole.
   // A blueprint a Feat paid turns over in its Challenge's row, not among them (`featFinds`).
@@ -145,7 +168,7 @@ export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & 
   const [joined, setJoined] = useState<Record<number, string>>({});
   /** The extraction of a lingering Shadow, opened from its alert: the System's sheet, with the hold. */
   const openExtraction = (i: number) => openSheet({
-    title: 'Notification', system: { kind: 'shadow' },
+    title: 'Notification', system: { kind: 'shadow' }, stage: true, banner: () => null,
     render: (close) => <Extraction l={r.lingering[i]} close={close} onResult={(res, id) => {
       setReach((x) => ({ ...x, [i]: res }));
       if (id) setJoined((x) => ({ ...x, [i]: id }));
@@ -197,12 +220,27 @@ export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & 
       : r.spire ? (r.spire.best ? null : 'The week closed while you were inside, so it does not count this week.')
         : trial ? `The last of the Chosen is down: ${r.depth} in a row.`
           : rifted ? 'Another Rift opens at midnight.'
-            : `${d.name} is closed. A new ${d.rank}-Rank Gate has opened on the board.`
+            : 'A new Gate has opened on the board.'
     : r.outcome === 'withdrawn'
       ? rifted ? 'Another Rift opens at midnight.' : d.floor ? `From the rest on Floor ${d.floor + r.steps - 1}. These floors stay as they are until Monday.`
         : r.rooms ? `${r.steps} of ${r.rooms} rooms cleared. The Gate is still open.` : `Step ${r.steps} of ${r.depth}. The Gate is still open.`
       : trial ? 'The Trial opens again tomorrow. Proven Gates stay proven.'
         : r.carried ? r.carried.fatigue ? `You are on ${r.carried.hp} HP, with Fatigue +${r.carried.fatigue}.` : `You are on ${r.carried.hp} HP. The first time costs no Fatigue.` : null;
+  // The weapon carried in, growing familiar: the System reports it, and a rank reached says so.
+  const famUp = !!r.familiarity && r.familiarity.rankTo > r.familiarity.rankFrom;
+  const famRow = r.familiarity && (() => {
+      const f = r.familiarity;
+      const up = f.rankTo > f.rankFrom;
+      return (
+        <div class="alerts">
+          <SysAlert delay={250} class={`famalert ${up ? 'is-up' : ''}`} icon={<Glyph name="Weapon" />}
+            aside={<span class="fampips" aria-label={`Familiarity ${f.rankTo} of ${forge.FAMILIARITY_MAX}`}>{Array.from({ length: forge.FAMILIARITY_MAX }, (_, i) => <i key={i} class={i < f.rankTo ? 'is-on' : ''} />)}</span>}
+            sub={up ? undefined : <>Familiarity points <span class="grant num">+{f.to - f.from}</span></>}>
+            <strong>[{gear.gearDef(f.defId)?.name}]</strong> {up ? <>Familiarity: {f.rankFrom} → <span class="grant">{f.rankTo}</span></> : <>Familiarity {f.rankTo}</>}
+          </SysAlert>
+        </div>
+      );
+  })();
   return (
     <div class={`arena arena--results is-${r.outcome}`} role="dialog" aria-label={title}>
       {turn.flash}{rowTurn.flash}
@@ -219,8 +257,10 @@ export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & 
             <span class="rhead__gate"><RankPlate rank={d.rank} size={22} /><span class="label">{d.name}</span></span>
             <h2>{title}</h2>
             <i class="rhead__rule" aria-hidden="true" />
+            {r.outcome === 'defeated' && fell && <p class="rhead__fell">Defeated by <b>{fell}</b></p>}
             {line && <p class="muted">{line}</p>}
           </header>
+          {r.outcome === 'defeated' && <NextStep s={s} />}
           {/* What the run paid, large and unframed, then the hunter's condition as bars. */}
           <div class={`rpay ${ember > 0 ? 'has-3' : ''}`}>
             {/* The figures alone: what qualified them said nothing the hunter needs (the owner's call). */}
@@ -254,13 +294,6 @@ export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & 
         {(mats.length > 0 || found.length > 0 || (r.shadowLoot ?? []).length > 0) && (
           <section class="rsec rband spoils" aria-label="Spoils">
             <header class="exsec__head"><span class="label">Spoils</span><i aria-hidden="true" />{found.length > 0 && <small>{faceDown ? 'Tap to reveal' : 'Tap a find for its card'}</small>}</header>
-            {mats.length > 0 && <span class="rmats">{mats.map(([id, n]) => (
-              <span key={id} class="rmat" data-rarity={forge.materialById(id)?.rank}>
-                <span class="rmat__art"><MatArt id={id} size={34} /></span>
-                <b class="num grant">+{group(n)}</b>
-                <small>{forge.materialById(id)?.name ?? id}</small>
-              </span>
-            ))}</span>}
             {found.length > 0 && (
               <div class="loot">
                 <div class="haul">
@@ -279,6 +312,13 @@ export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & 
                 )}
               </div>
             )}
+            {mats.length > 0 && <span class="rmats">{mats.map(([id, n]) => (
+              <span key={id} class="rmat" data-rarity={forge.materialById(id)?.rank}>
+                <span class="rmat__art"><MatArt id={id} size={34} /></span>
+                <b class="num grant">+{group(n)}</b>
+                <small>{forge.materialById(id)?.name ?? id}</small>
+              </span>
+            ))}</span>}
             {/* Shadow equipment from a Shadows' cache, in the Shadows' violet: it waits in the hold on the Shadows screen. */}
             {(r.shadowLoot ?? []).length > 0 && (
               <div class="rshade">
@@ -297,31 +337,25 @@ export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & 
             {r.kit && Object.entries(r.kit).map(([id, n]) => <SysAlert key={id} delay={180} icon={<Glyph name="flash" />}>You have acquired <strong>[Item: {THROWABLES.find((k) => k.id === id)?.name ?? 'Potion'}]</strong> <span class="grant num">×{n}</span></SysAlert>)}
           </div>
         )}
-        {(r.seals.length > 0 || r.drops > 0) && (
-          <div class="alerts">
-            {r.seals.length > 0 && <SysAlert fyi delay={150} icon={<Glyph name="lock" />}><strong>[Seals]</strong> {r.seals.map((id) => SEALS[id].name).join(', ')}{r.outcome === 'defeated' ? '. Carried out: nothing is paid.' : '. Their pay is in what the run left.'}</SysAlert>}
-            {r.drops > 0 && <SysAlert fyi delay={200} icon={<Glyph name="bone" />}><strong>[Special drops]</strong> <span class="grant num">{r.drops}</span> {r.drops === 1 ? 'creature' : 'creatures'} defeated the way their condition asks.</SysAlert>}
-          </div>
+        {/* What grew a little: said in one row, and opened by whoever wants it. A Familiarity rank reached stands on its own, above. */}
+        {famUp && famRow}
+        {(r.seals.length > 0 || r.drops > 0 || (r.familiarity && !famUp)) && (
+          <details class="rmore">
+            <summary><b>Progress</b><small>{[r.seals.length ? 'Seals' : '', r.drops ? 'Special drops' : '', r.familiarity && !famUp ? 'Familiarity' : ''].filter(Boolean).join(', ')}</small><Glyph name="chevron" /></summary>
+            {(r.seals.length > 0 || r.drops > 0) && (
+              <div class="alerts">
+                {r.seals.length > 0 && <SysAlert delay={150} icon={<Glyph name="lock" />}><strong>[Seals]</strong> {r.seals.map((id) => SEALS[id].name).join(', ')}{r.outcome === 'defeated' ? '. Carried out: nothing is paid.' : '. Their pay is in what the run left.'}</SysAlert>}
+                {r.drops > 0 && <SysAlert delay={200} icon={<Glyph name="bone" />}><strong>[Special drops]</strong> <span class="grant num">{r.drops}</span> {r.drops === 1 ? 'creature' : 'creatures'} defeated the way their condition asks.</SysAlert>}
+              </div>
+            )}
+            {!famUp && famRow}
+          </details>
         )}
-        {/* The weapon carried in, growing familiar: the System reports it, and a rank reached says so. */}
-        {r.familiarity && (() => {
-          const f = r.familiarity;
-          const up = f.rankTo > f.rankFrom;
-          return (
-            <div class="alerts">
-              <SysAlert fyi delay={250} class={`famalert ${up ? 'is-up' : ''}`} icon={<Glyph name="Weapon" />}
-                aside={<span class="fampips" aria-label={`Familiarity ${f.rankTo} of ${forge.FAMILIARITY_MAX}`}>{Array.from({ length: forge.FAMILIARITY_MAX }, (_, i) => <i key={i} class={i < f.rankTo ? 'is-on' : ''} />)}</span>}
-                sub={up ? undefined : <>Familiarity points <span class="grant num">+{f.to - f.from}</span></>}>
-                <strong>[{gear.gearDef(f.defId)?.name}]</strong> {up ? <>Familiarity: {f.rankFrom} → <span class="grant">{f.rankTo}</span></> : <>Familiarity {f.rankTo}</>}
-              </SysAlert>
-            </div>
-          );
-        })()}
         {/* A Chosen felled and a level proved: alerts, as everything the System reports here is. */}
         {(r.chosen || r.ascended !== null) && (
           <div class="alerts">
             {r.chosen && (
-              <SysAlert kind="gates" fyi delay={450} class="is-chosen"
+              <SysAlert kind="gates" delay={450} class="is-chosen"
                 icon={r.chosen.item ? <GearArt item={r.chosen.item} size={38} /> : <Glyph name="crown" />}
                 onTap={r.chosen.item ? () => openItem(r.chosen!.item!.id) : undefined}
                 label={r.chosen.item ? `You have acquired ${gear.defOf(r.chosen.item)?.name}. Open its card.` : undefined}
@@ -333,7 +367,7 @@ export function Results({ d, r, onDone }: { d: ReturnType<typeof dungeonById> & 
               </SysAlert>
             )}
             {r.ascended !== null && (
-              <SysAlert kind="gold" fyi delay={600} class="is-ascended" icon={<Glyph name="up" />}
+              <SysAlert kind="gold" delay={600} class="is-ascended" icon={<Glyph name="up" />}
                 sub={<Facts items={[`[Ascension ${r.ascended}: ${ascension.levelInfo(r.ascended).name}]`, <>Upgrade limit: Perfect <span class="grant">+{r.ascended * OVERCHARGE.per}</span></>, <>Marks <span class="grant">+1</span></>]} />}>
                 <span class="grant">ACCESS GRANTED: ASCENSION {r.ascended}</span>
               </SysAlert>

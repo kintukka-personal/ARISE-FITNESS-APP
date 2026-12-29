@@ -63,6 +63,8 @@ const statusLines = (u: UnitView, st: string) => {
 };
 
 const short = (name: string) => name.replace(/^Shadow /, '');
+/** One word for a unit: a hunter's first name, a creature's last. Two of a family are never the same word. */
+const called = (u: Pick<UnitView, 'name' | 'tag'>) => { const w = short(u.name).split(' '); return u.tag === 'ally' ? w[0] : w[w.length - 1]; };
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 
 // ------------------------------------------------------------------ the scene
@@ -101,7 +103,7 @@ function readIntent(i: IntentView, foes: UnitView[], party: UnitView[], t?: Thre
   const all = !i.kind && a?.profile === 'all';
   const helps = i.kind === 'shield' || i.kind === 'rally' || i.kind === 'drink' || a?.profile === 'support';
   const glyph = i.broken ? 'close' : i.kind === 'shield' ? 'shield' : i.kind === 'rally' ? 'up' : i.kind === 'mark' ? 'eye' : i.kind === 'drink' ? 'potion' : pips ? 'timer' : a?.profile === 'support' ? 'up' : a?.type === 'magic' ? 'bolt' : 'power';
-  const what = i.broken ? 'Broken' : i.kind === 'shield' ? 'Shield' : i.kind === 'rally' ? 'Rally' : i.kind === 'drink' ? 'Heal' : all ? 'All' : a?.profile === 'support' ? 'Its side' : you || i.at === 'hero' ? 'You' : at ? short(at.name).split(' ').slice(-1)[0] : '';
+  const what = i.broken ? 'Broken' : i.kind === 'shield' ? 'Shield' : i.kind === 'rally' ? 'Rally' : i.kind === 'drink' ? 'Heal' : all ? 'All' : a?.profile === 'support' ? 'Its side' : you || i.at === 'hero' ? 'You' : at ? called(at) : '';
   const inflicts = !i.kind ? (a?.inflicts ?? []).filter((st) => STATUS_TEXT[st]) : [];
   const lines = [
     i.broken ? 'Its move is lost.'
@@ -165,9 +167,9 @@ function StatusPip({ u, st, tell }: { u: UnitView; st: string; tell: Tell }) {
   const n = counts(st) ? u.turns[st] : undefined;
   const good = STATUS[st]?.good || st === 'Covered';
   return (
-    <button type="button" class={`pip pip--${st.toLowerCase()} ${good ? (u.side === 'e' ? 'is-foegood' : 'is-good') : ''}`} aria-label={`${st}${n ? `, turns left ${n}` : ''}`}
+    <button type="button" class={`stp stp--${st.toLowerCase()} ${good ? (u.side === 'e' ? 'is-foegood' : 'is-good') : ''}`} aria-label={`${st}${n ? `, turns left ${n}` : ''}`}
       onClick={(e) => { e.stopPropagation(); sfx.blip(); tell(e.currentTarget, st, statusLines(u, st)); }}>
-      <StatusMark name={st} />{n ? <b class="pip__turns num">{n}</b> : null}
+      <StatusMark name={st} />{n ? <b class="stp__turns num">{n}</b> : null}
     </button>
   );
 }
@@ -192,7 +194,7 @@ function Ally({ u, foes, turn, acting, covered, onWard, tell }: { u: UnitView; f
         <span class="ally__face" aria-hidden="true">
           {u.face?.creature ? <Portrait id={u.face.creature} tone="shadow" /> : <HunterFace lead={u.face?.lead} size="100%" tone={hero ? 'you' : 'ally'} who={hero ? undefined : u.name} />}
         </span>
-        <span class="ally__name">{hero ? 'You' : short(u.name)}</span>
+        <span class="ally__name">{hero ? 'You' : u.tag === 'ally' ? called(u) : short(u.name)}</span>
         <Hp pct={(u.hp / Math.max(1, u.mx)) * 100} tone={hero ? 'you' : u.tag === 'shadow' ? 'shadow' : 'ally'} />
         <b class="ally__hp num">{Math.max(0, u.hp)}</b>
         {coming > 0 && <span class="ally__coming" aria-hidden="true"><Glyph name={lethal ? 'skull' : 'power'} />{coming > 1 && <b class="num">{coming}</b>}</span>}
@@ -226,7 +228,7 @@ export function Battlefield({ d, units, turn, aim, onAim, ward, onWard, red, bos
         {ROWS.slice().reverse().map((r) => {
           const here = foes.filter((u) => (u.row ?? 'front') === r);
           return here.length ? (
-            <div key={r} class={`bf__row is-${r} ${foes.some((u) => (u.row ?? 'front') !== r) ? 'is-shared' : ''}`} role="group" aria-label={`Foes: ${ROW_NAME[r]}`}>
+            <div key={r} data-n={here.length} class={`bf__row is-${r} ${foes.some((u) => (u.row ?? 'front') !== r) ? 'is-shared' : ''}`} role="group" aria-label={`Foes: ${ROW_NAME[r]}`}>
               {here.map((u) => (
                 <Foe key={u.uid} u={u} n={Math.max(here.length, 2)} foes={foes} party={party} aimed={!!turn && aim === u.uid} round={round} sight={sight} tell={tell}
                   far={!!turn && u.hp > 0 && !(turn.reach.Strike ?? turn.foes).includes(u.uid)}
@@ -388,7 +390,7 @@ export function playBeat(stage: HTMLElement | null, b: Beat, ms: number, timed?:
         if (!calm) p.el.animate([{ transform: 'none' }, { transform: 'translateX(16px) skewX(-6deg)', opacity: 0.6, offset: 0.4 }, { transform: 'none' }], { duration: 300 });
       } else if (e.t === 'tick') pop(fx, p.x, y, String(e.dmg), 'is-tick', long, k * 70);
       else if (e.t === 'heal') pop(fx, p.x, y, `+${e.amt}`, 'is-heal', long);
-      else if (e.t === 'status') pop(fx, p.x, p.y + p.h * 0.3 + k * 15, e.s, `is-status ${STATUS[e.s]?.good ? 'is-good' : ''}`, long, 120);
+      else if (e.t === 'status') pop(fx, p.x, p.y + p.h * 0.3 + k * 15, e.s, `is-status ${STATUS[e.s]?.good ? (side === 'foe' ? 'is-foegood' : 'is-good') : ''}`, long, 120);
       else if (e.t === 'break') { pop(fx, p.x, y, 'Broken', 'is-crit is-word', long, 60); heavy = true; }
       else if (e.t === 'guard') pop(fx, p.x, y, 'Guard', 'is-guard is-word', long);
       else if (e.t === 'stun') pop(fx, p.x, y, 'Stunned', 'is-status', long);
@@ -438,6 +440,7 @@ export function actsOf({ turn, units, aim, ward, toss, sight, dry, level }: {
 }): { main: Act[]; side: Act[] } {
   const hp = (uid: string) => units.find((u) => u.uid === uid)?.hp ?? 0;
   const name = (uid?: string | null) => units.find((u) => u.uid === uid)?.name ?? '';
+  const calledAt = (uid: string) => { const u = units.find((x) => x.uid === uid); return u ? called(u) : ''; };
   // An action goes at the foe aimed at while it can reach it, else at the nearest to defeat it can.
   const target = (use: string) => {
     const can = turn.reach[use] ?? turn.foes;
@@ -480,7 +483,7 @@ export function actsOf({ turn, units, aim, ward, toss, sight, dry, level }: {
     { use: 'Guard', name: 'Guard', glyph: 'shield', kind: 'guard', sub: less,
       lines: [`Damage taken ${less} until your next turn. Every skill returns ${GUARD_REST} turn sooner.`, coming.length ? (sight ? `Incoming ${sum(coming, 'hit')}. Guarded, ${sum(coming, 'guarded')}.` : `Aimed at you: ${coming.length}.`) : 'Nothing is aimed at you.'] },
   ];
-  if (ward) side.push({ use: COVER, name: COVER, glyph: 'cover', kind: 'guard', at: ward, sub: short(name(ward)).split(' ').slice(-1)[0],
+  if (ward) side.push({ use: COVER, name: COVER, glyph: 'cover', kind: 'guard', at: ward, sub: calledAt(ward),
     lines: [`Take what is aimed at ${name(ward)}, guarded, until your next turn.`, onWard.length ? (sight ? `On them ${sum(onWard, 'hit')}. On you ${sum(onWard, 'guarded')}.` : `Aimed at them: ${onWard.length}.`) : 'Nothing is aimed at them.', ...(turn.allies.length > 1 ? ['Tap another ally to cover them instead.'] : [])] });
   side.push(turn.row === 'front'
     ? { use: MOVE, name: 'Step Back', glyph: 'down', kind: 'move', sub: ROW_NAME.rear, lines: [`To the ${ROW_NAME.rear}. Melee cannot reach you while anyone stands in the ${ROW_NAME.front}. Your own melee lands at ${Math.round(REAR_MELEE * 100)}% from there.`] }

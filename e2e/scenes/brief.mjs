@@ -32,8 +32,8 @@ export async function run(ctx) {
   // The head holds the bag: the throwable to carry in is readied from its wheel.
   await page.locator('.sheet.is-top .bhero__bag .bagmark').click(); await settle();
   await page.locator('.bagwheel__slot[aria-label^="Ember Flask"]').click(); await snap('brief-bag');
-  await page.locator('.bagwheel__hub .btn', { hasText: /^Ready$/ }).click(); await settle();
-  if (!(await page.locator('.toast', { hasText: 'Ember Flask readied.' }).count())) throw new Error('THE BAG ON THE BRIEF DID NOT READY THE THROWABLE');
+  await page.locator('.bagwheel__hub .btn', { hasText: /^Ready$/ }).click();
+  if (!(await page.waitForSelector('.toast:has-text("Ember Flask readied.")', { timeout: 4000 }).catch(() => null))) throw new Error('THE BAG ON THE BRIEF DID NOT READY THE THROWABLE');
   // Everything else about the Gate is a chip away. Seals: a tap each; one pressed adds its Ember and says what it does,
   // and the odds in its window answer it.
   await chip('seals');

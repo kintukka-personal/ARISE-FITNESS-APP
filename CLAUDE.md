@@ -233,6 +233,9 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   time on the field (`lessonOf` in `screens/Arena.tsx`), never a window over the fight.
 - A screen shows what the hunter acts on now; the rest is one tap away in a sheet, never cut. Before adding a line to a
   screen, look for what it replaces.
+- A moment that deserves the whole screen (an extraction, a piece forged) is a sheet opened with `stage`
+  (`ui/overlays.tsx`, `styles/moments.css`). Keep them few. Toasts show one at a time, and no report takes itself off a
+  screen before it is read.
 - The styles are loaded in order (`src/main.tsx`), the later sheets over the older. New rules go in the later ones.
 - Copy that quotes a number reads it from the engine's constants (see `screens/Guide.tsx`), so the
   text cannot drift from the rules.

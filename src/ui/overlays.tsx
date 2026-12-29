@@ -57,6 +57,8 @@ export interface Hold {
   /** What the button finishes on when `decide` says the act did not take. */
   failed?: string;
   tick?: (step: number, of: number) => void;
+  /** How far the hold has got, 0 to 1, as it goes and as it falls back: what stands behind it moves with it. */
+  charge?: (f: number) => void;
   seal?: () => void;
   /** The sound of it not taking. */
   fail?: () => void;
@@ -168,6 +170,7 @@ export function HoldButton({ hold, onFire, disabled, decide }: { hold: Hold; onF
     const step = (now: number) => {
       const f = Math.min(1, (now - t0) / ms);
       setP(f);
+      hold.charge?.(f);
       const n = Math.floor(f * ticks);
       while (ticked < n && ticked < ticks) {
         ticked++;
@@ -198,6 +201,7 @@ export function HoldButton({ hold, onFire, disabled, decide }: { hold: Hold; onF
     cancelAnimationFrame(raf.current);
     setState('idle');
     setP(0);
+    hold.charge?.(0);
   };
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   return (
@@ -328,6 +332,8 @@ interface SheetOpts {
    * their condition), the close beside it. The title still names the sheet to a screen reader.
    */
   banner?: () => ComponentChildren;
+  /** A moment, not a page: the whole screen, dark, with nothing of what is behind it (a Shadow raised, a piece forged). */
+  stage?: boolean;
 }
 interface OpenSheet extends SheetOpts { id: number }
 
@@ -362,7 +368,7 @@ function Sheet({ s, top }: { s: OpenSheet; top: boolean }) {
   );
   if (s.system) {
     return (
-      <div class={`sheet ${top ? 'is-top' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div class={`sheet ${top ? 'is-top' : ''} ${s.stage ? 'is-stage' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div class="sheet__scrim" onClick={close} />
         <section class={`sheet__panel sysframe sysframe--${s.system.kind ?? 'system'}`}>
           <Rail at="top" />
@@ -404,15 +410,34 @@ let toastSeq = 0;
 
 export function toast(msg: string, kind?: ToastKind) {
   const id = ++toastSeq;
-  toasts.set([...toasts.get(), { id, msg, kind }].slice(-3));
-  setTimeout(() => toasts.set(toasts.get().filter((t) => t.id !== id)), 2800);
+  toasts.set([...toasts.get().slice(-5), { id, msg, kind }]);
+  if (toasts.get()[0].id === id) said = performance.now();
+  sayNext();
+}
+
+/** One at a time: each stands `STAYS` alone, and gives way after `BRIEFLY` to one waiting behind it. */
+const STAYS = 2600;
+const BRIEFLY = 1100;
+let said = 0;
+let due = 0;
+function sayNext() {
+  clearTimeout(due);
+  const [t, ...rest] = toasts.get();
+  if (!t) return;
+  due = window.setTimeout(() => {
+    toasts.set(toasts.get().filter((x) => x.id !== t.id));
+    said = performance.now();
+    sayNext();
+  }, Math.max(0, said + (rest.length ? BRIEFLY : STAYS) - performance.now()));
 }
 
 function ToastHost() {
-  const list = toasts.use();
+  const [t] = toasts.use();
+  // Over a window, it is said at the foot, clear of the window's name and its close.
+  const low = sheets.use().length > 0;
   return (
-    <div class="toasts" aria-live="polite">
-      {list.map((t) => <div key={t.id} class={`toast toast--${t.kind ?? 'info'}`}>{t.msg}</div>)}
+    <div class={`toasts ${low ? 'is-low' : ''}`} aria-live="polite">
+      {t && <div key={t.id} class={`toast toast--${t.kind ?? 'info'}`}>{t.msg}</div>}
     </div>
   );
 }

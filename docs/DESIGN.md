@@ -404,8 +404,7 @@ fight was tried and did not narrow it.
   Chosen defeated and a level proved. `SysAlert` took a second, smaller line and a meter along its
   foot for them; the meter moves from where it stood once the alert lands, and a level gained fills
   it, lights it and starts it again.
-  An alert that only reports goes when it is tapped, or of itself eight seconds after it lands
-  (`ALERT_STAYS`); one that opens something (a lingering Shadow, a masterwork) stays until it is used.
+  A report stays where it is: nothing takes itself off a screen before it is read.
 - **Skip keeps the log.** At Skip the fight plays out at once between the hunter's turns, as before,
   but its lines are still written, so what happened since the last turn can be read.
 - **XP, one word.** The hunter's and a Shadow's are XP everywhere a player reads them, the Guide
@@ -3927,6 +3926,12 @@ found, and what was decided:
   tap, and the place shows behind it. Only the drawing turns.
 - **Results lead with what matters:** the outcome, then the Shadow that lingers, then the loot, then the challenges, with
   the way out always at the foot.
+- **The two best moments were rows in a list.** An extraction and a forged piece now each take the whole screen
+  (`SheetOpts.stage`): the creature comes apart, ARISE, and the Shadow stands up out of it; three blows on the anvil,
+  and the piece is there with its power beside the one worn.
+- **A defeat said only that it was one.** It now names what beat the hunter and offers the one step that helps most:
+  points to spend, better gear in the bag, a Shadow to deploy.
+- **The deck never opens on a Gate the hunter would lose**, and what only grew a little on a run is one row, `Progress`.
 - **The first evening opened twelve windows before a fight.** Accepting the System now drops the hunter into the
   Practice Gate, which fights with their first skill and teaches on the field. The rest opens as the climb gives it a use
   (`core/opens.ts`).

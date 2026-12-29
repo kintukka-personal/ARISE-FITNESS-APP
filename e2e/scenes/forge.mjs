@@ -24,10 +24,11 @@ export async function run(ctx) {
   if (!(await page.locator('.sheet.is-top .piecehero__score', { hasText: /Equipment Power/i }).count()) || !(await page.locator('.sheet.is-top .piecehero__score b', { hasText: /^[\d.]+k?-[\d.]+k?$/ }).count())) throw new Error('THE BLUEPRINT\'S EQUIPMENT POWER IS NOT A RANGE AS POWER IS SHOWN');
   const held = await page.locator('.sheet.is-top .heldrow').count();
   await page.locator('.sheet.is-top .forgebtn').click(); 
-  await page.waitForSelector('.sheet.is-top .recipe__reveal .flip.is-open', { timeout: 5000 }).catch(() => {}); await settle();
+  // Three blows on the anvil, then the piece: its name, its power, and a tap from being worn.
+  await page.waitForSelector('.anvil.is-done .anvil__say h3', { timeout: 5000 }).catch(() => { throw new Error('THE ANVIL GAVE NO PIECE'); }); await settle();
+  await snap('blueprint-forged');
+  await close(); await settle();
   if ((await page.locator('.sheet.is-top .heldrow').count()) !== held + 1) throw new Error('FORGING PUT NO PIECE IN THE BAG');
-  if (!(await page.locator('.sheet.is-top .recipe__reveal .flip.is-open').count())) throw new Error('THE FORGED PIECE WAS NOT TURNED OVER');
-  await page.locator('.sheet.is-top .recipe__reveal').scrollIntoViewIfNeeded(); await snap('blueprint-forged');
   // A material tapped is tracked: its tile carries the anvil, and so will every Gate on the board that leaves it.
   // Track Missing tracks every material the recipe is short of at once.
   if (await page.locator('.sheet.is-top .trackall').count()) {

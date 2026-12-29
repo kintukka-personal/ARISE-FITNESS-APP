@@ -5,6 +5,7 @@
  * before it plays, so leaving at any point and coming back lands in the same place.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { music, sfx } from '@/audio/audio';
 import type { Ev, Turn } from '@/core/combat';
 import { Tip, tipAt, type TipAt, type TipText } from '@/ui/tip';
@@ -65,7 +66,12 @@ const POINT: Record<FightMoment, string> = { strike: 'Strike', guard: 'Guard', c
 /** A hit worth meeting: this much of the health of whoever it lands on. */
 const HEAVY = 0.18;
 /** What this turn has to teach that the hunter has not been told, the plainest first. */
+/** Gates cleared past which the fight teaches nothing. */
+const TAUGHT = 12;
+
 function lessonOf(t: Turn, units: UnitView[]): FightMoment | null {
+  // A hunter who came up before the lessons were said needs none of them.
+  if (store.get().gates.clears >= TAUGHT) return null;
   const heard = store.get().story;
   const heavy = (x: Turn['threats'][number]) => { const u = units.find((v) => v.uid === x.at); return !!u && x.soon && (x.hit?.hi ?? 0) >= u.hp * HEAVY; };
   const holds: [FightMoment, boolean][] = [
@@ -94,6 +100,9 @@ function PaceMenu({ pace, setPace, auto, toggleAuto }: { pace: Pace; setPace: (p
     </div>
   );
 }
+
+/** The foes' turns in a round, in beats, however many of them act. */
+const FOE_SPAN = 4;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -446,6 +455,10 @@ export function Arena() {
     const beats = toBeats(log.slice(from));
     // The party strikes as a party: an ally's blow starts while the last ally's is still landing.
     const byAlly = (b?: (typeof beats)[number]) => { const e = b?.ev[0]; return !!e && e.t === 'hit' && e.a !== 'hero' && !e.a.startsWith('e'); };
+    // A crowd acts as a crowd: however many foes stand there, their turns together take no longer than `FOE_SPAN` beats.
+    const byFoe = (b?: (typeof beats)[number]) => { const e = b?.ev[0]; return !!e && b.kind === 'act' && 'a' in e && typeof e.a === 'string' && e.a.startsWith('e'); };
+    const crowd = Math.max(1, beats.filter(byFoe).length);
+    const foeShare = Math.min(1, FOE_SPAN / crowd);
     for (const [n, b] of beats.entries()) {
       const p = paceRef.current;
       const ls = lines(b, name, drop);
@@ -468,7 +481,7 @@ export function Arena() {
       else if (b.ev.some((e) => e.t === 'hit')) sfx.blow(b.ev.some((e) => e.t === 'hit' && e.crit), b.ev.some((e) => e.t === 'hit' && e.a.startsWith('e')));
       else if (b.ev.some((e) => e.t === 'miss')) sfx.whiff();
       else if (b.ev.some((e) => e.t === 'heal')) sfx.success();
-      await sleep(PACE[p] * (b.kind === 'round' ? 0.2 : byAlly(b) && byAlly(beats[n + 1]) ? 0.12 : 1 - IMPACT));
+      await sleep(PACE[p] * (b.kind === 'round' ? 0.2 : byAlly(b) && byAlly(beats[n + 1]) ? 0.12 : Math.max(0.1, (byFoe(b) && byFoe(beats[n + 1]) ? foeShare : 1) - IMPACT)));
     }
     setUnits(local.map(copyOf));
     return log.length;
@@ -555,7 +568,7 @@ export function Arena() {
       for (const b of toBeats(ch.log)) apply(local, b);
       at = ch.log.length;
       setUnits(local.map(copyOf));
-      say([{ text: '▸ Chamber resumed.', tone: 'muted' }]);
+      say([{ text: '▸ Fight resumed.', tone: 'muted' }]);
     }
     at = await show(ch.log, at, local);
     while (ch.turn) {
@@ -600,7 +613,7 @@ export function Arena() {
     if (next && !went) await enterGate(next);
   }
 
-  if (phase === 'results' && result) return <Results d={d} r={result} onDone={leave} />;
+  if (phase === 'results' && result) return <Results d={d} r={result} onDone={leave} fell={room?.label} />;
 
   // Foresight: every foe's damage and chance to hit shown, on its card and on Guard and Cover.
   const sight = skilltree.foresees(s);
@@ -625,7 +638,7 @@ export function Arena() {
   // The step underway, or about to be taken; a rest or cache already done still counts as where you stand.
   const here = !run ? 1 : Math.min(depth, raid.pending(d, run) || phase !== 'node' ? run.at + 1 : run.at);
   // The Spire's block goes by its floors under the Spire's name; anything else by its own name.
-  const head = phase === 'node' && panel ? nodeName(panel.node, run) : onMap ? (spire.isSpire(d) ? d.name.split(': ').slice(1).join(': ') || d.name : d.name) : room?.label ?? '…';
+  const head = phase === 'node' && panel ? nodeName(panel.node, run) : onMap ? (spire.isSpire(d) ? d.name.split(': ').slice(1).join(': ') || d.name : d.name) : room?.label.replace(/ and (\d+) more$/, ' +$1') ?? '…';
   // On the map, the head is the Gate's title card, as Persona 3 Reload names a floor as the party steps onto it:
   // what kind of Gate it is and where in it the hunter stands, small, over its name.
   const stand = run && m && !m.tower ? raid.standing(d, run) : null;
@@ -701,6 +714,11 @@ export function Arena() {
  * fought against the par of the fights won, its mark the medal they are on pace for, each by its mark over its
  * word; under it, each blessing taken, as Hades lines its boons. No box: it is read, not acted on.
  */
+/** One figure of the run, and what it is a tap away. */
+function Stat({ cls, label, title, text, tell, children }: { cls?: string; label: string; title: string; text: string; tell: Tell; children: ComponentChildren }) {
+  return <button type="button" class={`runhud__stat ${cls ?? ''}`} aria-label={label} onClick={(e) => { sfx.blip(); tell(e.currentTarget, title, [text]); }}>{children}</button>;
+}
+
 function RunHud({ s, d, tell }: { s: ReturnType<typeof useSave>; d: NonNullable<ReturnType<typeof dungeonById>>; tell: Tell }) {
   const run = s.gates.raid;
   if (!run) return null;
@@ -720,13 +738,13 @@ function RunHud({ s, d, tell }: { s: ReturnType<typeof useSave>; d: NonNullable<
         <span class="runhud__hp" aria-label={`Your HP: ${hp} of ${hero.maxHp}`}>
           <Glyph name="heart" /><b class="num">{hp}</b><i aria-hidden="true"><i style={`transform: scaleX(${Math.min(1, hp / Math.max(1, hero.maxHp))})`} /></i>
         </span>
-        <span class="runhud__stat" aria-label={`Allies standing: ${up} of ${party.length - 1}`}><Glyph name="roster" /><b class="num">{up}/{party.length - 1}</b></span>
-        <span class="runhud__stat is-shard" aria-label={`Banked: ${run.purse ?? 0} Mana Shards`}><Shard size={14} /><b class="num">{run.purse ?? 0}</b></span>
-        {found > 0 && <span class="runhud__stat" aria-label={`Found: ${found}`}><Glyph name="roomCache" /><b class="num">{found}</b></span>}
+        <Stat label={`Allies standing: ${up} of ${party.length - 1}`} title="Party" text="Allies still standing. One who falls stays down for the run." tell={tell}><Glyph name="roster" /><b class="num">{up}/{party.length - 1}</b></Stat>
+        <Stat cls="is-shard" label={`Banked: ${run.purse ?? 0} Mana Shards`} title="Banked" text="Mana Shards found so far, paid when you walk out. Carried out, you lose them." tell={tell}><Shard size={14} /><b class="num">{run.purse ?? 0}</b></Stat>
+        {found > 0 && <Stat label={`Found: ${found}`} title="Found" text="Materials and pieces found so far, paid when you walk out." tell={tell}><Glyph name="roomCache" /><b class="num">{found}</b></Stat>}
         {graded && rounds > 0 && (
-          <span class={`runhud__stat runhud__par ${pace ? `is-${pace}` : ''}`} aria-label={`Rounds: ${rounds}, par so far ${parNow}${pace ? `, on ${pace} pace` : ''}`}>
+          <Stat cls={`runhud__par ${pace ? `is-${pace}` : ''}`} label={`Rounds: ${rounds}, par so far ${parNow}${pace ? `, on ${pace} pace` : ''}`} title="Par" text="Your rounds against the rounds these fights should take. Fewer earns a better medal." tell={tell}>
             {pace ? <Medal id={pace} size={16} /> : <Glyph name="timer" />}<b class="num">{parNow ? `${rounds}/${parNow}` : rounds}</b>
-          </span>
+          </Stat>
         )}
       </div>
       {(run.blessings ?? []).length > 0 && (

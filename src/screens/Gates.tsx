@@ -18,6 +18,7 @@ import * as marks from '@/core/marks';
 import { GATES_LINE } from '@/data/narrative';
 import * as system from '@/ui/system';
 import * as raid from '@/core/raid';
+import * as gear from '@/core/gear';
 import * as shop from '@/core/shop';
 import * as story from '@/core/story';
 import type { Dungeon, Rank, Save } from '@/core/types';
@@ -89,7 +90,23 @@ function deckOf(s: Save, gates: Dungeon[], day: string): Dungeon[] {
     const mark = markOf(s, d, named.has(d.id), day);
     return (mark === 'Association' ? 60 : mark === 'Quest' ? 14 : mark === 'Chosen' ? 10 : 0) + (s.gates.cleared.includes(d.id) ? 0 : 12) + RANKS.indexOf(d.rank as Rank) * 10;
   };
-  return gates.filter((d) => entryBlock(s, d) !== 'licence' && !s.gates.raid).sort((a, b) => worth(b) - worth(a));
+  const by = gates.filter((d) => entryBlock(s, d) !== 'licence' && !s.gates.raid).sort((a, b) => worth(b) - worth(a));
+  // The deck never opens on a Gate that carries the hunter out: those they can hardly clear go to its end.
+  const at = by.findIndex((d) => leads(s, d, day));
+  return at > 0 ? [...by.slice(at), ...by.slice(0, at)] : by;
+}
+
+/** Whether a Gate may stand first: a few of the System's runs, enough to tell a hopeless one, read once for a hunter as they stand. */
+const LEAD = { runs: 8, rate: 0.25 };
+const led = new Map<string, boolean>();
+function leads(s: Save, d: Dungeon, day: string): boolean {
+  const key = `${day}|${d.id}|${s.hunter.level}|${Math.round(gear.power(s))}|${s.shadows.squad.join()}`;
+  const held = led.get(key);
+  if (held !== undefined) return held;
+  if (led.size > 60) led.clear();
+  const ok = raid.project(s, d, LEAD.runs).rate >= LEAD.rate;
+  led.set(key, ok);
+  return ok;
 }
 
 /** The day's Gates as cards, swiped through: each its own place, what waits at its end, the System's odds, and the way in. */

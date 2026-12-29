@@ -88,17 +88,17 @@ export async function run(ctx) {
   await act('Guard'); await nextTurn();
   await snap('arena-foes');
   // A guard is held to the next turn, so its mark shows no turns left.
-  if (!(await page.locator('.ally--hero .pip--guarded').count())) throw new Error('THE HUNTER GUARDED AND WEARS NO GUARD');
-  if (await page.locator('.ally--hero .pip--guarded .pip__turns').count()) throw new Error('A GUARD SHOWS TURNS LEFT');
+  if (!(await page.locator('.ally--hero .stp--guarded').count())) throw new Error('THE HUNTER GUARDED AND WEARS NO GUARD');
+  if (await page.locator('.ally--hero .stp--guarded .stp__turns').count()) throw new Error('A GUARD SHOWS TURNS LEFT');
   // The log of the fight opens from its last line.
   await page.locator('.bf__tick').click(); await settle();
   if ((await page.locator('.sheet.is-top .fightlog li').count()) < 4) throw new Error('THE FIGHT LOG DOES NOT HOLD THE FIGHT');
   await snap('arena-log'); await close();
   // The flask readied, thrown: the Burning it lands counts its turns on its mark, and a tap on it says them.
   await act('Throw');
-  if (!(await page.waitForSelector('.foe .pip--burning .pip__turns', { timeout: 10000 }).catch(() => null))) throw new Error('A STATUS LANDED SHOWS NO TURNS LEFT');
+  if (!(await page.waitForSelector('.foe .stp--burning .stp__turns', { timeout: 10000 }).catch(() => null))) throw new Error('A STATUS LANDED SHOWS NO TURNS LEFT');
   await nextTurn();
-  const counted = page.locator('.bf button.pip:has(.pip__turns)');
+  const counted = page.locator('.bf button.stp:has(.stp__turns)');
   if ((await page.locator(TURN).isVisible().catch(() => false)) && (await counted.count())) {
     await counted.first().click(); await settle();
     if (!(await page.locator('.tip', { hasText: 'Turns left:' }).isVisible())) throw new Error('A STATUS TAPPED DOES NOT SAY ITS TURNS LEFT');

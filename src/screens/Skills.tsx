@@ -599,7 +599,7 @@ function SkillsSheet() {
   return (
     <div class={`skilltree stack ${shut ? 'is-shut' : ''}`}>
       <div class="st-head">
-        <span class="st-head__class">{cls ? <strong>[Class: {cls.name}]</strong> : <><strong>Unclassified</strong><small>Skills open at D-Rank.</small></>}</span>
+        <span class="st-head__class">{cls ? <strong>[Class: {cls.name}]</strong> : <><strong>Unclassified</strong><small>A class comes at D-Rank.</small></>}</span>
         <span class={`st-head__pts ${due ? 'is-due' : ''}`}>
           <small>Skill Points</small><b class="num">{pts}</b>
         </span>

@@ -16,9 +16,13 @@
 
 /* The foes, sized to the stage: the front the larger, the rear behind it and smaller. */
 .bf__foes { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; container-type: size; padding: 0 6px; }
-.bf__row { display: flex; justify-content: center; align-items: flex-end; gap: 2cqw; --fh: min(58cqh, 210px); }
-.bf__row.is-shared.is-front { --fh: min(39cqh, 170px); }
-.bf__row.is-shared.is-rear { --fh: min(27cqh, 118px); margin-bottom: 1cqh; }
+.bf__row { display: flex; justify-content: center; align-items: flex-end; gap: 2cqw; --fh: min(58cqh, max(230px, 34cqw)); }
+/* Three or more abreast close up into two lines, so each stays large: the last to act stand behind. */
+.bf__row:not(.is-shared):is([data-n='3'], [data-n='4'], [data-n='5'], [data-n='6']) { flex-wrap: wrap-reverse; gap: 1cqh 3cqw; --fh: min(37cqh, max(176px, 26cqw)); }
+.bf__row:not(.is-shared):is([data-n='3'], [data-n='4']) .foe { width: min(46cqw, calc(var(--fh) * 1.12)); }
+.bf__row:not(.is-shared)[data-n='3'] .foe:nth-child(3), .bf__row:not(.is-shared)[data-n='4'] .foe:nth-child(n + 3) { --fh: min(31cqh, max(150px, 22cqw)); }
+.bf__row.is-shared.is-front { --fh: min(39cqh, max(170px, 28cqw)); }
+.bf__row.is-shared.is-rear { --fh: min(27cqh, max(118px, 19cqw)); margin-bottom: 1cqh; }
 .foe { position: relative; display: flex; flex-direction: column; align-items: center; width: min(calc(94cqw / var(--n)), calc(var(--fh) * 1.12)); transition: opacity 420ms var(--ease), filter 300ms; }
 .foe.is-boss { width: min(70cqw, calc(var(--fh) * 1.4)); }
 .foe.is-boss .foe__body { width: min(var(--fh), 100%); }
@@ -62,12 +66,12 @@
 .foe__marks { display: flex; justify-content: center; align-items: center; gap: 3px; min-height: 20px; margin-top: 3px; }
 .foe__marks .dropmark { margin: 0 2px; }
 .foe__marks .dropmark .ico { width: 15px; height: 15px; }
-.pip { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: rgba(60, 10, 22, 0.92); color: #ff97a8; }
-.pip::after { content: ''; position: absolute; inset: -8px -2px; }
-.pip.is-good { background: rgba(6, 50, 36, 0.92); color: var(--verdant); }
-.pip.is-foegood { background: rgba(64, 32, 6, 0.92); color: #ffc48a; }
-.pip .fxmark { width: 13px; height: 13px; }
-.pip__turns { position: absolute; right: -3px; bottom: -4px; min-width: 12px; border-radius: 6px; background: #05070e; color: #fff; font-size: 0.62rem; line-height: 12px; text-align: center; }
+.stp { position: relative; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: rgba(60, 10, 22, 0.92); color: #ff97a8; }
+.stp::after { content: ''; position: absolute; inset: -8px -2px; }
+.stp.is-good { background: rgba(6, 50, 36, 0.92); color: var(--verdant); }
+.stp.is-foegood { background: rgba(64, 32, 6, 0.92); color: #ffc48a; }
+.stp .fxmark { width: 13px; height: 13px; }
+.stp__turns { position: absolute; right: -3px; bottom: -4px; min-width: 12px; border-radius: 6px; background: #05070e; color: #fff; font-size: 0.62rem; line-height: 12px; text-align: center; }
 
 /* What it does next, over its head: at the hunter in red, a help in amber, a wind-up in blue. */
 .foe__intent { position: relative; z-index: 2; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: 26px; margin-bottom: 2px; padding: 0 8px; border-radius: 13px; background: rgba(5, 8, 18, 0.86); color: var(--ink-2); font-size: 0.75rem; font-weight: 700; line-height: 1; white-space: nowrap; transition: opacity 160ms; }
@@ -142,6 +146,7 @@
 .pop.is-heal { color: var(--verdant); }
 .pop.is-status { color: #ff9fb0; font-size: 0.92rem; }
 .pop.is-status.is-good { color: var(--verdant); }
+.pop.is-status.is-foegood { color: #ffc48a; }
 .pop.is-guard { color: #a9c6ff; }
 .pop.is-timed { color: #fff; font-size: 1.35rem; }
 .pop.is-t2 { color: var(--gold); font-size: 1.8rem; }
@@ -198,7 +203,7 @@
 .fightlog .feed { opacity: 1; animation: none; }
 
 @media (max-height: 700px) {
-  .act { height: 78px; } .act.is-small { height: 50px; }
+  .act { height: 78px; } .act.is-small { height: 48px; } .act.is-small .act__num { display: none; }
   .bf__party { padding: 8px 8px 16px; } .ally__face { width: min(46px, 86%); }
 }
 @media (prefers-reduced-motion: reduce) { .bf__aim .is-run { animation: none; } }

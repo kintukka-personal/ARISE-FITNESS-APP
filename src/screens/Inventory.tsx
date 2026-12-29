@@ -111,7 +111,7 @@ function Doors({ s }: { s: Save }) {
       {door('skills', 'Skills', <span class="door__sky"><Constellation s={s} mini /></span>, sp ? <>Points: <span class="num">{sp}</span></> : cls?.name ?? 'Unclassified', openSkills, sp > 0)}
       {door('stats', 'Stats', <Radar values={total} />, <>{lead} <span class="num">{Math.round(total[lead])}</span></>, openStats)}
       {door('inventory', 'Item Bag', best ? <GearArt item={best} size={46} plain /> : <Glyph name="bag" />, fresh ? <span class="door__new">New: {fresh}</span> : <>Items: <span class="num">{s.items.length}</span></>, openInventory)}
-      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Glyph name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : 'No materials', openForge, better > 0)}
+      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Glyph name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
       {opens(s, 'exchange') && door('exchange', 'Exchange', <Shard size={34} />, <span class="num" aria-label={`New stock in ${hhmmss(msUntilMidnight())}`}>{hhmmss(msUntilMidnight())}</span>, openExchange)}
     </div>
   );

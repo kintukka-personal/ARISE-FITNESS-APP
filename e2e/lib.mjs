@@ -129,24 +129,26 @@ export function driver({ browser, url, out, still = false }) {
    * timer holds back (a roll landing, a loot card charging) shows nothing until it fires: wait for that by name.
    */
   async function settle(max = 2000) {
-    const took = await page.evaluate((max) => new Promise((done) => {
+    const [took, why] = await page.evaluate((max) => new Promise((done) => {
       const t0 = performance.now();
       let still = t0;
       let frames = 0;
       const typing = (n) => (n.nodeType === 1 ? n : n.parentElement)?.closest('.is-typing, .voice__line, .coachcard__line');
-      const seen = new MutationObserver((ms) => { if (ms.some((m) => !typing(m.target))) { still = performance.now(); frames = 0; } });
+      let why = '';
+      const seen = new MutationObserver((ms) => { const m = ms.find((x) => !typing(x.target)); if (m) { why = `${m.type} ${m.attributeName ?? ''} on ${m.target.nodeName}.${m.target.getAttribute?.('class') ?? ''}`; still = performance.now(); frames = 0; } });
       seen.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
       const moved = () => { still = performance.now(); frames = 0; };
       document.addEventListener('scroll', moved, { capture: true, passive: true });
-      const ends = (a) => a.playState === 'running' && Number.isFinite(Number(a.effect?.getComputedTiming().endTime));
+      const ends = (a) => a.playState === 'running' && a.animationName !== 'logGo' && Number.isFinite(Number(a.effect?.getComputedTiming().endTime)); // a line of the log fades for seconds after it is read
       const look = () => {
         const now = performance.now();
-        if (document.getAnimations().some(ends)) { still = now; frames = 0; }
-        if ((++frames > 3 && now - still >= 45) || now - t0 >= max) { seen.disconnect(); document.removeEventListener('scroll', moved, { capture: true }); done(now - t0); } else requestAnimationFrame(look);
+        const a = document.getAnimations().find(ends);
+        if (a) { why = `${a.animationName ?? a.transitionProperty} on ${a.effect?.target?.getAttribute?.('class')}`; still = now; frames = 0; }
+        if ((++frames > 3 && now - still >= 45) || now - t0 >= max) { seen.disconnect(); document.removeEventListener('scroll', moved, { capture: true }); done([now - t0, why]); } else requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
     }), max);
-    if (process.env.E2E_TRACE && took >= max) console.log(`settle ran to ${max} ms: ${new Error().stack.split('\n').find((l) => l.includes('/scenes/') || l.includes('smoke'))?.trim()}`);
+    if (process.env.E2E_TRACE && took >= max) console.log(`settle ran to ${max} ms (${why}): ${new Error().stack.split('\n').find((l) => l.includes('/scenes/') || l.includes('smoke'))?.trim()}`);
   }
 
   /** A wait with a reason nothing on the page shows. Say the reason beside it. */
@@ -291,12 +293,19 @@ export function driver({ browser, url, out, still = false }) {
    */
   async function act(use, { timed = false } = {}) {
     const at = page.locator(`${TURN} [data-act="${use}"]`);
+    // Timed inside the page, armed before the tap, so a slow machine's round trips never make the blow late.
+    const landed = timed && page.evaluate(() => new Promise((done) => {
+      const t0 = performance.now();
+      const look = () => {
+        const ring = document.querySelector('.bf__catch');
+        if (ring) setTimeout(() => { ring.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); done(true); }, 540); // the ring closes at 560 ms (`RING` in ui/battle.tsx)
+        else if (performance.now() - t0 > 4000) done(false); else requestAnimationFrame(look);
+      };
+      look();
+    }));
     // The action a lesson points at pulses, so it never holds still for the click's own check.
     await at.click({ force: await at.evaluate((el) => el.matches('.is-point')) });
-    if (!timed) return;
-    await page.waitForSelector('.bf__catch', { timeout: 3000 }).catch(() => { throw new Error('A BLOW CLOSED NO RING TO TIME IT BY'); });
-    await sleep(500); // the ring takes 560 ms to close (`RING` in ui/battle.tsx)
-    await page.locator('.bf__catch').dispatchEvent('pointerdown');
+    if (timed && !(await landed)) throw new Error('A BLOW CLOSED NO RING TO TIME IT BY');
   }
 
   /** Wait for the hunter's next turn, or the room's end, tapping through whatever windows open on the way. */
