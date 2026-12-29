@@ -4206,3 +4206,29 @@ Same script and hunters both sides, 8 typical hunters a Gate, 8 days, 10 runs:
   (finding #1, and its cost under "Opened at S-Rank").
 - **S-Rank still swings the most:** three Gates and small parties of strong hunters. A day under 25% comes one time in five
   for a typical hunter there.
+
+## Hordes, Red Gates and every icon repainted — built
+
+The owner's calls: two foes against a party of nine was underwhelming, so fill the rooms, with whole rooms of very weak
+creatures that overwhelm a hunter who can hit only one; add harder Gates from B-Rank; and list, review and repaint every
+icon in the game.
+
+- **Weak creatures** (`data/horde.ts`, `core/horde.ts`, plans of `labyrinth7`). A fight keeps the creatures it had and is
+  filled with lower-grade ones, 2-3 in all at E up to 8-12 at S. One falls to about one hit. They act together, once a
+  round, so a fight with eleven foes takes no longer to watch than one with four. Anything that reaches several lands on
+  two of them for each target, so a skill that reaches three clears six.
+- **Hordes.** A room of nothing else, 4 at E, up to 12 at A and S, sometimes with a leader. From D-Rank one waits on the
+  road to the boss. In a horde they act right behind the hunter in round one: the hunter's first move decides how many are
+  left to strike.
+- **What they pay.** They count as creatures defeated for quests, and leave no parts, drops, Shadow XP or Familiarity.
+- **Red Gates** (`data/red.ts`, `core/red.ts`). One switch on a brief of B-Rank or higher. The same Gate and map, every
+  creature stronger by its grade's share, for half as many shards, XP, alloys and parts again and twice the odds of a piece
+  found whole. This is the answer to "a hunter who plays the campaign outgrows B, A and S" in the section on fairer odds:
+  harder play that pays, chosen a Gate at a time, with nothing taken from a hunter who does not want it.
+- **Dungeon Break.** The Gate past its clock was called a Red Gate. That name went to the kind a hunter chooses, as in the
+  source, and the clock's last stage took the genre's own word.
+- **On screen.** The field stands up to twelve in lines, the weak in smaller lines of their own, none off the screen
+  (`linesOf`, `ui/battle.tsx`). A horde on the plan is its own room, a crowd in green with its count.
+- **The icons.** 500 of them, listed in `docs/ICONS.md` with what each is drawn from. Goods are sculpted; moves, creatures
+  and marks are open-licensed silhouettes lit as relief and painted by meaning; plain signs beside words are one drawn set.
+  Before and after: [before](icons/before.webp), [after](icons/after.webp).
