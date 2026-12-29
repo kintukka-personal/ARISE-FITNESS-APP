@@ -110,3 +110,6 @@
 .rhead__red { font-size: 0.82rem; font-weight: 700; }
 .gtag.is-redmark { padding: 0; background: none; } .gtag.is-redmark .ico.painted { width: 20px; height: 20px; }
 .pmembers__unmet .ico.painted { flex: none; width: 34px; height: 34px; }
+/* The shards stand level with the XP beside them. */
+.gband__pay .facts { align-items: center; }
+.gband__pay .num { font-size: 0.86rem; }
