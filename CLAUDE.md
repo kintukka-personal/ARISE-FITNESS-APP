@@ -246,8 +246,10 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   to rise. Each Path's first skill is learned at E and equips itself (`tree.starterOf`).
 - A timed blow is `Order.timed` (1 Good, 2 Perfect; `TIMED` in `core/combat.ts`), written to the run like any order, so a
   replay plays it the same. Auto and the projection never time, so it moves no tuning; keep it so.
-- The fight is drawn by `src/ui/battle.tsx` (the field, the foes, the party, the action bar, the ring) over a place painted by
-  `src/ui/scene.ts`. One tap acts and a hold reads: no picker, no confirm. What it teaches is `FIGHT_COACH`, a line at a
+- The fight is drawn by `src/ui/battle.tsx` (the field, the foes, the party, the action wheels, the ring) over a place painted by
+  `src/ui/scene.ts`. The foes stand in formation (`linesOf`): one size for the strong, one for
+  the weak, only a boss or a horde's leader larger, every line centred. The actions are two wheels (`ActionBar`, `sliceOf`), moves right, the rest left, each action
+  in a slot that is always its own; a new one takes a slot, and a wheel is drawn for any number. One tap acts and a hold reads: no picker, no confirm. What it teaches is `FIGHT_COACH`, a line at a
   time on the field (`lessonOf` in `screens/Arena.tsx`), never a window over the fight.
 - A screen shows what the hunter acts on now; the rest is one tap away in a sheet, never cut. Before adding a line to a
   screen, look for what it replaces.
