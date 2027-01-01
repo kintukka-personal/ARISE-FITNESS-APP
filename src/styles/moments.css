@@ -111,3 +111,11 @@ button.runhud__stat { position: relative; min-height: 34px; background: none; } 
 .asctower__floors { border: 0; background: none; } .asctower__floors::before { display: none; } .ascfloor.is-here { background: linear-gradient(120deg, color-mix(in srgb, var(--gold) 26%, #10172a), #0f1526 85%); }
 .ascsummit__gem { border: 0; background: color-mix(in srgb, var(--gold) 22%, #0f1526); }
 .tour__card.tour__card--system { background: linear-gradient(160deg, color-mix(in srgb, var(--mana) 16%, #0d1426), #0b101d 62%); } .tour__card::before, .tour__card::after { display: none; }
+
+/* A Shadow in reach: its Extract is the one lit button on the results, and breathes. The ways out stand unlit until it is settled. */
+.lingers.is-waiting .lingers__go { position: relative; animation: extractCall 2.4s ease-in-out infinite; }
+.lingers.is-waiting .lingers__go::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.34) 50%, transparent 62%) no-repeat 180% 0 / 260% 100%; animation: extractGlint 2.4s ease-in-out infinite; }
+@keyframes extractCall { 0%, 100% { box-shadow: 0 0 0 0 rgba(150, 105, 255, 0.55); } 50% { box-shadow: 0 0 26px 5px rgba(150, 105, 255, 0.6); } }
+@keyframes extractGlint { 0%, 30% { background-position: 180% 0; } 75%, 100% { background-position: -80% 0; } }
+.rdock .btn:not(.btn--primary) { background: #1a2136; color: var(--ink-2); }
+@media (prefers-reduced-motion: reduce) { .lingers.is-waiting .lingers__go, .lingers.is-waiting .lingers__go::after { animation: none; } .lingers.is-waiting .lingers__go { box-shadow: 0 0 22px 3px rgba(150, 105, 255, 0.5); } }

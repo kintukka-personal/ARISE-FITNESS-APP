@@ -198,11 +198,13 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
     const t = setTimeout(() => { sfx.ping(); buzz([12, 40, 18]); }, 520);
     return () => clearTimeout(t);
   }, []);
+  // A Shadow still in reach is what the screen is for: its Extract is the one lit button, and every way out waits unlit.
+  const inReach = (l: raid.Lingering) => raid.reachesLeft(l) > 0 && vitals.read(s).mp >= raid.reachCost(l);
+  const waiting = r.lingering.findIndex(inReach);
   // The loot is already in the Inventory; with some still face down, the way out turns it over first.
   const leave = async (next?: Dungeon) => {
     if (faceDown > 0 && !next) { revealAll(); return; }
     // A Shadow still lingering, with reaches left, disperses when the hunter walks out: a reminder, once.
-    const waiting = r.lingering.findIndex((l) => raid.reachesLeft(l) > 0 && vitals.read(s).mp >= raid.reachCost(l));
     if (waiting >= 0) {
       const v = await sys({
         title: 'A Shadow Lingers', kind: 'app', typed: false,
@@ -290,14 +292,14 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
           const done = out === 'bound' || out === 'essence' || out === 'lost';
           const sh = joined[i] ? s.shadows.army.find((x) => x.id === joined[i]) : undefined;
           return (
-            <button type="button" key={`${l.enemyId}-${i}`} class={`lingers sysalert--shadow ${out ? `is-${out}` : ''} ${done ? 'is-done' : ''}`} disabled={done} data-linger={l.enemyId}
+            <button type="button" key={`${l.enemyId}-${i}`} class={`lingers sysalert--shadow ${out ? `is-${out}` : ''} ${done ? 'is-done' : inReach(l) ? 'is-waiting' : ''}`} disabled={done} data-linger={l.enemyId}
               aria-label={done ? undefined : `The mana of ${e.name} ${out ? 'still lingers' : 'lingers'}. Open the extraction.`} onClick={() => { sfx.tap(); openExtraction(i); }}>
               <span class="lingers__art" aria-hidden="true"><Portrait id={e.id} size="100%" tone="shadow" /></span>
               <span class="lingers__text">
                 <b>{out === 'bound' ? (sh ? shadows.nameOf(sh) : e.shadow) : out === 'essence' ? 'Shadow Essence' : e.name}</b>
                 <small>{out === 'bound' ? 'Has joined your army.' : out === 'essence' ? <span class="grant num">+{l.essence}</span> : out === 'lost' ? 'Its mana has dispersed.' : out === 'failed' ? `Still lingers. Attempts left: ${raid.reachesLeft(l)}` : l.essence ? <>Its mana lingers. Essence <span class="grant num">+{l.essence}</span></> : 'Its mana lingers.'}</small>
               </span>
-              {!done && <span class="lingers__go">Extract</span>}
+              {!done && <span class={`btn btn--lg btn--block lingers__go ${inReach(l) ? 'btn--shadow' : ''}`}>Extract</span>}
             </button>
           );
         })}
@@ -327,7 +329,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
               <div class={`loot__act ${faceDown ? '' : 'is-ready'}`}>
                 {equipped
                   ? <span class="grant">Upgrades equipped</span>
-                  : <Btn kind="gold" size="sm" disabled={faceDown > 0} onClick={() => { store.update(gear.autoEquip); setEquipped(true); sfx.success(); }}>Auto Equip Upgrades</Btn>}
+                  : <Btn kind="goldline" disabled={faceDown > 0} onClick={() => { store.update(gear.autoEquip); setEquipped(true); sfx.success(); }}><i aria-hidden="true">▲</i> Auto Equip Upgrades</Btn>}
               </div>
             )}
             {/* Shadow equipment from a Shadows' cache, in the Shadows' violet: it waits in the hold on the Shadows screen. */}
@@ -391,8 +393,8 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
       </div>
       {/* The way on stands at the foot from the first moment: nobody has to scroll a report to leave it. */}
       <footer class="rdock">
-        <Btn kind={climb ? undefined : 'primary'} size="lg" block onClick={() => void leave()} sound="tap">{faceDown > 0 ? 'Reveal All' : climb ? 'Leave' : 'Leave The Gate'}</Btn>
-        {climb && block !== null && <Btn kind="primary" size="lg" block class="climb" onClick={() => void leave(climb)} sound="tap"><Glyph name="up" /> Climb On <span class="btn__aside">Floors {spire.firstFloor(block)}-{spire.lastFloor(block)}</span></Btn>}
+        <Btn kind={climb || waiting >= 0 ? undefined : 'primary'} size="lg" block onClick={() => void leave()} sound="tap">{faceDown > 0 ? 'Reveal All' : climb ? 'Leave' : 'Leave The Gate'}</Btn>
+        {climb && block !== null && <Btn kind={waiting >= 0 ? undefined : 'primary'} size="lg" block class="climb" onClick={() => void leave(climb)} sound="tap"><Glyph name="up" /> Climb On <span class="btn__aside">Floors {spire.firstFloor(block)}-{spire.lastFloor(block)}</span></Btn>}
       </footer>
     </div>
   );

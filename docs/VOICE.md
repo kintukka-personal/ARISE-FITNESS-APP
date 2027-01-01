@@ -1028,6 +1028,15 @@ its art and the figure, never its name and never `New` (the owner's call): Ember
 before says `Met`, the medal `Best: Gold`; a row not met stands dim, `Not met`. A struck star or medal keeps a glint
 crossing it. A medal is earned or reached, never won or unlocked; par is `Par`, never a target or a goal.
 
+**One lit button.** While a Shadow is in reach on the results, its **Extract** is the only lit button: it breathes, and every way out
+(**Leave The Gate**, **Climb On**, **Reveal All**) stands unlit but works. Once it is settled, or the MP cannot pay for a reach, the
+way out is lit again. Auto Equip Upgrades is never the lit one: a gold outline and `▲`.
+
+**One template for buttons** (the owner's call, where three on one screen had three shapes). Type and the gradient of a filled button
+are the same everywhere, and the buttons of one screen share their corners. Colour says what a button belongs to (orange Gates, violet Shadows, gold growing stronger),
+size how much it matters, and one button on a screen is filled. A button is `Btn`, or a `btn` class where it sits inside another
+button; never a style of its own.
+
 **Power beside what is worn.** Wherever a piece or a blueprint shows its Equipment Power against the piece it would take the
 place of, `▲` in green says what it gains and `▼` in red what it loses, as the Item Bag does (`Versus`, `ui/vs.tsx`). A blueprint
 rolls in a range, so its mark is one too: `▼ 600-1.2k`, or both marks where it could land either side.
