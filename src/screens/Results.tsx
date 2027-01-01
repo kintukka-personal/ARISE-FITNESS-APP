@@ -6,7 +6,7 @@ import { sfx } from '@/audio/audio';
 import { SEALS } from '@/data/seals';
 import { EMBER } from '@/data/forge';
 import * as sealing from '@/core/seals';
-import type { Dungeon, Save } from '@/core/types';
+import type { Item, Dungeon, Save } from '@/core/types';
 import { group } from '@/core/util';
 import { dungeonById, enemyById, entryBlock, isPractice } from '@/core/gates';
 import * as spire from '@/core/spire';
@@ -37,7 +37,9 @@ import { drinkFlow, openStatus } from './Inventory';
 import { openEquipment, openItem } from './Gear';
 import { openSkills } from './Skills';
 import * as skilltree from '@/core/skilltree';
-import { openBlueprint } from './Forge';
+import { powerText } from '@/ui/power';
+import { Versus } from '@/ui/vs';
+import { forgedPower, openBlueprint, wornFor } from './Forge';
 import * as forge from '@/core/forge';
 import { MatArt, ordered } from '@/ui/forge';
 import { LootCell, useReveal, type Loot } from '@/ui/loot';
@@ -149,6 +151,22 @@ function NextStep({ s }: { s: Save }) {
       <Icon name={next.g} /><span>{next.t}</span><b class="num">{next.n}</b><Glyph name="chevron" />
     </button>
   );
+}
+
+/** How many of `n` tiles stand abreast where `most` fit, so no row is left with one alone. */
+function abreast(n: number, most: number): number {
+  if (n <= most) return Math.max(1, n);
+  const rows = Math.ceil(n / most);
+  return Math.ceil(n / rows);
+}
+
+/** A find's Equipment Power, least to most, and the piece it would take the place of: none for one already worn. */
+function against(s: Save, l: Loot): [number, number, Item | null] {
+  const d = 'item' in l ? gear.defOf(l.item) : gear.gearDef(l.defId);
+  const worn = d ? wornFor(s, d) : null;
+  if (!d) return [0, 0, null];
+  if ('item' in l) { const n = gear.score(l.item); return [n, n, gear.slotOf(s, l.item) ? null : worn]; }
+  return [...forgedPower(s, d), worn];
 }
 
 export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonById> & object; r: raid.RaidResult; onDone: (next?: Dungeon) => void; fell?: string }) {
@@ -293,32 +311,32 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
             Feat paid is in its row. */}
         {(mats.length > 0 || found.length > 0 || (r.shadowLoot ?? []).length > 0) && (
           <section class="rsec rband spoils" aria-label="Spoils">
-            <header class="exsec__head"><span class="label">Spoils</span><i aria-hidden="true" />{found.length > 0 && <small>{faceDown ? 'Tap to reveal' : 'Tap a find for its card'}</small>}</header>
-            {found.length > 0 && (
-              <div class="loot">
-                <div class="haul">
-                  {found.map((l, i) => (
-                    <LootCell key={'item' in l ? l.item.id : `bp-${l.defId}`} loot={l} i={i} state={turn.stateOf(i)} onTap={() => turn.reveal(i)}
-                      onOpen={() => { sfx.tap(); if ('item' in l) openItem(l.item.id); else openBlueprint(l.defId); }} />
-                  ))}
-                </div>
-                {upgradeWaits && (
-                  // Dimmed until everything is turned over: one more reason to turn it.
-                  <div class={`loot__act ${faceDown ? '' : 'is-ready'}`}>
-                    {equipped
-                      ? <span class="grant">Upgrades equipped</span>
-                      : <Btn kind="gold" size="sm" disabled={faceDown > 0} onClick={() => { store.update(gear.autoEquip); setEquipped(true); sfx.success(); }}>Auto Equip Upgrades</Btn>}
-                  </div>
-                )}
+            <header class="exsec__head"><span class="label">Spoils</span><i aria-hidden="true" /></header>
+            {/* One row of equal tiles, centred: the finds, then the materials. */}
+            <div class="spoilrow" style={`--c:${abreast(found.length + mats.length, 4)};--cw:${abreast(found.length + mats.length, 6)}`}>
+              {found.map((l, i) => {
+                const [lo, hi, worn] = against(s, l);
+                return (
+                  <LootCell key={'item' in l ? l.item.id : `bp-${l.defId}`} loot={l} i={i} state={turn.stateOf(i)} onTap={() => turn.reveal(i)} under={<span class="spoilrow__power">{hi > 0 && <b class="num">{lo === hi ? powerText(lo) : `${powerText(lo)}-${powerText(hi)}`}</b>}{worn && <Versus lo={lo} hi={hi} worn={gear.score(worn)} />}</span>}
+                    onOpen={() => { sfx.tap(); if ('item' in l) openItem(l.item.id); else openBlueprint(l.defId); }} />
+                );
+              })}
+              {mats.map(([id, n]) => (
+                <span key={id} class="rmat" data-rarity={forge.materialById(id)?.rank}>
+                  <span class="rmat__art"><MatArt id={id} size={44} /></span>
+                  <small>{forge.materialById(id)?.name ?? id}</small>
+                  <b class="num grant">+{group(n)}</b>
+                </span>
+              ))}
+            </div>
+            {found.length > 0 && upgradeWaits && (
+              // Dimmed until everything is turned over: one more reason to turn it.
+              <div class={`loot__act ${faceDown ? '' : 'is-ready'}`}>
+                {equipped
+                  ? <span class="grant">Upgrades equipped</span>
+                  : <Btn kind="gold" size="sm" disabled={faceDown > 0} onClick={() => { store.update(gear.autoEquip); setEquipped(true); sfx.success(); }}>Auto Equip Upgrades</Btn>}
               </div>
             )}
-            {mats.length > 0 && <span class="rmats">{mats.map(([id, n]) => (
-              <span key={id} class="rmat" data-rarity={forge.materialById(id)?.rank}>
-                <span class="rmat__art"><MatArt id={id} size={34} /></span>
-                <b class="num grant">+{group(n)}</b>
-                <small>{forge.materialById(id)?.name ?? id}</small>
-              </span>
-            ))}</span>}
             {/* Shadow equipment from a Shadows' cache, in the Shadows' violet: it waits in the hold on the Shadows screen. */}
             {(r.shadowLoot ?? []).length > 0 && (
               <div class="rshade">

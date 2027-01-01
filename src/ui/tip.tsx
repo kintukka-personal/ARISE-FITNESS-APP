@@ -9,7 +9,7 @@
  * - where it asks for something, a Shadow's next rank, each ask on a line of its own, its mark a tick once met or a
  *   lock, its figure what is held of what it asks (`Shadow Essence 3/4`), the one met lit in green.
  *
- * A tap anywhere, or Escape, closes it. It lives on the page, over any sheet the word sits in, under the
+ * A tap anywhere, or Escape, closes it; one shown by a resting mouse (`hover`) goes as the mouse leaves. It lives on the page, over any sheet the word sits in, under the
  * word unless that runs off the foot of the screen. Its edge takes the colour of where it is opened (`tone`):
  * a Gate's ember in a Gate, the Shadows' violet on a Shadow, the System's cyan in a System sheet. Never write a
  * tooltip of another shape.
@@ -38,12 +38,17 @@ export interface TipText {
   needs?: TipNeed[];
   /** Whose colour its edge takes: a Gate's ember, the Shadows' violet, or the System's cyan. */
   tone?: 'gate' | 'shadow' | 'system';
+  /** Shown while a mouse rests on the thing, and gone as it leaves: nothing under it is shaded or caught. */
+  hover?: boolean;
 }
 
 /** Where the word tapped stands on the screen. */
 export interface TipAt { x: number; top: number; below: number }
 
-export const tipAt = (el: Element): TipAt => {
+/** What a tooltip is set beside: an element, or a box standing in for one. */
+export type TipAnchor = Pick<Element, 'getBoundingClientRect'>;
+
+export const tipAt = (el: TipAnchor): TipAt => {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, top: r.top, below: r.bottom };
 };
@@ -93,7 +98,7 @@ export function Tip({ tip, at, close }: { tip: TipText; at: TipAt; close: () => 
   // Opened from inside a System window, the tooltip stands over the window, not under its scrim.
   const over = !!document.querySelector('.sysgate');
   return createPortal(
-    <div class={`tipshade ${over ? 'is-over' : ''}`} onPointerDown={(e) => { e.preventDefault(); close(); }}>
+    <div class={`tipshade ${over ? 'is-over' : ''} ${tip.hover ? 'is-hover' : ''}`} onPointerDown={(e) => { e.preventDefault(); close(); }}>
       <div class={`tip tip--${tip.tone ?? 'gate'}`} role="tooltip" style={`left:${left}px;width:${w}px;${up ? `bottom:${window.innerHeight - at.top + 6}px` : `top:${at.below + 6}px`}`}>
         <TipBody {...tip} />
       </div>

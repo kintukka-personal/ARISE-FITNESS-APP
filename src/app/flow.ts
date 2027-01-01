@@ -222,7 +222,7 @@ export async function claimRank(plate: Element | null) {
     store.update((x) => opened.forEach((b) => story.markSeen(x, b.id)));
     const more = [
       ...opened.map((b) => b.notice!),
-      ...(paid.length ? system.event('acquired', paid.map((id) => system.tag(`Blueprint: ${gearDef(id)?.name ?? id}`, 'Item')).join('<br />')) : []),
+      ...(paid.length ? system.event('acquired', paid.map((id) => system.blueprintLink(id, system.tag(`Blueprint: ${gearDef(id)?.name ?? id}`, 'Item'))).join('<br />')) : []),
     ];
     if (told && q.to.key === 'N') {
       // The last rank has its window to itself; what it leaves is told in passing.
@@ -358,7 +358,7 @@ export async function weekClosed(): Promise<boolean> {
     `Reward tier: ${last.tier}`,
     `Mana Shards ${system.gain(system.signed(last.shards))}`,
     ...(item ? system.event('acquired', system.tag(item, 'Item')) : []),
-    ...(blueprint ? system.event('acquired', system.tag(`Blueprint: ${blueprint}`, 'Item')) : []),
+    ...(blueprint ? system.event('acquired', system.blueprintLink(last.blueprint!, system.tag(`Blueprint: ${blueprint}`, 'Item'))) : []),
     ...(last.mats && Object.keys(last.mats).length ? [system.gain(bundleText(last.mats))] : []),
   ], 'gates'));
   return true;

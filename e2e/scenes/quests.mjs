@@ -24,7 +24,7 @@ async function fits(page, what) {
 export const weight = 14;
 
 export async function run(ctx) {
-  const { phone, settle, snap, close, nav, scrollSheet, drain } = ctx;
+  const { phone, settle, snap, close, nav, scrollSheet, drain, hold } = ctx;
   let page = await phone(fixture('veteran'));
   await nav('quests');
   await snap('quests');
@@ -92,5 +92,19 @@ export async function run(ctx) {
   await snap('status-rank-ready');
   await page.locator('.sheet.is-top .stclimb__go').click(); await settle();
   if (!(await page.locator('.sheet.is-top .quest-rank.is-ready').isVisible())) throw new Error('THE STATUS SHEET\'S RANK DID NOT OPEN ITS WINDOW');
-  await close(); await close();
+  // Claimed: each blueprint the rank pays is a link in its window, and opens over it; closed, the window is still there.
+  await hold('.sheet.is-top .rankclaim .holdbtn');
+  const win = page.locator('.sysgate .syswin').last();
+  await win.waitFor({ timeout: 15000 });
+  for (let i = 0; i < 20 && !(await win.locator('.syswin__foot:not(.is-unsaid)').count()); i++) { await win.click({ position: { x: 20, y: 90 } }); await settle(); }
+  if (!(await win.locator('.syslink').count())) throw new Error('THE RANK-UP DOES NOT LINK THE BLUEPRINTS IT PAID');
+  await snap('rank-up-window');
+  const said = (await win.locator('.syslink').first().innerText()).replace(/^\[Item: |\]$/g, '');
+  await win.locator('.syslink').first().click(); await settle();
+  const over = page.locator('.sheet.is-top.is-over');
+  if ((await over.getAttribute('aria-label')) !== said) throw new Error(`THE LINK DID NOT OPEN ${said}`);
+  if (!(await over.evaluate((el) => { const r = el.querySelector('.recipe').getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + 40)?.closest('.sheet.is-over'); }))) throw new Error('THE BLUEPRINT OPENED UNDER THE WINDOW');
+  await snap('rank-up-blueprint');
+  await over.locator('[aria-label="Close"]').first().click(); await settle();
+  if (!(await page.locator('.sysgate .syswin .syslink').count())) throw new Error('THE RANK-UP WINDOW WAS LOST WITH THE BLUEPRINT');
 }

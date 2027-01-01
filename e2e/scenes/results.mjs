@@ -16,6 +16,13 @@ export async function run(ctx) {
   await autoToResults();
   await revealLoot();
   await snap('raid-results', true);
+  // The Spoils are one set of equal tiles, and the rows are centred on the band.
+  const tiles = await page.locator('.spoilrow').evaluate((row) => {
+    const b = [...row.children].map((e) => e.getBoundingClientRect()), mid = row.getBoundingClientRect(), by = new Map();
+    for (const r of b) by.set(Math.round(r.top), [...(by.get(Math.round(r.top)) ?? []), r]);
+    return { widths: [...new Set(b.map((r) => Math.round(r.width)))], off: [...by.values()].filter((l) => Math.abs((l[0].left + l.at(-1).right) / 2 - (mid.left + mid.right) / 2) > 2).length };
+  });
+  if (tiles.widths.length !== 1 || tiles.off) throw new Error(`THE SPOILS ARE UNEVEN: widths ${tiles.widths}, ${tiles.off} rows off centre`);
   // A Gate cleared is graded against its par: the rounds, the par and the medal, or none.
   if (await page.locator('.arena--results.is-cleared').count()) {
     if (!(await page.locator('.arena--results .rchal .rchal__par').count())) throw new Error('A CLEAR IS NOT GRADED AGAINST ITS PAR');

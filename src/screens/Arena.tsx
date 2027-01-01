@@ -201,6 +201,7 @@ export function Arena() {
   const [tip, setTip] = useState<{ tip: TipText; at: TipAt } | null>(null);
   /** The round the fight shown stands in: a condition within three rounds is met only while it lasts. */
   const [round, setRound] = useState(0);
+  const hush = () => setTip((t) => (t?.tip.hover ? null : t));
   const tell: Tell = (el, title, lines, more) => setTip({ tip: { ...tipHead(title), ...more, title, lines }, at: tipAt(el) });
   const [panel, setPanel] = useState<Panel | null>(null);
   const [result, setResult] = useState<raid.RaidResult | null>(null);
@@ -705,7 +706,7 @@ export function Arena() {
             <ItemsMark items={bagFor(s, d, drinkNow)} />
           </div>
         )}
-        {(phase === 'fight' || phase === 'turn') && <ActionBar slots={skilltree.slots(s)} point={lesson ? POINT[lesson] : null} acts={acts} busy={phase !== 'turn' || !!timing} onUse={use} tell={tell} armed={timing?.act.use ?? null} />}
+        {(phase === 'fight' || phase === 'turn') && <ActionBar slots={skilltree.slots(s)} point={lesson ? POINT[lesson] : null} acts={acts} busy={phase !== 'turn' || !!timing} onUse={use} tell={tell} hush={hush} armed={timing?.act.use ?? null} />}
         {phase === 'decide' && room && (
           won
             ? <Btn kind="primary" size="lg" block sound="success" onClick={() => end('cleared')}>Claim The Gate</Btn>

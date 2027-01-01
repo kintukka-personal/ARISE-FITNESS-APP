@@ -21,6 +21,7 @@ import { buzz, flash, reducedMotion } from '@/ui/feedback';
 import { CostGrid, MatArt, TrackMark, bundleText, track } from '@/ui/forge';
 import { Glyph, Icon, Shard, STAT_ICON, Sign, PowerMark } from '@/ui/icons';
 import { openSheet, sys, toast } from '@/ui/overlays';
+import { Versus } from '@/ui/vs';
 import { powerText } from '@/ui/power';
 import * as system from '@/ui/system';
 import { openItem, PieceHero, PieceLink, SetCard } from './Gear';
@@ -171,9 +172,16 @@ export function openBlueprint(defId: string) {
 }
 
 /** The worn piece a design would take the place of: what is worn where it goes, the weaker for a ring. */
-function wornFor(s: Save, d: GearDef): Item | null {
+export function wornFor(s: Save, d: GearDef): Item | null {
   const on = gear.SLOTS.filter((x) => x.accepts === d.slot).map((x) => gear.equippedIn(s, x.key)).filter((x): x is Item => !!x);
   return on.sort((a, b) => gear.score(a) - gear.score(b))[0] ?? null;
+}
+
+/** The Equipment Power a design can be forged at, lowest to highest: its Familiarity raises the least it rolls. */
+export function forgedPower(s: Save, d: GearDef): [number, number] {
+  const q = gear.Q_LOW + (gear.Q_HIGH - gear.Q_LOW) * forge.floorOf(s, d.id);
+  const base = gear.RARITY[d.rank as Rank].score;
+  return [base * q, base * gear.Q_HIGH];
 }
 
 function Recipe({ defId }: { defId: string }) {
@@ -185,7 +193,7 @@ function Recipe({ defId }: { defId: string }) {
   const ok = forge.affords(s, cost);
   const floor = forge.floorOf(s, d.id);
   const qLo = gear.Q_LOW + (gear.Q_HIGH - gear.Q_LOW) * floor;
-  const base = gear.RARITY[d.rank as Rank].score;
+  const [least, most] = forgedPower(s, d);
   const worn = wornFor(s, d);
   const set = d.set ? setById(d.set) : undefined;
   const mine = s.items.filter((x) => x.defId === d.id).slice().reverse();
@@ -204,7 +212,8 @@ function Recipe({ defId }: { defId: string }) {
           <span class="itag is-blueprint"><Sign name="blueprint" />{known ? 'Blueprint' : 'Blueprint not known'}</span>
           {d.set && <span class="itag is-set" style={`--set-h: ${gear.setHue(d.set)}`}><SetMark id={d.set} />{d.set}</span>}
         </>}
-        score={<b class="num is-range" aria-label={`${powerText(base * qLo)} to ${powerText(base * gear.Q_HIGH)}`}>{powerText(base * qLo)}-{powerText(base * gear.Q_HIGH)}</b>} />
+        score={<b class="num is-range" aria-label={`${powerText(least)} to ${powerText(most)}`}>{powerText(least)}-{powerText(most)}</b>}
+        vs={worn && <Versus lo={least} hi={most} worn={gear.score(worn)} />} />
       {worn && <PieceLink it={worn} label="Worn" />}
       <section class="sysbox piecepanel">
         <span class="label">Stats</span>
@@ -307,7 +316,7 @@ function OnAnvil({ id, close }: { id: string; close: () => void }) {
         {done && <>
           <small>{gear.RARITY[d.rank as Rank].name} {d.slot}</small>
           <h3>{d.name}</h3>
-          <p class="anvil__score"><PowerMark /><b class="num">{powerText(gear.score(it))}</b>{!on && by !== 0 && <span class={by > 0 ? 'grant' : 'warn'}>{by > 0 ? '+' : '-'}{powerText(Math.abs(by))}</span>}</p>
+          <p class="anvil__score"><PowerMark /><b class="num">{powerText(gear.score(it))}</b>{!on && worn && worn.id !== it.id && <Versus lo={gear.score(it)} worn={gear.score(worn)} />}</p>
           <div class="row anvil__acts">
             <Btn onClick={() => { close(); openItem(it.id); }}>See Card</Btn>
             {on ? <Btn kind="primary" class="grow" onClick={close}>Close</Btn>

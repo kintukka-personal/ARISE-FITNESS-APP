@@ -4301,3 +4301,15 @@ rows under headings, twice the height of a phone for a hunter with everything op
 - **The headings went.** `Today`, `This week` and `Long roads` said when a quest ends; the day's clock is on the Daily
   Quests and the week's on the Spire's tile.
 - **A rank waiting** is a card across the top rather than half the page, still the loudest thing on it.
+
+## Spoils in order, power compared, links and hovers — built
+
+Four asks of the owner's, from playing on a computer.
+
+- **Spoils.** A find stood alone in the middle with the materials under it at the left. Now all of it is one set of equal
+  tiles, centred, and never a tile alone on a row (`abreast`, `screens/Results.tsx`).
+- **Power compared.** A blueprint's Equipment Power, a forged piece's and a find's are marked `▲` or `▼` against what is worn,
+  as the Item Bag's are (`ui/vs.tsx`).
+- **Links.** The blueprints a rank pays open from its window, over it. A sheet opened from a window stands over it, and so
+  does any window that sheet opens (`over` and `above`, `ui/overlays.tsx`).
+- **Hovers.** A mouse resting on a slot of the fight's wheels is told what it is and does. Touch keeps the hold.
