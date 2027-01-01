@@ -5,13 +5,31 @@ import { fixture } from '../lib.mjs';
 export const weight = 12;
 
 export async function run(ctx) {
-  const { phone, settle, snap, close, nav } = ctx;
+  const { phone, settle, snap, close, nav, motion, sleep } = ctx;
   const page = await phone(fixture('veteran'));
   await nav('inventory');
   await settle();
   // The hunter's page: their figure in what they wear at its head, opening Equipment; then a door to each part of them.
   if (!(await page.locator('.hstage[data-hub="equipment"] .fig__l').first().count())) throw new Error('THE HUNTER HAS NO FIGURE AT THE HEAD OF THE INVENTORY');
   for (const k of ['status', 'skills', 'stats', 'inventory', 'forge', 'exchange']) if (!(await page.locator(`.door[data-hub="${k}"]`).isVisible())) throw new Error(`THE INVENTORY HAS NO DOOR TO ${k.toUpperCase()}`);
+  // Only the hunter moves of itself. A door answers the pointer, leaning toward it with its own light, and settles as it leaves.
+  await motion(true);
+  const door = page.locator('.door[data-hub="stats"]');
+  const at = await door.boundingBox();
+  const leans = () => door.evaluate((e) => ({ lx: Number(e.style.getPropertyValue('--lx') || 0), lit: Number(getComputedStyle(e, '::before').opacity) }));
+  await page.mouse.move(at.x + at.width * 0.8, at.y + at.height * 0.3); await sleep(260);
+  const on = await leans();
+  if (on.lx < 0.3 || on.lit < 0.5) throw new Error(`A DOOR DOES NOT ANSWER THE POINTER (${JSON.stringify(on)})`);
+  await snap('inventory-hover');
+  await page.mouse.move(2, 2); await sleep(520);
+  const off = await leans();
+  if (off.lx || off.lit > 0.1) throw new Error(`A DOOR STAYS LIT WHEN THE POINTER HAS GONE (${JSON.stringify(off)})`);
+  const restless = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity && a.effect.target?.closest('.door:not(.is-call)')).length);
+  if (restless) throw new Error('A DOOR THAT WAITS ON NOTHING MOVES OF ITSELF');
+  // Still motion stops the page: nothing on it runs.
+  await motion(false); await sleep(60);
+  const still = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest('.hstage, .door')).map((a) => a.animationName));
+  if (still.length) throw new Error(`THE INVENTORY MOVES WITH MOTION REDUCED (${still.join(', ')})`);
   await snap('inventory');
   await snap('inventory-full', true);
   await page.locator('[data-hub="status"]').click(); await snap('status', true);

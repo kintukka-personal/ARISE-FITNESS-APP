@@ -39,26 +39,39 @@ const PART: Partial<Record<SlotKey, string>> = {
 /** Back to front. The hands go over the grip they close on, and what is held at the front goes last. */
 const ORDER: SlotKey[] = ['legs', 'feet', 'chest', 'head', 'hands', 'amulet', 'weapon', 'offhand'];
 
+/** A light kept to the hunter and what they wear: every layer's own picture, laid where the layer is, as one mask. */
+function gleamOn(names: string[]): string {
+  const at = names.map((n) => (LAYERS as unknown as Record<string, number[]>)[n]);
+  const list = (f: (b: number[], i: number) => string) => at.map(f).join(',');
+  const along = (from: number, size: number) => (size >= 100 ? 0 : (from / (100 - size)) * 100).toFixed(2);
+  const image = list((_, i) => `url(${FIG[`../assets/gear/fig/${names[i]}.webp`]})`);
+  const size = list((b) => `${b[2]}% ${b[3]}%`), place = list((b) => `${along(b[0], b[2])}% ${along(b[1], b[3])}%`);
+  return `-webkit-mask-image:${image};mask-image:${image};-webkit-mask-size:${size};mask-size:${size};-webkit-mask-position:${place};mask-position:${place};-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`;
+}
+
 /**
  * The hunter, standing in what is worn. `hot` lights one slot's part; `onPick` makes each part a button of the pointer's
  * (the slots beside the figure are the keyboard's way in). A ring is too small to see and is left to its slot.
  */
-export function HunterFigure({ s, hot = null, onHot, onPick }: { s: Save; hot?: SlotKey | null; onHot?: (k: SlotKey | null) => void; onPick?: (k: SlotKey) => void }) {
+export function HunterFigure({ s, hot = null, onHot, onPick, alive }: { s: Save; /** It breathes, its cape stirs, and now and then a light runs over what it wears. */ alive?: boolean; hot?: SlotKey | null; onHot?: (k: SlotKey | null) => void; onPick?: (k: SlotKey) => void }) {
   const worn = (k: SlotKey) => defOf(equippedIn(s, k));
+  const shown: string[] = [];
   const layer = (name: string, slot?: SlotKey) => {
     const at = (LAYERS as unknown as Record<string, number[]>)[name];
     const src = FIG[`../assets/gear/fig/${name}.webp`];
     if (!at || !src) return null;
-    return <img key={name} src={src} alt="" decoding="async" draggable={false} class={`fig__l ${slot && hot === slot ? 'is-hot' : ''}`} data-layer={slot} style={`left: ${at[0]}%; top: ${at[1]}%; width: ${at[2]}%; height: ${at[3]}%`} />;
+    shown.push(name);
+    return <img key={name} src={src} alt="" decoding="async" draggable={false} class={`fig__l ${name.startsWith('cape') ? 'is-cape' : ''} ${slot && hot === slot ? 'is-hot' : ''}`} data-layer={slot} style={`left: ${at[0]}%; top: ${at[1]}%; width: ${at[2]}%; height: ${at[3]}%`} />;
   };
   const chest = worn('chest');
   return (
-    <span class="fig">
+    <span class={`fig ${alive ? 'is-alive' : ''}`}>
       <span class="fig__floor" />
       <span class="fig__body">
         {chest && 'AS'.includes(chest.rank) && layer(`cape-${chest.rank}`)}
         {layer(worn('head') ? 'body-helm' : 'body')}
         {ORDER.map((k) => { const d = worn(k); return d && layer(`${picOf(d)}-${d.rank}`, k); })}
+        {alive && <span class="fig__gleam" style={gleamOn(shown)}><i /></span>}
         {onPick && (
           <svg viewBox="0 0 600 880" class="fig__hit">
             {[...ORDER].map((k) => PART[k] && <path key={k} d={PART[k]} class="av" data-slot={k} onPointerEnter={() => onHot?.(k)} onPointerLeave={() => onHot?.(null)} onClick={() => onPick(k)} />)}

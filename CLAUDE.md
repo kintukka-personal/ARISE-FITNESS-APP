@@ -253,6 +253,8 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   time on the field (`lessonOf` in `screens/Arena.tsx`), never a window over the fight.
 - The Quests screen (`screens/Quests.tsx`, `.qlog` in `styles/home.css`) never scrolls, at any rank or size down to 360 by 640: the
   tour fails if it does (`fits` in `e2e/scenes/quests.mjs`). A new quest is a tile (`QuestTile`), and the Daily Quests give up the height.
+- On the Inventory only the hunter moves of itself; a door moves to answer a pointer or a press, or because it is gold and waits
+  (`styles/hub.css`, `ui/lean.ts`). Hold new motion anywhere to that, pause it under a sheet and stop it for reduced motion.
 - A screen shows what the hunter acts on now; the rest is one tap away in a sheet, never cut. Before adding a line to a
   screen, look for what it replaces.
 - A moment that deserves the whole screen (an extraction, a piece forged) is a sheet opened with `stage`
