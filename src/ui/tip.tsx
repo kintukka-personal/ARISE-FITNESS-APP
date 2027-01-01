@@ -42,6 +42,12 @@ export interface TipText {
   hover?: boolean;
 }
 
+/**
+ * The mark of a thing that has a tooltip: a small ? at its corner while a pointer rests on it or a key stands on it (styles,
+ * `.infotag__q`). Every button that opens a tooltip holds one, last.
+ */
+export const Q = () => <span class="infotag__q" aria-hidden="true">?</span>;
+
 /** Where the word tapped stands on the screen. */
 export interface TipAt { x: number; top: number; below: number }
 

@@ -11,7 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Kind } from './overlays';
 import { Glyph } from './icons';
-import { Tip, tipAt, type TipAt } from './tip';
+import { Q, Tip, tipAt, type TipAt } from './tip';
 import type { Header } from './system';
 
 /** One of the lit rails along the top or the bottom of the frame. */
@@ -99,7 +99,7 @@ export function Field({ k, v, wide, help, kind }: { k: string; v: ComponentChild
         aria-haspopup="dialog" aria-expanded={!!at} aria-label={`${k}: what it means`} onClick={(e) => setAt(at ? null : tipAt(e.currentTarget as Element))}>
         <span>{k}:</span>
         <b>{v}</b>
-        <i class="sysfield__help" aria-hidden="true">?</i>
+        <Q />
       </button>
       {at && <Tip tip={{ title: k, kind, lines: [help], tone: 'system' }} at={at} close={() => setAt(null)} />}
     </>

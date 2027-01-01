@@ -69,6 +69,8 @@ interface Good {
   off?: string | null;
   /** Rarer than what is worn where it goes. */
   up?: boolean;
+  /** An alloy's grade: its tile stands in that grade's colour. */
+  tier?: string;
   buy: () => void;
 }
 
@@ -81,7 +83,7 @@ interface Good {
 function GoodTile({ g, on, short: isShort, onPick }: { g: Good; on: boolean; short: boolean; onPick: () => void }) {
   return (
     <button type="button" role="option" aria-selected={on} class={`extile ${on ? 'is-on' : ''} ${g.off ? 'is-off' : ''} ${isShort ? 'is-short' : ''} ${g.rank ? 'is-bp' : ''}`}
-      data-rarity={g.rank} aria-label={`${g.name}, ${g.off ?? `${g.price} Mana Shards`}`} onClick={() => { sfx.tap(); onPick(); }}>
+      data-rarity={g.rank} data-tier={g.tier} aria-label={`${g.name}, ${g.off ?? `${g.price} Mana Shards`}`} onClick={() => { sfx.tap(); onPick(); }}>
       <span class="extile__art">
         {g.art}
         {!!g.held && <span class="extile__held num">×{g.held}</span>}
@@ -101,7 +103,7 @@ function GoodTile({ g, on, short: isShort, onPick }: { g: Good; on: boolean; sho
  */
 function GoodDock({ g, short: isShort, onClose }: { g: Good; short: boolean; onClose: () => void }) {
   return (
-    <div class="exdock" data-rarity={g.rank} role="region" aria-label={g.name}>
+    <div class="exdock" data-rarity={g.rank} data-tier={g.tier} role="region" aria-label={g.name}>
       <span class="exdock__art">{g.art}</span>
       <span class="exdock__text">
         <b>{g.name}</b>
@@ -262,7 +264,7 @@ function Exchange({ initial }: { initial: Tab }) {
     ...shop.matOffers(s).map((o): Good => {
       const m = forge.materialById(o.id);
       return {
-        key: o.id, tab: 'mats', name: `${m?.name ?? o.id} ×${o.n}`, art: <MatArt id={o.id} size={50} />,
+        key: o.id, tab: 'mats', name: `${m?.name ?? o.id} ×${o.n}`, art: <MatArt id={o.id} size={50} />, tier: m?.rank ?? 'none',
         kind: m?.kind === 'alloy' ? `${m.rank}-Rank alloy` : 'Part', gives: m?.desc ?? '', note: `Held: ${group(forge.held(s, o.id))}`,
         held: forge.held(s, o.id), price: o.price, buy: () => void buyMat(o),
       };

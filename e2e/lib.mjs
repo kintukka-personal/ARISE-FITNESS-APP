@@ -349,6 +349,9 @@ export function driver({ browser, url, out, still = false }) {
 
   /** The results as they open: their title card, their figures alone, their outcome on one line. */
   async function checkResults() {
+    // One lit button at a time: what the screen asks for, then the way out.
+    const lit = await page.locator('.arena--results :is(.btn--primary, .btn--shadow, .nextstep)').evaluateAll((els) => els.filter((e) => e.checkVisibility()).map((e) => e.textContent.trim()));
+    if (lit.length > 1) throw new Error(`MORE THAN ONE LIT BUTTON ON THE RESULTS: ${lit.join(', ')}`);
     await page.waitForSelector('.arena--results');
     // The title draws in over a moment; it is measured once it has.
     await settle();

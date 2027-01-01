@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { music, sfx } from '@/audio/audio';
 import type { Ev, Turn } from '@/core/combat';
-import { Tip, tipAt, type TipAt, type TipText } from '@/ui/tip';
+import { Q, Tip, tipAt, type TipAt, type TipText } from '@/ui/tip';
 import { CONDITION } from '@/data/drops';
 import * as sealing from '@/core/seals';
 import { dropPay } from '@/ui/conditions';
@@ -725,7 +725,7 @@ export function Arena() {
  */
 /** One figure of the run, and what it is a tap away. */
 function Stat({ cls, label, title, text, tell, children }: { cls?: string; label: string; title: string; text: string; tell: Tell; children: ComponentChildren }) {
-  return <button type="button" class={`runhud__stat ${cls ?? ''}`} aria-label={label} onClick={(e) => { sfx.blip(); tell(e.currentTarget, title, [text]); }}>{children}</button>;
+  return <button type="button" class={`runhud__stat ${cls ?? ''}`} aria-label={label} onClick={(e) => { sfx.blip(); tell(e.currentTarget, title, [text]); }}>{children}<Q /></button>;
 }
 
 function RunHud({ s, d, tell }: { s: ReturnType<typeof useSave>; d: NonNullable<ReturnType<typeof dungeonById>>; tell: Tell }) {
@@ -874,7 +874,7 @@ function MatTiles({ b }: { b: forge.Bundle }) {
   return (
     <span class="rmats">
       {ordered(b).map(([id, n], i) => (
-        <span key={id} class="rmat" data-rarity={forge.materialById(id)?.rank} style={`animation-delay: ${180 + i * 90}ms`}>
+        <span key={id} class="rmat" data-tier={forge.materialById(id)?.rank} style={`animation-delay: ${180 + i * 90}ms`}>
           <span class="rmat__art"><MatArt id={id} size={34} /></span>
           <b class="num grant">+{group(n)}</b>
           <small>{forge.materialById(id)?.name ?? id}</small>

@@ -32,6 +32,15 @@ async function alive({ nav, motion, sleep, settle, snap, close }, page) {
   }
   // Under a sheet nobody sees it, so it waits.
   await page.locator('[data-hub="stats"]').click(); await settle(); await sleep(400);
+  // In the windows a row answers as the screens' own pieces do, and what has a tooltip wears its ? while it is pointed at.
+  const row = page.locator('.sheet.is-top .stattable__row').nth(2), mark = row.locator('.infotag__q');
+  const seen = (l) => l.evaluate((e) => Number(getComputedStyle(e).opacity));
+  if (await seen(mark)) throw new Error('A ? SHOWS BEFORE ITS ROW IS POINTED AT');
+  await row.hover(); await sleep(300);
+  if ((await seen(mark)) < 0.9) throw new Error('A ROW WITH A TOOLTIP SHOWS NO ? WHEN POINTED AT');
+  if (!(await row.evaluate((e) => e.dataset.lean === 'row' && Number(getComputedStyle(e, '::before').opacity) > 0.5))) throw new Error('A ROW IN A WINDOW DOES NOT ANSWER THE POINTER');
+  await snap('stats-hover');
+  await page.mouse.move(2, 2); await sleep(200);
   const under = await running('.hstage, .door', true);
   if (under.length) throw new Error(`THE INVENTORY MOVES UNDER A SHEET (${under.join(', ')})`);
   await close();

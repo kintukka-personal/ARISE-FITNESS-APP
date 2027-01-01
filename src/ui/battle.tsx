@@ -27,7 +27,7 @@ import { moveGlyph } from './moves';
 import type { Beat } from './log';
 import { Portrait } from './portraits';
 import { paintScene } from './scene';
-import type { TipAnchor, TipText } from './tip';
+import { Q, type TipAnchor, type TipText } from './tip';
 
 /** A foe's next action as the field shows it: the engine's intent, and whether a break has cancelled it. */
 export type IntentView = CombatIntent & { broken?: boolean };
@@ -178,6 +178,7 @@ function Foe({ u, back, foes, party, aimed, far, onAim, threat, sight, tell, rou
           <Sign name={hit?.kill === 'sure' ? 'skull' : x.glyph} />
           {sight && hit && <b class="num">{hit.lo}-{hit.hi}{i.mult ? <i>×{i.mult}</i> : null}</b>}
           <span>{x.what}</span>
+          <Q />
         </button>
       )}
       <button type="button" class="foe__hit" disabled={!onAim} aria-pressed={aimed} aria-label={`Aim at ${u.name}, ${ROW_NAME[u.row ?? 'front']}, ${Math.max(0, u.hp)} HP`} onClick={onAim}>
@@ -195,7 +196,7 @@ function Foe({ u, back, foes, party, aimed, far, onAim, threat, sight, tell, rou
       </button>
       {(!u.fodder || u.status.length > 0) && <span class="foe__marks">
         {cond && u.ref && !down && (
-          <button type="button" class={`dropmark is-told ${ready ? 'is-ready' : ''}`} aria-label="Special drop" onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Special drop', [conditionLine(u.ref!, !!u.boss, u.cond!)!]); }}><Sign name={dropGlyph(u.ref, !!u.boss)} /></button>
+          <button type="button" class={`dropmark is-told ${ready ? 'is-ready' : ''}`} aria-label="Special drop" onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Special drop', [conditionLine(u.ref!, !!u.boss, u.cond!)!]); }}><Sign name={dropGlyph(u.ref, !!u.boss)} /><Q /></button>
         )}
         {(u.fodder ? u.status.slice(0, 2) : u.status).map((st) => <StatusPip key={st} u={u} st={st} tell={tell} />)}
       </span>}
@@ -210,7 +211,7 @@ function StatusPip({ u, st, tell }: { u: UnitView; st: string; tell: Tell }) {
   return (
     <button type="button" class={`stp stp--${st.toLowerCase()} ${good ? (u.side === 'e' ? 'is-foegood' : 'is-good') : ''}`} aria-label={`${st}${n ? `, turns left ${n}` : ''}`}
       onClick={(e) => { e.stopPropagation(); sfx.blip(); tell(e.currentTarget, st, statusLines(u, st)); }}>
-      <StatusMark name={st} />{n ? <b class="stp__turns num">{n}</b> : null}
+      <StatusMark name={st} />{n ? <b class="stp__turns num">{n}</b> : null}<Q />
     </button>
   );
 }
@@ -284,7 +285,7 @@ export function Battlefield({ d, units, turn, aim, onAim, ward, onWard, red, bos
           <button type="button" class="bf__name" aria-label={`${at.name}: open its card`} onClick={() => { sfx.tap(); if (at.ref) onFoe(at.ref); }}>{at.name}<Glyph name="info" /></button>
           {(at.tricks ?? []).map((k) => (
             <button type="button" key={k} class={`trick trick--${k}`} aria-label={`${TRICKS[k].name}. ${TRICKS[k].about(at.grade ?? 'E')}`}
-              onClick={(e) => { sfx.blip(); tell(e.currentTarget, TRICKS[k].name, [TRICKS[k].about(at.grade ?? 'E')]); }}><HabitMark id={k} size={15} /><span class="trick__name">{TRICKS[k].name}</span></button>
+              onClick={(e) => { sfx.blip(); tell(e.currentTarget, TRICKS[k].name, [TRICKS[k].about(at.grade ?? 'E')]); }}><HabitMark id={k} size={15} /><span class="trick__name">{TRICKS[k].name}</span><Q /></button>
           ))}
         </>}
       </div>

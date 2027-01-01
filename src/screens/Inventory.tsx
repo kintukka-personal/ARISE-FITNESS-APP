@@ -31,7 +31,7 @@ import { weekBest } from '@/core/spire';
 import * as system from '@/ui/system';
 import { Btn, Empty, Facts, useNow } from '@/ui/components';
 import { Field } from '@/ui/frame';
-import { Tip, tipAt, type TipAt } from '@/ui/tip';
+import { Q, Tip, tipAt, type TipAt } from '@/ui/tip';
 import { buzz } from '@/ui/feedback';
 import { Glyph, Icon, Shard, Sigil, STAT_ICON, PowerMark } from '@/ui/icons';
 import { ask } from '@/ui/ask';
@@ -321,6 +321,7 @@ function StatsSheet() {
               <span role="cell" class="num">{s.hunter.attrs[k]}</span>
               {add(cls)}{add(learned)}{add(kit)}
               <b role="cell" class="num stattable__total">{Math.round(total[k])}</b>
+              <Q />
             </div>
           );
         })}

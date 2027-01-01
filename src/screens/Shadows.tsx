@@ -561,7 +561,7 @@ function Profile({ sh, e }: { sh: Shadow; e: Enemy }) {
           <circle cx="60" cy="60" r="52" class="sp-ring__track" />
           <circle cx="60" cy="60" r="52" class="sp-ring__fill" style={`stroke-dasharray: ${c * unit(share)} ${c}`} />
         </svg>
-        <span class="sp-head__smoke" />
+        <Dust />
         <Portrait id={e.id} tone="shadow" size={104} />
         {shadows.starsOf(sh) > 0 && <span class="sp-head__stars"><Stars n={shadows.starsOf(sh)} /></span>}
         {/* Its creature's grade, pinned to the badge's corner as a unit portrait wears its grade (the owner's call, where it led the tags). */}

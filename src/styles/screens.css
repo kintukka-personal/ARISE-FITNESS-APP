@@ -1326,7 +1326,7 @@ button.sp-tag.infotag { padding: 2px 7px; font-size: 0.75rem; font-weight: 600; 
 /* How a Shadow fights: a blade for melee, an arrow for ranged, in the Shadows' violet (ui/stand.tsx). */
 .sp-tag--style svg { width: 12px; height: 12px; color: color-mix(in srgb, var(--arcane) 70%, #fff); }
 .infotag__q { position: absolute; top: -7px; right: -7px; display: grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; background: var(--win, var(--mana)); color: #0a0614; font-size: 0.72rem; font-weight: 800; line-height: 1; opacity: 0; transform: scale(0.6); transition: opacity 120ms, transform 120ms; pointer-events: none; }
-button.infotag:hover .infotag__q, button.infotag:focus-visible .infotag__q, button.infotag[aria-expanded="true"] .infotag__q { opacity: 1; transform: none; }
+:is(button, [tabindex]):is(:hover, :focus-visible, [aria-expanded="true"]) > .infotag__q { opacity: 1; transform: none; }
 .sp-tag.sp-head__state { border-style: dashed; border-color: var(--sys-hair); background: none; font-size: 0.72rem; letter-spacing: 0.04em; color: color-mix(in srgb, var(--sys-ink) 60%, transparent); }
 .sp-tag.sp-head__state.is-on { border-style: solid; border-color: color-mix(in srgb, var(--win) 80%, transparent); color: #fff; background: color-mix(in srgb, var(--win) 24%, transparent); }
 /* `Deployed` and `Not deployed` are the one button that puts a Shadow in the squad or takes it out (the owner's call):
@@ -2245,9 +2245,7 @@ button.sp-rank.infotag { display: inline-flex; align-items: center; gap: 6px; pa
 .statsheet .sysfield { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding: 11px 24px 11px 2px; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--sys-ink) 12%, transparent); background: none; }
 .statsheet .sysfield > span { white-space: nowrap; }
 .statsheet .sysfield > b { font-size: 1rem; color: #fff; white-space: nowrap; }
-.statsheet .sysfield__help { top: 50%; right: 2px; translate: 0 -50%; border-radius: 50%; }
 .statsheet .sysfield.is-open { flex-wrap: wrap; border-color: var(--win); background: color-mix(in srgb, var(--win) 7%, transparent); }
-.statsheet .sysfield.is-open .sysfield__help { top: 14px; translate: 0 0; }
 
 /* SKILLS: the head unframed, the class at its left and the points large at its right, gold while a point
    has somewhere to go; the Path's head between hairlines. */
@@ -2467,11 +2465,9 @@ button.sp-rank.infotag { display: inline-flex; align-items: center; gap: 6px; pa
 /* The potions on the vitals are buttons, but light ones: a tint, no frame. */
 .status .pip { min-height: 30px; border: 0; background: color-mix(in srgb, currentColor 12%, transparent); }
 
-/* STATS: a stat's row is one line; its line under it shows when it is tapped. The fight's numbers say once
-   that they explain themselves, in place of a ? on each. */
+/* STATS: a stat's row is one line; its line under it shows when it is tapped. */
 .stattable__row { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 160ms; }
 .stattable__row.is-open { background: color-mix(in srgb, var(--win) 6%, transparent); }
-.statsheet .sysfield__help { display: none; }
 .statsheet .sysfield { padding-right: 2px; }
 .statsheet .exsec__head small { font-size: 0.75rem; }
 
@@ -3164,7 +3160,6 @@ button.mod__mark:active .mod__well { transform: scale(0.93); }
 .famcard__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 button.famcard__rank.infotag { display: inline-flex; align-items: baseline; gap: 6px; padding: 0; border: 0; background: none; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--sys-ink) 70%, transparent); text-decoration: underline dotted color-mix(in srgb, var(--gold) 50%, transparent); text-underline-offset: 4px; }
 button.famcard__rank b { font-size: 1.5rem; font-weight: 800; letter-spacing: 0; line-height: 1; color: var(--gold); }
-button.famcard__rank .infotag__q { display: none; }
 .famcard__pts { font-size: 0.8rem; color: color-mix(in srgb, var(--sys-ink) 62%, transparent); }
 .famcard__max { padding: 2px 8px; border: 1px solid var(--gold); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; color: var(--gold); }
 .famtrack { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
@@ -3226,7 +3221,6 @@ button.famcard__rank .infotag__q { display: none; }
 /* The engraving's name opens its rule in the one tooltip, dotted as a told word is. */
 button.mod__tip.infotag { display: inline; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; text-decoration: underline dotted color-mix(in srgb, var(--mt) 60%, transparent); text-underline-offset: 4px; }
 button.mod__tip.infotag:hover, button.mod__tip.infotag[aria-expanded="true"] { text-decoration-color: var(--mt); }
-button.mod__tip .infotag__q { display: none; }
 /* A socket sizes itself by its own width, so two side by side keep their words whole (the owner's call): a word
    never breaks inside itself, a value too wide drops under its name, and the mark, type and button shrink. */
 .mod { container-type: inline-size; }
@@ -3298,4 +3292,3 @@ button.mod__tip .infotag__q { display: none; }
 .learned { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 2px; }
 .learned__line { margin: 0; font-size: 0.94rem; }
 button.learned__skill.infotag { padding: 0; border: 0; background: none; font: inherit; font-style: italic; font-weight: 800; color: #fff; text-decoration: underline dotted color-mix(in srgb, var(--arcane) 70%, transparent); text-underline-offset: 4px; }
-button.learned__skill .infotag__q { display: none; }

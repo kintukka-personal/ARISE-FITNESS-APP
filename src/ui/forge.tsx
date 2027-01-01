@@ -81,7 +81,7 @@ export function CostGrid({ s, c }: { s: Save; c: forge.Cost }) {
         const ok = x.have >= x.need;
         const on = forge.isTracked(s, x.id);
         return (
-          <button type="button" key={x.id} class={`sysbox costgrid__one ${ok ? 'is-ok' : 'is-short'} ${on ? 'is-tracked' : ''}`} aria-pressed={on}
+          <button type="button" key={x.id} class={`sysbox costgrid__one ${ok ? 'is-ok' : 'is-short'} ${on ? 'is-tracked' : ''}`} data-tier={m?.rank} aria-pressed={on}
             aria-label={`${m?.name}: ${x.have} of ${x.need}${on ? ', tracked' : ''}. Tap to ${on ? 'stop tracking' : 'track'}.`} onClick={() => track(x.id)}>
             {on && <TrackMark class="costgrid__track" />}
             <MatArt id={x.id} size={34} />

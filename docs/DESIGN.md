@@ -4331,3 +4331,11 @@ on each moves of itself, and everything else moves to answer (`styles/alive.css`
   where it pressed.
 - **Gold still means it waits**: a glint crosses what is gold every few seconds, and nothing else moves unasked.
 - It pauses under a sheet, a window or a fight (`--alive`), and reduced motion stops all of it.
+
+### The windows answer too
+
+- One listener (`watchLean`, `ui/lean.ts`) lights, edges and, where it is a tile, tilts every card, tile and row a window holds, in
+  its own colour: its rarity's, its tier's, its speaker's. A new one joins by its class. What a window holds comes up in turn.
+- Where a window has a figure it lives: the brief's Gate, the hunter at Equipment, a Shadow on its card, a piece in its rays.
+- A filled button catches a light, a quiet one comes up, a close turns.
+- The Forge's `Upgrade` pill is the `▲` and figure every piece carries.

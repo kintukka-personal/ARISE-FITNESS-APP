@@ -67,6 +67,9 @@ import { CONDITION } from '@/data/drops';
 import { ModRows, SealArt } from '@/ui/seals';
 import { Medal, NAME as MEDAL_NAME, ParCard } from '@/ui/par';
 import { Scene } from '@/ui/battle';
+import { Dust } from '@/ui/dust';
+import { lean } from '@/ui/lean';
+import { biomeOf } from '@/ui/scene';
 import { VitalsStrip } from '@/ui/vitals';
 import { InfoTag } from '@/ui/infotag';
 import type { TipText } from '@/ui/tip';
@@ -258,8 +261,10 @@ function Hero({ d }: { d: Dungeon }) {
   const mark = markOf(s, d, contracts.named(s, dayKey()).has(d.id), dayKey());
   const known = bossKnown(s, d) || trial;
   return (
-    <header class={`bhero ${pending ? 'is-pending' : ''} ${taken.length ? 'is-sealed' : ''} ${hot ? 'is-red' : ''}`} data-tone={v.tone} data-tour="assess" style={`--rc: ${trial ? 'var(--gold)' : `var(--rank-${d.rank})`}`}>
+    <header class={`bhero ${pending ? 'is-pending' : ''} ${taken.length ? 'is-sealed' : ''} ${hot ? 'is-red' : ''}`} data-tone={v.tone} data-tour="assess" style={`--rc: ${trial ? 'var(--gold)' : `var(--rank-${d.rank})`}; --haze: ${biomeOf(d).haze}; --dust: rgb(${biomeOf(d).light})`} {...lean}>
       <Scene d={d} horizon={0.72} red={hot} />
+      <span class="gcard__fog" aria-hidden="true"><i /><i /></span>
+      <Dust n={9} />
       <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true">{known ? <Portrait id={d.boss} tone="red" /> : <Unknown kind="boss" />}</span>
       <span class="bhero__bag"><ItemsMark items={bagFor(s, d)} /></span>
       <div class="bhero__text">
@@ -455,8 +460,8 @@ function RewardTiles({ d, level, taken, hot = false, few = false }: { d: Dungeon
   const mats = practice ? [ALLOYS.E.id] : forge.sourcesOf(d, level);
   const ember = emberOf(taken, d);
   const engraving = leftBy(d);
-  const tile = (key: string, cls: string, art: ComponentChildren, name: ComponentChildren, n?: ComponentChildren, label?: string) => (
-    <li key={key} class={`breward ${cls}`} aria-label={label}>
+  const tile = (key: string, cls: string, art: ComponentChildren, name: ComponentChildren, n?: ComponentChildren, label?: string, tier?: string) => (
+    <li key={key} class={`breward ${cls}`} aria-label={label} data-tier={tier}>
       <span class="breward__art">{art}{n != null && <b class="breward__n num">{n}</b>}</span>
       <small class="breward__name">{name}</small>
     </li>
@@ -472,7 +477,7 @@ function RewardTiles({ d, level, taken, hot = false, few = false }: { d: Dungeon
         {tower && tile('week', 'is-victory', <Icon name="spire" />, `Floor ${spire.lastFloor(spire.blockOf(d.floor ?? 1))}`, undefined, 'This week: a new best')}
         {rifted && tile('ember', 'is-ember', <MatArt id={EMBER.id} size={30} />, 'Rift bonus', `+${RIFT_EMBER[d.rank as Rank]}`, `Rift bonus: Ember +${RIFT_EMBER[d.rank as Rank]}`)}
         {!rifted && taken.length > 0 && tile('ember', 'is-ember', <MatArt id={EMBER.id} size={30} />, 'Seal bonus', `+${ember}`, `Seal bonus: Ember +${ember}`)}
-        {mats.map((id) => tile(id, `is-mat ${tracked.has(id) ? 'is-tracked' : ''}`, <><MatArt id={id} size={30} />{tracked.has(id) && <TrackMark class="breward__track" />}</>, forge.materialById(id)?.name ?? id))}
+        {mats.map((id) => tile(id, `is-mat ${tracked.has(id) ? 'is-tracked' : ''}`, <><MatArt id={id} size={30} />{tracked.has(id) && <TrackMark class="breward__track" />}</>, forge.materialById(id)?.name ?? id, undefined, undefined, forge.materialById(id)?.rank ?? 'none'))}
         {/* A blueprint is a chance, never a promise: a first clear's odds before the Gate is cleared, a clear's after. */}
         {tile('print', 'is-print', practice ? <Icon name="Ring" /> : <Icon name="blueprint" />,
           practice ? 'Ring' : sets.length ? `Blueprint: ${sets.map((x) => x.id).join(' or ')}` : 'Blueprint',

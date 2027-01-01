@@ -6,6 +6,7 @@
  */
 :root { --alive: running; }
 body:has(.sheet, .arena, .sysgate) { --alive: paused; }
+.sheet, .arena--results { --alive: paused; } .sheet.is-top, .arena--results { --alive: running; } body:has(.sysgate) .sheet:not(.is-over), body:has(.sheet) .arena--results { --alive: paused; }
 
 /* ------------------------------------------------------------------ dust in a light (`ui/dust.tsx`) */
 .dust { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -22,9 +23,8 @@ body:has(.sheet, .arena, .sysgate) { --alive: paused; }
 @media (hover: hover) { .leans:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--dc) 42%, transparent), 0 10px 26px rgba(0, 0, 0, 0.35); } .leans:hover::before { opacity: 1; transition-duration: 120ms; } }
 /* One that waits on the hunter: a glint crosses it every few seconds, none together. */
 .leans.is-call { --dc: var(--gold); }
-:is(.leans.is-call, .armystage__call, .ghcard.is-call)::after, .assoccard__report::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--gold) 26%, transparent) 50%, transparent 60%); transform: translateX(-110%); animation: callGlint 6.5s ease-in-out calc(1s + var(--n, 0) * 0.7s) infinite var(--alive); pointer-events: none; }
-:is(.armystage__call, .assoccard__report)::after { background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.55) 50%, transparent 60%); }
-.armystage__call, .ghcard, .assoccard__report { position: relative; overflow: hidden; }
+:is(.leans.is-call, .ghcard.is-call)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--gold) 26%, transparent) 50%, transparent 60%); transform: translateX(-110%); animation: callGlint 6.5s ease-in-out calc(1s + var(--n, 0) * 0.7s) infinite var(--alive); pointer-events: none; }
+.ghcard { position: relative; overflow: hidden; }
 @keyframes callGlint { 0% { transform: translateX(-110%); } 16%, 100% { transform: translateX(110%); } }
 
 /* ------------------------------------------------------------------ the stage */
@@ -129,7 +129,7 @@ body:has(.sheet, .arena, .sysgate) { --alive: paused; }
 .qtrack__node.is-on { transform-origin: 0 50%; animation: qbarIn 520ms var(--ease) backwards; } .qtrack__node.is-on:nth-child(2) { animation-delay: 160ms; } .qtrack__node.is-on:nth-child(3) { animation-delay: 320ms; }
 .qdaily__go { transition: translate 220ms var(--ease), color 200ms; }
 @media (hover: hover) { .qdaily:hover .qdaily__go { translate: 4px 0; color: var(--ink); } .qdaily:hover .qtrack__star .ico { animation: artTurn 700ms var(--ease); } }
-.assoccard { --dc: var(--coach); } .assoccard__report { isolation: isolate; }
+.assoccard { --dc: var(--coach); }
 
 .qtile { --dc: var(--qc); } .qtile--rift { --n: 0; } .qtile--chosen { --n: 1; } .qtile--spire { --n: 1; } .qtile--rank { --n: 2; } .qtile--trial { --n: 3; } .qtile--secret { --n: 4; }
 .qtile__art { transition: scale 260ms cubic-bezier(0.3, 1.7, 0.5, 1), translate 260ms var(--ease); }
@@ -168,9 +168,67 @@ body:has(.sheet, .arena, .sysgate) { --alive: paused; }
 @media (hover: hover) { .ordersband__one:hover .ico { translate: 0 -2px; scale: 1.16; } }
 @keyframes artPop { from { transform: scale(0.6); } }
 
+/* ------------------------------------------------------------------ the act a screen asks for: it breathes in its own colour, and a light crosses it */
+.lingers.is-waiting .lingers__go { --calls: 150, 105, 255; } .nextstep, .assoccard__report, .armystage__call { --calls: 255, 203, 92; }
+.nextstep, .assoccard__report, .armystage__call { border: 0; background: linear-gradient(180deg, #ffdd8d, var(--gold)); color: #231600; }
+.lingers.is-waiting .lingers__go, .nextstep, .assoccard__report, .armystage__call { position: relative; animation: actBreath 2.4s ease-in-out infinite var(--alive); }
+:is(.lingers.is-waiting .lingers__go, .nextstep, .assoccard__report, .armystage__call)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%) no-repeat 180% 0 / 260% 100%; animation: actGlint 2.4s ease-in-out infinite var(--alive); pointer-events: none; }
+@keyframes actBreath { 0%, 100% { box-shadow: 0 0 0 0 rgba(var(--calls), 0.5); } 50% { box-shadow: 0 0 26px 4px rgba(var(--calls), 0.55); } }
+@keyframes actGlint { 0%, 30% { background-position: 180% 0; } 75%, 100% { background-position: -80% 0; } }
+
+/* ------------------------------------------------------------------ the windows: what they hold comes up in turn, and every card, tile and row answers (`watchLean`, ui/lean.ts) */
+.sheet:not(.is-stage) .sheet__body > .stack > * { animation: sheetIn 320ms var(--ease) backwards; }
+@keyframes sheetIn { from { opacity: 0; translate: 0 12px; } }
+.sheet:not(.is-stage) .sheet__body > .stack > :nth-child(2) { animation-delay: 40ms; } .sheet:not(.is-stage) .sheet__body > .stack > :nth-child(3) { animation-delay: 80ms; } .sheet:not(.is-stage) .sheet__body > .stack > :nth-child(4) { animation-delay: 120ms; } .sheet:not(.is-stage) .sheet__body > .stack > :nth-child(n + 5) { animation-delay: 160ms; }
+[data-lean] { --dc: var(--win, var(--accent)); position: relative; isolation: isolate; }
+[data-lean]:is([data-rarity='E'], [data-tier='E']) { --dc: var(--rank-E); } [data-lean]:is([data-rarity='D'], [data-tier='D']) { --dc: var(--rank-D); } [data-lean]:is([data-rarity='C'], [data-tier='C']) { --dc: var(--rank-C); } [data-lean]:is([data-rarity='B'], [data-tier='B']) { --dc: var(--rank-B); } [data-lean]:is([data-rarity='A'], [data-tier='A']) { --dc: var(--rank-A); } [data-lean]:is([data-rarity='S'], [data-tier='S']) { --dc: var(--rank-S); }
+.vcard--foes, .pbonus.is-habit, .pmember.is-boss { --dc: var(--blood) !important; } .vcard--party { --dc: var(--mana) !important; } .gaterow { --dc: var(--rc, var(--ember)) !important; } .breward { --dc: var(--tc) !important; } :is(.linerow.is-shadow, .kinchip, .roster__row, .rostercard, .roster__slot, .sgslot) { --dc: var(--arcane) !important; }
+/* The light and the edge are one layer under what the thing holds. Those with a layer of their own there keep it, and take the edge alone. */
+[data-lean]:not(.cx-cell, .rostercard, .markcard, .ascmarks, .breward)::before { content: ''; position: absolute; z-index: -1; inset: 0; border: 0; border-radius: inherit; opacity: 0; background: radial-gradient(150px circle at calc(var(--mx, 0.5) * 100%) calc(var(--my, 0.5) * 100%), color-mix(in srgb, var(--dc) 30%, transparent), transparent); transition: opacity 340ms; pointer-events: none; }
+[data-lean='row']:not(.ascmarks)::before { background: radial-gradient(260px circle at calc(var(--mx, 0.5) * 100%) calc(var(--my, 0.5) * 100%), color-mix(in srgb, var(--dc) 22%, transparent), transparent); }
+[data-lean='tile']:not(.rostercard, .roster__slot, .breward) { transform: perspective(700px) rotateX(calc(var(--ly, 0) * -5deg)) rotateY(calc(var(--lx, 0) * 7deg)); transition: transform 180ms ease-out, outline-color 200ms, scale 240ms cubic-bezier(0.3, 1.7, 0.5, 1); }
+[data-lean] { outline: 1.5px solid transparent; outline-offset: -1.5px; }
+:is(.pslot, .stattable__row, .kinchip, .statrow, .sysfield, .roster__row, .stclimb__next, .setpiece, .bformation__me)[data-lean] { border-radius: 12px; }
+.breward[data-lean] { outline: 0; transform: none; } .breward__art { transition: box-shadow 200ms, scale 240ms cubic-bezier(0.3, 1.7, 0.5, 1); }
+[data-lean]:active:not(.pmember, .bagrow, .slotrow, .roster__row, .rchal__row, .rmore, .rmat, .rpay__one, .breward)::before { opacity: 1; transition-duration: 0ms; }
+[data-lean='tile']:active:not(.rmat, .rpay__one, .breward, .rostercard, .roster__slot) { scale: 0.95; transition-duration: 180ms, 200ms, 70ms; }
+@media (hover: hover) {
+  [data-lean]:hover:not(:disabled, .is-off)::before { opacity: 1; transition-duration: 120ms; }
+  [data-lean]:hover:not(:disabled, .is-off, :focus-visible) { outline-color: color-mix(in srgb, var(--dc) 42%, transparent); }
+  [data-lean='tile'] :is(.ico, .matart, .art, .cface, .gearpic, .runestone, .bchip__art, .shopart) { transition: scale 240ms cubic-bezier(0.3, 1.7, 0.5, 1); } [data-lean='tile']:hover > :is(.ico, .matart, .art, .cface), [data-lean='tile']:hover > :is(.extile__art, .rmat__art, .breward__art, .loot-cell, .bagtab__art) > :is(.ico, .matart, .art, .cface, img, span:first-child) { scale: 1.1; }
+  .ico:is(.linerow__go, .bprow__go, .piecelink__go, .vcard__go, .gaterow__go, .bagrow__go, .setrow__go, .ghcard > :last-child), [data-lean='row'] > .ico:last-child { transition: translate 220ms var(--ease); } [data-lean='row']:hover :is(.linerow__go, .bprow__go, .piecelink__go, .vcard__go, .gaterow__go, .bagrow__go, .setrow__go), [data-lean='row']:hover > .ico:last-child:not(:first-child) { translate: 4px 0; }
+  /* The buttons: a filled one catches a light, a quiet one comes up, a close turns, a tab's mark hops. */
+  :is(.btn--primary, .btn--gold, .btn--shadow):not(:disabled, .nextstep, .lingers__go)::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.5) 50%, transparent 62%); transform: translateX(-110%); pointer-events: none; } :is(.btn--primary, .btn--gold, .btn--shadow):not(:disabled, .nextstep, .lingers__go):hover::after { animation: onceGlint 720ms ease-out; }
+  .btn:not(.btn--primary, .btn--gold, .btn--shadow, :disabled):hover { filter: brightness(1.22); }
+  .breward:hover .breward__art { scale: 1.06; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tc) 60%, transparent), 0 6px 18px color-mix(in srgb, var(--tc) 22%, transparent); }
+  .iconbtn .ico { transition: rotate 320ms var(--ease), scale 200ms; } .iconbtn:hover { color: var(--ink); } .iconbtn:hover .ico { scale: 1.12; } .iconbtn[aria-label='Close']:hover .ico { rotate: 90deg; } .topbar__cog .ico { transition: rotate 500ms var(--ease); } .topbar__cog:hover .ico { rotate: 90deg; }
+  :is(.nav__btn, .bagtab, .extab, .rostab, .cx-tab, .forgefilter__opt, .seg > button, .gband-tab) .ico { transition: translate 220ms cubic-bezier(0.3, 1.7, 0.5, 1); } :is(.nav__btn, .bagtab, .extab, .rostab, .cx-tab, .forgefilter__opt, .seg > button, .gband-tab):hover .ico { translate: 0 -2px; }
+  :is(.extab, .rostab, .cx-tab, .forgefilter__opt, .seg > button, .gband-tab, .bagtools__sort, .bagtools__pick, .roster__sort, .roster__view, .bagkind):hover { filter: brightness(1.25); }
+}
+/* What lives in a window that has a figure to live in it: the brief's Gate, the hunter at Equipment, a Shadow on its card, a piece's rays. */
+.bhero { --lx: 0; --ly: 0; } .bhero .scene { scale: 1.07; translate: calc(var(--lx) * -9px) calc(var(--ly) * -5px); transition: translate 500ms var(--ease); } .bhero .gcard__boss .cface { transform-origin: 50% 100%; animation: bossStir 5.4s ease-in-out infinite var(--alive); } .bhero .gcard__boss.is-unknown .cface { animation: bossLoom 6.8s ease-in-out infinite var(--alive); }
+.bhero > :is(.gcard__fog, .dust) { z-index: 0; }
+.paperdoll > .dust { --dust: color-mix(in srgb, var(--rc) 55%, #fff); z-index: 0; }
+.sp-head__badge > .cface { transform-origin: 50% 100%; animation: armyBreath 4.4s ease-in-out infinite var(--alive); } .sp-head__badge > .dust { --dust: #c7a8ff; inset: -14px -24px; }
+.piecehero__art .gearpic { animation: pieceFloat 5s ease-in-out infinite var(--alive); } @keyframes pieceFloat { 50% { transform: translateY(-4px) rotate(1.2deg); } }
+
+/* ------------------------------------------------------------------ a material's tier: its grade's colour behind it and in its name; a part, which has none, stays plain */
+[data-tier] { --tier: #66728c; } [data-tier='E'] { --tier: var(--rank-E); } [data-tier='D'] { --tier: var(--rank-D); } [data-tier='C'] { --tier: var(--rank-C); } [data-tier='B'] { --tier: var(--rank-B); } [data-tier='A'] { --tier: var(--rank-A); } [data-tier='S'] { --tier: var(--rank-S); }
+:is(.rmat, .mattile, .costgrid__one:not(.is-short), .matpeek)[data-tier]:not([data-tier='none']) { background: radial-gradient(ellipse 90% 60% at 50% 26%, color-mix(in srgb, var(--tier) 34%, transparent), transparent), linear-gradient(180deg, color-mix(in srgb, var(--tier) 15%, #10162a), color-mix(in srgb, var(--tier) 7%, #0d1222)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tier) 26%, transparent); }
+:is(.extile, .exdock)[data-rarity] { --tier: var(--rc); }
+:is(.extile, .exdock):is([data-tier], [data-rarity]) :is(.extile__art, .exdock__art) { background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--tier) 46%, transparent), color-mix(in srgb, var(--tier) 12%, #10162a) 78%) !important; }
+.breward.is-mat[data-tier] { --tc: var(--tier); } .breward.is-mat.is-tracked .breward__art { box-shadow: inset 0 0 0 1.5px var(--ember); }
+:is(.rmat small, .mattile small, .extile .extile__name, .costgrid__one .costgrid__name, .breward.is-mat .breward__name):is([data-tier]:not([data-tier='none']) *) { color: color-mix(in srgb, var(--tier) 62%, #fff); }
+.mattile.is-on[data-tier] { box-shadow: 0 0 0 1px #fff; }
+
+/* A tooltip's ? stands over its neighbours. */
+.infotag__q { z-index: 6; } .sysfield.has-help { padding-right: 2px; } :is(.statrow, .stattable__row, .kinchip, .bdone--par, .trick, .stp, .dropmark, .runhud__stat) { position: relative; }
+
 /* Nothing here is worth a hunter's discomfort. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard), :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard)::before, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard)::after, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard) *, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard) *::before, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard) *::after { animation: none !important; }
+  :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard, .bhero, .paperdoll, .sp-head, .piecehero, .lingers, .nextstep, .btn, [data-lean]), :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard, .bhero, .paperdoll, .sp-head, .piecehero, .lingers, .nextstep, .btn, [data-lean])::before, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard, .bhero, .paperdoll, .sp-head, .piecehero, .lingers, .nextstep, .btn, [data-lean])::after, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard, .bhero, .paperdoll, .sp-head, .piecehero, .lingers, .nextstep, .btn, [data-lean]) *, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard, .bhero, .paperdoll, .sp-head, .piecehero, .lingers, .nextstep, .btn, [data-lean]) *::before, :is(.leans, .hstage, .gcard, .qsec--daily, .assoccard, .armystage, .ghcard, .bhero, .paperdoll, .sp-head, .piecehero, .lingers, .nextstep, .btn, [data-lean]) *::after, .sheet__body > .stack > * { animation: none !important; }
+  [data-lean] { transform: none !important; }
+  .nextstep, .assoccard__report, .armystage__call, .lingers.is-waiting .lingers__go { box-shadow: 0 0 20px 2px rgba(var(--calls), 0.45); }
   .dust, .fig__gleam, .door__bit, .armystage__smoke, .qsec--daily::after { display: none; }
-  .leans, .door__art, .qtile__art { transform: none; translate: none; } .hstage__beam, .hstage__fig, .gcard .scene, .gcard__boss, .armystage__beam, .armystage__one, .armystage__ghosts { translate: none; } .gcard .scene, .gcard .gcard__boss { scale: 1 !important; }
+  .leans, .door__art, .qtile__art { transform: none; translate: none; } .hstage__beam, .hstage__fig, .gcard .scene, .bhero .scene, .gcard__boss, .armystage__beam, .armystage__one, .armystage__ghosts { translate: none; } .gcard .scene, .gcard .gcard__boss { scale: 1 !important; }
 }

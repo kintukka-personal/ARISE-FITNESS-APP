@@ -7,7 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
-import { Tip, tipAt, tipSaid, type TipAt, type TipText } from './tip';
+import { Q, Tip, tipAt, tipSaid, type TipAt, type TipText } from './tip';
 
 export function InfoTag({ tip, class: cls, children }: { tip: TipText; class: string; children: ComponentChildren }) {
   const [at, setAt] = useState<TipAt | null>(null);
@@ -21,7 +21,7 @@ export function InfoTag({ tip, class: cls, children }: { tip: TipText; class: st
           setAt(at ? null : tipAt(e.currentTarget as Element));
         }}>
         {children}
-        <span class="infotag__q" aria-hidden="true">?</span>
+        <Q />
       </button>
       {at && <Tip tip={tip} at={at} close={() => setAt(null)} />}
     </>

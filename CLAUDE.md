@@ -255,7 +255,8 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   tour fails if it does (`fits` in `e2e/scenes/quests.mjs`). A new quest is a tile (`QuestTile`), and the Daily Quests give up the height.
 - One thing on each of the four screens moves of itself (the hunter, the Gate, the Daily Quests, the army); anything else moves to
   answer a pointer or a press, or because it is gold and waits (`styles/alive.css`; a button that answers takes `leans` and `{...lean}`,
-  `ui/lean.ts`). New motion holds to that, takes `var(--alive)` so a sheet pauses it, and stops for reduced motion.
+  `ui/lean.ts`; in the windows one listener does it for the classes in `TILES` and `ROWS` there, so a new card, tile or row is added to
+  them). Whatever opens a tooltip holds `<Q />` last. New motion holds to that, takes `var(--alive)` so a sheet pauses it, and stops for reduced motion.
 - A screen shows what the hunter acts on now; the rest is one tap away in a sheet, never cut. Before adding a line to a
   screen, look for what it replaces.
 - A moment that deserves the whole screen (an extraction, a piece forged) is a sheet opened with `stage`

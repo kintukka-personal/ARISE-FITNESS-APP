@@ -28,7 +28,7 @@
 .bprow { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 70px; padding: 9px 13px 9px 9px; border: 0; border-radius: 16px; background: var(--lift); text-align: left; } .bprow:active { background: var(--lift-2); }
 .bprow__text { flex: 1; display: grid; gap: 1px; min-width: 0; } .bprow__text > b { font-size: 1rem; font-weight: 600; line-height: 1.2; } .bprow__text > small { color: var(--ink-3); font-size: 0.86rem; }
 .bprow__mats { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 3px; } .bprow__mat { display: inline-flex; align-items: center; gap: 4px; color: #ff8398; font-size: 0.86rem; } .bprow__mat small { font-size: inherit; }
-.bprow__side { display: flex; align-items: center; gap: 8px; } .bprow__go { width: 15px; height: 15px; color: var(--ink-3); } .bprow__better { padding: 5px 10px; border-radius: 11px; background: var(--gold); color: #231600; font-size: 0.86rem; font-weight: 700; } .bprow__can { display: inline-flex; align-items: center; gap: 4px; color: var(--verdant); font-size: 0.86rem; } .bprow__can .ico { width: 13px; height: 13px; }
+.bprow__side { display: flex; align-items: center; gap: 8px; } .bprow__go { width: 15px; height: 15px; color: var(--ink-3); } .bprow__can { display: inline-flex; align-items: center; gap: 4px; color: var(--verdant); font-size: 0.86rem; } .bprow__can .ico { width: 13px; height: 13px; }
 
 /* The Army. */
 .roster__slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; }
