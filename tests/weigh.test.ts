@@ -109,7 +109,7 @@ describe('what a Gate answers a party with', () => {
       const of = (i: number) => mean([0, 1, 2, 3, 4, 5].map((k) => answerOf(typicalHunter(LEVELS[g][i], g, `ans|${k * 7}`), d, now)));
       expect(of(0), g).toBeLessThan(of(1));
       expect(of(1), g).toBeGreaterThan(-0.15);
-      expect(of(0), g).toBeGreaterThanOrEqual(Math.exp(-ANSWER.least * ANSWER.under) - 1.01);
+      expect(of(0), g).toBeGreaterThanOrEqual(Math.exp(-ANSWER.least * ANSWER.under[g]) - 1.01);
     }
     expect(answerOf(typicalHunter(1, 'E', 'ans'), gates('E')[0], now)).toBe(0);
     expect(answerOf(defaults(), PRACTICE_GATE, now)).toBe(0);

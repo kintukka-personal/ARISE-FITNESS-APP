@@ -96,10 +96,10 @@ export function evenOf(d: Dungeon, day: string): number {
 }
 
 export const ANSWER = {
-  /** How much of what a party lacks beside the grade's typical one is given back, as Attack taken off its creatures. */
-  under: 1.9,
+  /** How much of what a party lacks beside the grade's typical one is given back, as Attack taken off its creatures: more at S, whose hunters grow the most from its first level to its middle. */
+  under: { D: 1.9, C: 1.9, B: 1.9, A: 1.9, S: 2.5 } as Record<string, number>,
   /** The most lack forgiven: a Gate far above the hunter is what it is. */
-  least: 0.25,
+  least: 0.4,
   /**
    * What carries a party at a grade, as measured: how far more HP does, how far more damage does, and what a Shadow
    * counts for beside a hunter of the same numbers (one more body also draws hits from the rest). E-Rank answers nobody.
@@ -195,5 +195,5 @@ export function edgeOf(d: Dungeon, specs: readonly UnitSpec[]): number {
 export function answerOf(s: Save, d: Dungeon, now = Date.now(), level = 0, specs: readonly UnitSpec[] = raid.partySpecs(s, d, dayKey(now), undefined, now, level)): number {
   if (!weighed(d) || isRift(d) || !ANSWER.reads[d.rank]) return 0;
   const lack = clamp(edgeOf(d, specs), -ANSWER.least, 0);
-  return lack ? Math.round((Math.exp(lack * ANSWER.under) - 1) * 100) / 100 || 0 : 0;
+  return lack ? Math.round((Math.exp(lack * ANSWER.under[d.rank]) - 1) * 100) / 100 || 0 : 0;
 }

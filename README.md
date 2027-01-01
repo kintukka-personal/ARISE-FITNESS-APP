@@ -109,8 +109,9 @@ simulated headlessly.
 ## Balance
 
 Combat difficulty is measured, not guessed. `npm run calibrate` runs every Gate against typical
-hunters from the middle of its grade, down the System's road on twelve different days' maps, and
-sets a per-Gate multiplier so they clear about 75% of the time. Then it tunes the Pale Spire the same
+hunters from the middle of its grade, as play makes them (their Shadows, upgrades and Secret Quests
+counted: `npm run hunters`), down the System's road on sixteen different days' maps, and sets a per-Gate
+multiplier so they clear about 85% of the time. Then it tunes the Pale Spire the same
 way: each Gate's creatures as a block of five floors, then every block up to Floor 100 for a hunter
 of the level of its middle floor. Run it after any change to combat, enemies, classes, the skill
 tree, gear, the party or the map. Its typical hunters spend their Skill Points as Auto Assign does. Its hunters are seeded, so two runs give the same answer. It ends by listing every tuning

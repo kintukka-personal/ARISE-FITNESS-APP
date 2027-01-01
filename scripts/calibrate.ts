@@ -44,14 +44,15 @@ const THRONE = { level: 92, target: 0.5 };
  * upgrades and all (`PLAYED` in `core/typical.ts`), so these are the odds a player reads: a Gate of their own grade is won
  * more often than not and never for sure, and one a grade up is a gamble a strong squad can take.
  */
-const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.85, C: 0.85, B: 0.84, A: 0.83, S: 0.82 };
+const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.85, C: 0.87, B: 0.84, A: 0.83, S: 0.82 };
 /** The Gate of Ryn's first job, a little kinder than the rest. */
 const FIRST_AIM = 0.92;
 /**
- * A Red Gate's (`core/red.ts`), over every Gate of the grade: a typical hunter of its middle, about even.
+ * A Red Gate's (`core/red.ts`), over every Gate of the grade: a hunter who keeps up, at its middle, a little better than even.
+ * It is for a hunter their grade's Gates no longer trouble, so the one ahead of it is who it is set for.
  */
 const RED_AIM: Partial<Record<Rank, { by: typeof typicalHunter; at: 0 | 1 | 2; rate: number }>> = {
-  B: { by: typicalHunter, at: 1, rate: 0.55 }, A: { by: typicalHunter, at: 1, rate: 0.55 }, S: { by: typicalHunter, at: 1, rate: 0.55 },
+  B: { by: keptUpHunter, at: 1, rate: 0.6 }, A: { by: keptUpHunter, at: 1, rate: 0.6 }, S: { by: keptUpHunter, at: 1, rate: 0.6 },
 };
 const HUNTERS = 16;
 const RUNS = 8;

@@ -267,6 +267,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'From D-Rank, creatures hit softer against a party weaker than the grade. The brief shows by how much on Enemies, and their HP never changes.',
       `Nothing rises to meet a strong party. For a harder Gate, take Seals from ${opensAt('seals')}, enter it red from ${opensAt('red')}, or climb Ascension from ${opensAt('ascension')}.`,
       'From D-Rank, one of the hunters sent with you leads from the front, a Brute or a Guardian a grade above the Gate’s. The rest are of its grade, and at S-Rank all of them are.',
+      'In a Gate a grade above yours, every hunter sent is of the Gate’s grade.',
       `From ${opensAt('red')}, a Gate of ${RED_FROM}-Rank or higher can be entered as a Red Gate, set on its brief. Its creatures have more HP and Attack: ${RANKS.filter((r) => RED_TUNE[r]).map((r) => `${r} +${Math.round((RED_TUNE[r]! - 1) * 100)}%`).join(', ')}.`,
       `A Red Gate pays ×${RED_PAY.shards} shards, alloy and parts, ×${RED_PAY.xp} XP, ×${RED_PAY.blueprint} the odds of a blueprint and ×${RED_PAY.whole} the odds of a piece found whole. It is softened for nobody.`,
       'The Pale Spire, the Daily Rift, the Trials and The Hollow Throne are never red.',
