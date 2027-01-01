@@ -115,8 +115,7 @@ function Blueprints() {
 /**
  * A blueprint, as the Forge lists it: its art, its name and kind, a chip to each thing its recipe asks for
  * (a tick when enough is held, held over needed in red when not, the shards last), a weapon's familiarity,
- * and `▲ Upgrade` in gold where it is rarer than what is worn where it goes, as Diablo IV marks a piece that beats
- * what is worn.
+ * and, where it is rarer than what is worn where it goes, `▲` and what it would gain, the mark every piece carries.
  */
 function BlueprintRow({ d, better }: { d: GearDef; better: boolean }) {
   const s = useSave();
@@ -126,6 +125,8 @@ function BlueprintRow({ d, better }: { d: GearDef; better: boolean }) {
   const made = s.items.filter((x) => x.defId === d.id).length;
   const lines = forge.lines(s, cost);
   const rich = s.wallet.shards >= cost.shards;
+  const worn = better ? wornFor(s, d) : null;
+  const [lo, hi] = better ? forgedPower(s, d) : [0, 0];
   return (
     <button type="button" class={`sysbox bprow ${ok ? 'is-ready' : ''} ${better ? 'is-better' : ''}`} data-rarity={d.rank} onClick={() => { sfx.tap(); openBlueprint(d.id); }}
       aria-label={`${d.name}, ${rarity(d.rank)} ${d.slot}${ok ? ', can forge' : ', materials missing'}${better ? ', an upgrade on what is worn' : ''}`}>
@@ -142,7 +143,7 @@ function BlueprintRow({ d, better }: { d: GearDef; better: boolean }) {
         )}
       </span>
       <span class="bprow__side">
-        {better ? <span class="bprow__better">Upgrade</span> : ok ? <span class="bprow__can"><Glyph name="check" />Ready</span> : null}
+        {better && worn ? <Versus lo={lo} hi={hi} worn={gear.score(worn)} /> : better ? <span class="versus"><span class="piecehero__vs num is-up">▲ {powerText(hi)}</span></span> : ok ? <span class="bprow__can"><Glyph name="check" />Ready</span> : null}
         {d.slot === 'Weapon' && <Pips n={f} />}
         <Glyph name="chevron" class="bprow__go" />
       </span>
@@ -380,7 +381,7 @@ export function Materials() {
         const n = forge.held(s, m.id);
         const on = forge.isTracked(s, m.id);
         return (
-          <button type="button" key={m.id} class={`sysbox mattile ${n ? '' : 'is-none'} ${on ? 'is-tracked' : ''} ${sel === m.id ? 'is-on' : ''}`} data-rarity={m.rank}
+          <button type="button" key={m.id} class={`sysbox mattile ${n ? '' : 'is-none'} ${on ? 'is-tracked' : ''} ${sel === m.id ? 'is-on' : ''}`} data-tier={m.rank}
             aria-pressed={sel === m.id} aria-label={`${m.name}: ${n}${on ? ', tracked' : ''}`} onClick={() => { sfx.tap(); setSel(sel === m.id ? null : m.id); }}>
             {on && <TrackMark class="mattile__track" />}
             <MatArt id={m.id} size={42} />
@@ -416,7 +417,7 @@ function MatPeek({ id, onClose }: { id: string; onClose: () => void }) {
   const wanted = forge.FORGEABLE.filter((d) => forge.knows(s, d.id) && (forge.recipe(d).mats[id] ?? 0) > 0);
   const short = wanted.filter((d) => forge.held(s, id) < (forge.recipe(d).mats[id] ?? 0)).length;
   return (
-    <div class="sysbox matpeek" data-rarity={m.rank} role="region" aria-label={m.name}>
+    <div class="sysbox matpeek" data-tier={m.rank} role="region" aria-label={m.name}>
       <MatArt id={id} size={52} />
       <span class="matpeek__text">
         <b>{m.name}{on && <TrackMark class="matpeek__track" />}</b>

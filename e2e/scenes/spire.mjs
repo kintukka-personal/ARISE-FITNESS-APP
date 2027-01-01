@@ -39,6 +39,13 @@ export async function run(ctx) {
       const [, to] = (await climb.innerText()).match(/floors (\d+)-\d+/i) ?? [];
       if (!to) throw new Error('CLIMB ON DOES NOT NAME THE NEXT FLOORS');
       await climb.scrollIntoViewIfNeeded(); await snap('spire-climb-offer');
+      // At its longest, three figures to a floor, and on the narrowest phone, both ways out keep to their buttons.
+      const size = page.viewportSize(), told = await climb.locator('.btn__aside').innerText();
+      await climb.locator('.btn__aside').evaluate((e) => { e.textContent = 'Floors 196-200'; });
+      await page.setViewportSize({ width: 360, height: 640 });
+      const cut = await page.locator('.rdock .btn').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+      if (cut.length) throw new Error(`A WAY OUT IS CUT OFF: ${cut.join(', ')}`);
+      await climb.locator('.btn__aside').evaluate((e, t) => { e.textContent = t; }, told); await page.setViewportSize(size);
       await climb.click(); await settle(); await drain();
       await page.waitForSelector('button.gnode.is-next', { timeout: 20000 });
       if (!new RegExp(`floors ${to}-`, 'i').test(await page.locator('.arena__head').innerText())) throw new Error('CLIMBING ON DID NOT OPEN THE NEXT FLOORS');

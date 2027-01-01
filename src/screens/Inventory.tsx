@@ -31,7 +31,7 @@ import { weekBest } from '@/core/spire';
 import * as system from '@/ui/system';
 import { Btn, Empty, Facts, useNow } from '@/ui/components';
 import { Field } from '@/ui/frame';
-import { Tip, tipAt, type TipAt } from '@/ui/tip';
+import { Q, Tip, tipAt, type TipAt } from '@/ui/tip';
 import { buzz } from '@/ui/feedback';
 import { Glyph, Icon, Shard, Sigil, STAT_ICON, PowerMark } from '@/ui/icons';
 import { ask } from '@/ui/ask';
@@ -39,6 +39,8 @@ import { confirm, openSheet, sys, toast } from '@/ui/overlays';
 import { openExchange } from './Exchange';
 import { openForge } from './Forge';
 import { HunterFigure } from '@/ui/gearpic';
+import { lean } from '@/ui/lean';
+import { Dust } from '@/ui/dust';
 import { openInventory, spare, suppliesHeld } from './Bag';
 import { openEquipment } from './Gear';
 import { Constellation, openSkills } from './Skills';
@@ -68,7 +70,8 @@ export function Inventory() {
 
 /**
  * The hunter at the head of their page, standing in their own light and wearing what is worn: the page's one picture.
- * A tap opens Equipment, its score at the foot; gold once Auto Equip has something better.
+ * A tap opens Equipment, its score at the foot; gold once Auto Equip has something better. It is the one thing here that
+ * moves of itself; the doors under it move when they are pointed at, pressed, or wait on the hunter.
  */
 function HunterStage({ s }: { s: Save }) {
   const cls = classById(s.hunter.classId);
@@ -76,9 +79,11 @@ function HunterStage({ s }: { s: Save }) {
   const score = powerText(gear.power(s));
   return (
     <button type="button" class={`hstage ${ups ? 'is-call' : ''}`} data-hub="equipment" data-tour="hero" style={`--rc: var(--rank-${licensedRank(s)})`}
-      aria-label={`Equipment: score ${score}${ups ? `, Auto Equip ${ups}` : ''}`} onClick={() => { sfx.tap(); openEquipment(); }}>
+      aria-label={`Equipment: score ${score}${ups ? `, Auto Equip ${ups}` : ''}`} {...lean} onClick={() => { sfx.tap(); openEquipment(); }}>
       <span class="hstage__beam" aria-hidden="true" />
-      <span class="hstage__fig" aria-hidden="true"><HunterFigure s={s} /></span>
+      <span class="hstage__ring" aria-hidden="true"><i /></span>
+      <Dust />
+      <span class="hstage__fig" aria-hidden="true"><HunterFigure s={s} alive /></span>
       <span class="hstage__who"><b>{s.hunter.name}</b><small><Facts items={[cls?.name ?? 'Unclassified', rankOf(s).name]} /></small></span>
       <span class="hstage__foot">
         <span class="hstage__score"><small>Equipment</small><b class="num"><PowerMark />{score}</b></span>
@@ -100,8 +105,11 @@ function Doors({ s }: { s: Save }) {
   const waiting = spare(s).length;
   const ready = forge.FORGEABLE.filter((d) => forge.canForge(s, d)).length;
   const better = forge.betterForges(s).length;
+  // Each door's picture has a move of its own when it is pointed at or pressed (styles/alive.css).
+  let n = 0;
+  const bits = (k: number) => Array.from({ length: k }, (_, i) => <i key={i} class="door__bit" style={`--i:${i}`} />);
   const door = (key: string, name: string, art: ComponentChildren, fact: ComponentChildren, open: () => void, call = false) => (
-    <button type="button" key={key} class={`door ${call ? 'is-call' : ''}`} data-hub={key} onClick={() => { sfx.tap(); open(); }}>
+    <button type="button" key={key} class={`door leans ${call ? 'is-call' : ''}`} data-hub={key} style={`--n:${n++}`} {...lean} onClick={() => { sfx.tap(); open(); }}>
       <span class="door__art" aria-hidden="true">{art}</span>
       <b>{name}</b>
       <small>{fact}</small>
@@ -113,8 +121,8 @@ function Doors({ s }: { s: Save }) {
       {door('skills', 'Skills', <span class="door__sky"><Constellation s={s} mini /></span>, sp ? <>Points: <span class="num">{sp}</span></> : cls?.name ?? 'Unclassified', openSkills, sp > 0)}
       {door('stats', 'Stats', <Radar values={total} />, <>{lead} <span class="num">{Math.round(total[lead])}</span></>, openStats)}
       {door('inventory', 'Item Bag', <span class="door__bag"><Icon name="satchel" /></span>, fresh ? <span class="door__new">New: {fresh}</span> : waiting ? <>Spare gear: <span class="num">{waiting}</span></> : <>Supplies: <span class="num">{suppliesHeld(s)}</span></>, () => openInventory())}
-      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Icon name="forge" /></span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
-      {opens(s, 'exchange') && door('exchange', 'Exchange', <Shard size={34} />, <span class="num" aria-label={`New stock in ${hhmmss(msUntilMidnight())}`}>{hhmmss(msUntilMidnight())}</span>, openExchange)}
+      {opens(s, 'forge') && door('forge', 'Forge', <span class="door__ember"><Icon name="forge" />{bits(7)}</span>, better ? <>Upgrades: <span class="num">{better}</span></> : ready ? <>Can forge: <span class="num">{ready}</span></> : forge.FORGEABLE.some((d) => forge.knows(s, d.id)) ? 'Materials short' : 'No blueprint yet', openForge, better > 0)}
+      {opens(s, 'exchange') && door('exchange', 'Exchange', <span class="door__shard"><Shard size={34} />{bits(3)}</span>, <span class="num" aria-label={`New stock in ${hhmmss(msUntilMidnight())}`}>{hhmmss(msUntilMidnight())}</span>, openExchange)}
     </div>
   );
 }
@@ -313,6 +321,7 @@ function StatsSheet() {
               <span role="cell" class="num">{s.hunter.attrs[k]}</span>
               {add(cls)}{add(learned)}{add(kit)}
               <b role="cell" class="num stattable__total">{Math.round(total[k])}</b>
+              <Q />
             </div>
           );
         })}

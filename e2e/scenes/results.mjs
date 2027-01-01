@@ -80,11 +80,16 @@ export async function run(ctx) {
     await page.locator('.sheet.is-top .namefield__input').fill('Vesper');
     await page.locator('.sheet.is-top .namefield .btn', { hasText: 'Bestow' }).click(); await settle();
     if (!(await page.locator('.lingers.is-bound', { hasText: 'Vesper' }).count())) throw new Error('THE SHADOW EXTRACTED IS NOT SAID TO HAVE JOINED');
-    if (!(await page.locator('.rdock .btn--primary').count())) throw new Error('LEAVING DID NOT LIGHT ONCE THE SHADOW WAS SETTLED');
+    // The Gatekeeper's can linger beside the boss's: then its Extract is lit next, and the way out once neither waits.
+    const second = await page.locator('.lingers.is-waiting').count(), lit = await page.locator('.rdock .btn--primary').count();
+    if (second + lit !== 1) throw new Error(`ONCE A SHADOW IS SETTLED ONE BUTTON IS LIT NEXT (a second waiting: ${second}, the way out lit: ${lit})`);
     await sleep(200); // the save is written 150 ms after
     if (!(await stored()).shadows.army.some((x) => x.name === 'Vesper')) throw new Error('THE SHADOW EXTRACTED IS NOT IN THE ARMY');
     await snap('raid-results-bound', true);
   }
-  await page.locator('.rdock .btn', { hasText: 'Leave' }).click(); await drain();
+  await page.locator('.rdock .btn', { hasText: 'Leave' }).click(); await settle();
+  const anyway = page.locator('.syswin__foot .btn', { hasText: 'Leave Anyway' });
+  if (await anyway.count()) await anyway.click();
+  await drain();
   if (await page.locator('.arena').count()) throw new Error('LEAVING THE GATE DID NOT LEAVE IT');
 }

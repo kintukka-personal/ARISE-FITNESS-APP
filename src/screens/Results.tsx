@@ -139,16 +139,22 @@ function Extraction({ l, close, onResult }: { l: raid.Lingering; close: () => vo
 type Reach = 'bound' | 'essence' | 'failed' | 'lost';
 
 /** What a hunter just carried out could do about it: the first of these that waits on them, a tap from its window. */
-function NextStep({ s }: { s: Save }) {
+/** What a beaten hunter could do about it, the nearest first: null once nothing is left to spend, wear or deploy. */
+function nextStep(s: Save) {
   const sp = skilltree.canSpend(s) ? skilltree.points(s) : 0;
-  const next = s.hunter.points > 0 ? { t: 'Ability Points to spend', n: s.hunter.points, g: 'up', go: openStatus }
+  return s.hunter.points > 0 ? { t: 'Ability Points to spend', n: s.hunter.points, g: 'up', go: openStatus }
     : gear.upgradeCount(s) > 0 ? { t: 'Better gear to wear', n: gear.upgradeCount(s), g: 'Weapon', go: openEquipment }
       : sp > 0 ? { t: 'Skill Points to spend', n: sp, g: 'spark', go: openSkills }
         : shadows.squad(s).length < shadows.slots(s) && s.shadows.army.length > shadows.squad(s).length ? { t: 'Shadows to deploy', n: s.shadows.army.length - shadows.squad(s).length, g: 'roster', go: () => openArmy() }
           : null;
+}
+
+/** The one lit button of a defeat, until it is done. */
+function NextStep({ s }: { s: Save }) {
+  const next = nextStep(s);
   if (!next) return null;
   return (
-    <button type="button" class="nextstep" onClick={() => { sfx.tap(); next.go(); }}>
+    <button type="button" class="btn btn--gold btn--lg btn--block nextstep" onClick={() => { sfx.tap(); next.go(); }}>
       <Icon name={next.g} /><span>{next.t}</span><b class="num">{next.n}</b><Glyph name="chevron" />
     </button>
   );
@@ -199,8 +205,11 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
     return () => clearTimeout(t);
   }, []);
   // A Shadow still in reach is what the screen is for: its Extract is the one lit button, and every way out waits unlit.
+  // Of two, the first is lit, and the second once it is settled.
   const inReach = (l: raid.Lingering) => raid.reachesLeft(l) > 0 && vitals.read(s).mp >= raid.reachCost(l);
   const waiting = r.lingering.findIndex(inReach);
+  // The same on a defeat: what would make the hunter stronger is lit first, and the way out once it is done.
+  const held = waiting >= 0 || (r.outcome === 'defeated' && !!nextStep(s));
   // The loot is already in the Inventory; with some still face down, the way out turns it over first.
   const leave = async (next?: Dungeon) => {
     if (faceDown > 0 && !next) { revealAll(); return; }
@@ -292,14 +301,14 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
           const done = out === 'bound' || out === 'essence' || out === 'lost';
           const sh = joined[i] ? s.shadows.army.find((x) => x.id === joined[i]) : undefined;
           return (
-            <button type="button" key={`${l.enemyId}-${i}`} class={`lingers sysalert--shadow ${out ? `is-${out}` : ''} ${done ? 'is-done' : inReach(l) ? 'is-waiting' : ''}`} disabled={done} data-linger={l.enemyId}
+            <button type="button" key={`${l.enemyId}-${i}`} class={`lingers sysalert--shadow ${out ? `is-${out}` : ''} ${done ? 'is-done' : i === waiting ? 'is-waiting' : ''}`} disabled={done} data-linger={l.enemyId}
               aria-label={done ? undefined : `The mana of ${e.name} ${out ? 'still lingers' : 'lingers'}. Open the extraction.`} onClick={() => { sfx.tap(); openExtraction(i); }}>
               <span class="lingers__art" aria-hidden="true"><Portrait id={e.id} size="100%" tone="shadow" /></span>
               <span class="lingers__text">
                 <b>{out === 'bound' ? (sh ? shadows.nameOf(sh) : e.shadow) : out === 'essence' ? 'Shadow Essence' : e.name}</b>
                 <small>{out === 'bound' ? 'Has joined your army.' : out === 'essence' ? <span class="grant num">+{l.essence}</span> : out === 'lost' ? 'Its mana has dispersed.' : out === 'failed' ? `Still lingers. Attempts left: ${raid.reachesLeft(l)}` : l.essence ? <>Its mana lingers. Essence <span class="grant num">+{l.essence}</span></> : 'Its mana lingers.'}</small>
               </span>
-              {!done && <span class={`btn btn--lg btn--block lingers__go ${inReach(l) ? 'btn--shadow' : ''}`}>Extract</span>}
+              {!done && <span class={`btn btn--lg btn--block lingers__go ${i === waiting ? 'btn--shadow' : ''}`}>Extract</span>}
             </button>
           );
         })}
@@ -317,7 +326,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
                 );
               })}
               {mats.map(([id, n]) => (
-                <span key={id} class="rmat" data-rarity={forge.materialById(id)?.rank}>
+                <span key={id} class="rmat" data-tier={forge.materialById(id)?.rank}>
                   <span class="rmat__art"><MatArt id={id} size={44} /></span>
                   <small>{forge.materialById(id)?.name ?? id}</small>
                   <b class="num grant">+{group(n)}</b>
@@ -393,8 +402,8 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
       </div>
       {/* The way on stands at the foot from the first moment: nobody has to scroll a report to leave it. */}
       <footer class="rdock">
-        <Btn kind={climb || waiting >= 0 ? undefined : 'primary'} size="lg" block onClick={() => void leave()} sound="tap">{faceDown > 0 ? 'Reveal All' : climb ? 'Leave' : 'Leave The Gate'}</Btn>
-        {climb && block !== null && <Btn kind={waiting >= 0 ? undefined : 'primary'} size="lg" block class="climb" onClick={() => void leave(climb)} sound="tap"><Glyph name="up" /> Climb On <span class="btn__aside">Floors {spire.firstFloor(block)}-{spire.lastFloor(block)}</span></Btn>}
+        <Btn kind={climb || held ? undefined : 'primary'} size="lg" block onClick={() => void leave()} sound="tap">{faceDown > 0 ? 'Reveal All' : climb ? 'Leave' : 'Leave The Gate'}</Btn>
+        {climb && block !== null && <Btn kind={held ? undefined : 'primary'} size="lg" block class="climb" onClick={() => void leave(climb)} sound="tap"><Glyph name="up" /> Climb On <span class="btn__aside">Floors {spire.firstFloor(block)}-{spire.lastFloor(block)}</span></Btn>}
       </footer>
     </div>
   );

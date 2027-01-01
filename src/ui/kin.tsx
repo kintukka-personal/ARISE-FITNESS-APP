@@ -13,7 +13,7 @@ import * as kin from '@/core/kin';
 import type { Shadow } from '@/core/types';
 import { FamilyGlyph } from './emblems';
 import { Sign } from './icons';
-import { TipBody, type TipText } from './tip';
+import { Q, TipBody, type TipText } from './tip';
 
 /** Each role's mark. */
 export const ROLE_GLYPH: Record<string, string> = {
@@ -127,6 +127,7 @@ export function KinTracker({ squad }: { squad: readonly Shadow[] }) {
                 <span class="kinchip__name">{t.name}</span>
                 {t.kind === 'kin' ? <Steps n={t.n} /> : t.kind === 'role' ? <Steps n={t.n} at={kin.ROLE_AT} /> : <small class="kinchip__sub">Kin to every family</small>}
               </span>
+              <Q />
             </button>
           </li>
         ))}

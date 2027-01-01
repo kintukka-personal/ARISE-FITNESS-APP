@@ -6,6 +6,7 @@
  * comes from `core/gear.ts` and `core/forge.ts`; the screens only show and ask.
  */
 import { Versus } from '@/ui/vs';
+import { Dust } from '@/ui/dust';
 import { powerGap, powerText } from '@/ui/power';
 import * as engr from '@/core/engravings';
 import { AttunedTriad, EngravingBlock, openCodex } from '@/ui/engrave';
@@ -559,10 +560,11 @@ function Equipment() {
       {/* The hunter in the middle of their own light, their score over them, and a square to each slot at either side. */}
       <section class="paperdoll" style={`--rc: var(--rank-${licensedRank(s)})`} aria-label={`Equipment: score ${powerText(gear.power(s))}, ${items.length} of ${gear.SLOTS.length} slots`}>
         <span class="paperdoll__light" aria-hidden="true" />
+        <Dust />
         <div class="paperdoll__col">{gear.SLOTS.filter((x) => x.side === 'l').map((x) => slot(x.key))}</div>
         <div class="paperdoll__mid">
           <span class="gearhead__score"><small>Score</small><b class="num"><PowerMark />{powerText(gear.power(s))}</b></span>
-          <div class="paperdoll__fig" aria-hidden="true"><HunterFigure s={s} hot={hot} onHot={setHot} onPick={(k) => { sfx.tap(); openSlot(k); }} /></div>
+          <div class="paperdoll__fig" aria-hidden="true"><HunterFigure s={s} alive hot={hot} onHot={setHot} onPick={(k) => { sfx.tap(); openSlot(k); }} /></div>
         </div>
         <div class="paperdoll__col">{gear.SLOTS.filter((x) => x.side === 'r').map((x) => slot(x.key))}</div>
       </section>

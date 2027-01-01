@@ -12,6 +12,7 @@ import { openBlueprint } from '@/screens/Forge';
 import { Fx, NavBar, TopBar } from './shell';
 import { arena, go, route } from './router';
 import { catchUp } from './flow';
+import { watchLean } from '@/ui/lean';
 
 links.blueprint = openBlueprint;
 
@@ -21,6 +22,7 @@ export function App() {
   const s = useSave();
   const r = route.use();
   const a = arena.use();
+  useEffect(watchLean, []);
 
   useEffect(() => {
     // The Awakening belongs to no screen: a save wiped from the Gates must not keep their orange.

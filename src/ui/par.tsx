@@ -7,7 +7,7 @@
  */
 import { useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
-import { Tip, tipAt, tipSaid, type TipAt, type TipText } from './tip';
+import { Q, Tip, tipAt, tipSaid, type TipAt, type TipText } from './tip';
 import * as par from '@/core/par';
 import type { Dungeon } from '@/core/types';
 import { EMBER } from '@/data/forge';
@@ -98,6 +98,7 @@ function ParDone({ road, mine, marks }: { road: number; mine: number | null; mar
         onClick={(e) => { sfx.blip(); setAt(at ? null : tipAt(e.currentTarget as Element)); }}>
         <span class="bdone__marks">{UP.map((m) => <Medal key={m} id={m} size={30} on shine />)}</span>
         <span class="bdone__text"><b>All medals earned</b>{mine !== null && <small class="num">Best: {mine} rounds</small>}</span>
+        <Q />
       </button>
       {at && <Tip tip={tip} at={at} close={() => setAt(null)} />}
     </>

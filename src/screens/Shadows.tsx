@@ -23,6 +23,8 @@ import { skillLine } from './Skills';
 import { SysAlert, SysFrame } from '@/ui/frame';
 import { Art } from '@/ui/art';
 import { Glyph, Icon, Sign, PowerMark } from '@/ui/icons';
+import { Dust } from '@/ui/dust';
+import { lean } from '@/ui/lean';
 import { moveGlyph } from '@/ui/moves';
 import { FamilyGlyph, Insignia, ShadowEmblem } from '@/ui/emblems';
 import { Portrait } from '@/ui/portraits';
@@ -113,7 +115,7 @@ function ArmyStage({ news }: { news: string[] }) {
   const promos = shadows.promotable(s).length;
   return (
     <SysFrame kind="shadow" class={`armystage ${call ? 'is-call' : ''}`} label="Army">
-      <button type="button" class="armystage__stage" onClick={() => { sfx.tap(); openArmy(news); }}
+      <button type="button" class="armystage__stage" {...lean} onClick={() => { sfx.tap(); openArmy(news); }}
         aria-label={`Army. Squad ${squad.length} of ${n}${lead ? `, led by ${shadows.nameOf(lead)}` : ''}. Open the Army.`}>
         <span class="armystage__beam" aria-hidden="true" />
         <span class="armystage__head">
@@ -126,11 +128,13 @@ function ArmyStage({ news }: { news: string[] }) {
           ))}
         </span>
         <span class="armystage__floor" aria-hidden="true" />
+        <span class="armystage__smoke" aria-hidden="true">{[0, 1, 2, 3, 4].map((k) => <i key={k} style={`--i: ${k}`} />)}</span>
+        <Dust />
         <span class="armystage__line" aria-hidden="true">
           {places.map((i) => {
             const at = FORMATION_AT[i];
             const sh = squad[i];
-            const style = `--x: ${at.x}; --y: ${at.y}; --s: ${at.s}; z-index: ${10 - i}`;
+            const style = `--x: ${at.x}; --y: ${at.y}; --s: ${at.s}; --i: ${i}; z-index: ${10 - i}`;
             if (!sh) return <span key={`free-${i}`} class="armystage__one is-free" style={style}><Glyph name="plus" /></span>;
             return (
               <span key={sh.id} class={`armystage__one ${i === 0 ? 'is-lead' : ''} ${shadows.waiting(s, sh) ? 'is-ready' : ''}`} style={style}>
@@ -195,8 +199,8 @@ function OrdersBand() {
     <SysFrame kind="shadow" class="ordersband" label="Standing orders">
       <header class="ordersband__head"><b>Standing Orders</b></header>
       <div class="ordersband__set" role="radiogroup" aria-label="Standing orders">
-        {TACTICS.map((x) => (
-          <button key={x.key} type="button" role="radio" aria-checked={x.key === t} class={`ordersband__one ${x.key === t ? 'is-on' : ''}`} onClick={() => set(x.key)}>
+        {TACTICS.map((x, i) => (
+          <button key={x.key} type="button" role="radio" aria-checked={x.key === t} {...lean} style={`--n: ${i}`} class={`ordersband__one leans ${x.key === t ? 'is-on' : ''}`} onClick={() => set(x.key)}>
             <Sign name={TACTIC_GLYPH[x.key]} />
             <small>{x.name}</small>
           </button>
@@ -557,7 +561,7 @@ function Profile({ sh, e }: { sh: Shadow; e: Enemy }) {
           <circle cx="60" cy="60" r="52" class="sp-ring__track" />
           <circle cx="60" cy="60" r="52" class="sp-ring__fill" style={`stroke-dasharray: ${c * unit(share)} ${c}`} />
         </svg>
-        <span class="sp-head__smoke" />
+        <Dust />
         <Portrait id={e.id} tone="shadow" size={104} />
         {shadows.starsOf(sh) > 0 && <span class="sp-head__stars"><Stars n={shadows.starsOf(sh)} /></span>}
         {/* Its creature's grade, pinned to the badge's corner as a unit portrait wears its grade (the owner's call, where it led the tags). */}

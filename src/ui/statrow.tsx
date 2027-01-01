@@ -12,6 +12,7 @@ import type { ComponentChildren } from 'preact';
 import { STAT_CAP } from '@/core/progression';
 import type { Stat } from '@/core/types';
 import { Glyph, STAT_ICON, Icon } from './icons';
+import { Q } from './tip';
 
 export function StatRow({ k, value, bar, of = STAT_CAP, aside, best, open, plus, label, onTap }: {
   k: Stat;
@@ -37,6 +38,7 @@ export function StatRow({ k, value, bar, of = STAT_CAP, aside, best, open, plus,
       <small class="statrow__aside num">{aside}</small>
       <b class="statrow__v num">{Math.round(value)}</b>
       {plus !== undefined && (plus ? <span class="statrow__plus"><Glyph name="plus" /></span> : <span class="statrow__plus is-none" />)}
+      {!plus && <Q />}
     </button>
   );
 }

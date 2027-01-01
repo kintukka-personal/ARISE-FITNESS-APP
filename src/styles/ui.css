@@ -653,6 +653,4 @@ button.sysalert { width: 100%; text-align: left; cursor: pointer; }
 /* A field with a line to give: the box is the button, and its ? sits in the same corner on every one. */
 .sysfield.has-help { position: relative; padding-right: 30px; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .sysfield.has-help:hover { border-color: var(--sys-hair-hot, rgba(160, 220, 255, 0.6)); }
-.sysfield__help { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--sys-hair-hot, rgba(160, 220, 255, 0.6)); background: var(--lift); color: color-mix(in srgb, var(--sys-ink, #dbe9ff) 80%, transparent); font: 700 0.75rem var(--font-sys); font-style: normal; line-height: 1; }
 .sysfield.is-open { border-color: var(--win, var(--mana)); }
-.sysfield.is-open .sysfield__help { color: #04121f; background: var(--win, var(--mana)); border-color: var(--win, var(--mana)); }

@@ -18,6 +18,7 @@ import './styles/map.css';
 import './styles/moments.css';
 import './styles/gear.css';
 import './styles/icons.css';
+import './styles/alive.css';
 
 store.init({ onWriteFail: () => toast('Save failed: storage unavailable.', 'bad') });
 void store.durable();

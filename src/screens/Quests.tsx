@@ -43,6 +43,7 @@ import { Btn, Facts, useNow } from '@/ui/components';
 import { ContractsWindow, QuestGoal, QuestWindow, Ring } from '@/ui/contracts';
 import { Field, SysFrame, type FrameKind } from '@/ui/frame';
 import { Glyph, Icon, Sigil } from '@/ui/icons';
+import { lean } from '@/ui/lean';
 import { HoldButton, openSheet, toast } from '@/ui/overlays';
 import { openBrief } from './Gates';
 
@@ -99,7 +100,7 @@ function QuestTile({ id, art, name, full, sub, p, count, when, call, done, tone 
   when?: string; call?: boolean; done?: boolean; tone?: 'system' | 'gates' | 'gold'; onOpen: () => void;
 }) {
   return (
-    <button type="button" id={`quest-${id}`} class={`qtile qtile--${id} is-${tone} ${call ? 'is-call' : ''} ${done ? 'is-done' : ''}`}
+    <button type="button" id={`quest-${id}`} class={`qtile leans qtile--${id} is-${tone} ${call ? 'is-call' : ''} ${done ? 'is-done' : ''}`} {...lean}
       onClick={() => { sfx.tap(); onOpen(); }}>
       <span class="qtile__top">
         <span class="qtile__art" aria-hidden="true">{art}</span>

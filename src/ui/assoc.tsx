@@ -18,6 +18,7 @@ import { useSave } from '@/store';
 import { Bar, Facts } from './components';
 import { sfx } from '@/audio/audio';
 import { CoachPortrait, Glyph } from './icons';
+import { lean } from './lean';
 import { sys } from './overlays';
 import { blueprintLink } from './system';
 
@@ -73,7 +74,7 @@ export function AssocCard() {
   const done = association.done(q);
   const pay = rewardText(q.reward);
   return (
-    <button type="button" id="quest-assoc" class={`assoccard ${done ? 'is-done' : ''}`} aria-label={`Association Quest No. ${q.n + 1}, Ryn Valcorde: ${goalOf(q)} ${q.got} of ${q.need}${done ? '. Report To Ryn' : ''}`}
+    <button type="button" id="quest-assoc" {...lean} class={`assoccard leans is-flat ${done ? 'is-done' : ''}`} aria-label={`Association Quest No. ${q.n + 1}, Ryn Valcorde: ${goalOf(q)} ${q.got} of ${q.need}${done ? '. Report To Ryn' : ''}`}
       onClick={() => { sfx.tap(); void (done ? reportAssoc() : sys({ title: 'Valcorde', kind: 'coach', lines: [briefOf(q), `<em>Pays:</em> ${[`XP +${q.xp}`, pay].filter(Boolean).join(', ')}`], actions: [{ label: 'On It', value: null, primary: true }] })); }}>
       <span class="assoccard__face coachface"><CoachPortrait size={36} /></span>
       <span class="assoccard__body">

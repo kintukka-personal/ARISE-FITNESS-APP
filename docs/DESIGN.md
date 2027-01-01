@@ -4314,3 +4314,28 @@ Four asks of the owner's, from playing on a computer.
 - **Links.** The blueprints a rank pays open from its window, over it. A sheet opened from a window stands over it, and so
   does any window that sheet opens (`over` and `above`, `ui/overlays.tsx`).
 - **Hovers.** A mouse resting on a slot of the fight's wheels is told what it is and does. Touch keeps the hold.
+
+## The four screens, alive — built
+
+The owner's call: the Inventory was a little static, then the other three beside it. One rule keeps them from getting busy: one thing
+on each moves of itself, and everything else moves to answer (`styles/alive.css`).
+
+| Screen | What lives | What answers |
+|---|---|---|
+| Inventory | The hunter: a breath, a cape stirring, dust in their light, a circle turning at their feet, and now and then a light over the gear, cut to what is worn (`gleamOn`, `ui/gearpic.tsx`) | The doors, each picture with a move of its own |
+| Gates | The Gate in hand: fog in its own haze, dust in its own light (`biomeOf`), what waits at its end stirring, or looming where it is unknown | The card shifts in depth with the pointer; pointing at **Enter** draws the Gate closer; the grades, a shut one rattling its lock |
+| Quests | The System's panel, the Daily Quests: a scan passes down it and a light runs its top edge | Its lines and rings draw in as the page opens; the tiles (the tear jolts, the Spire lights storey by storey, the eye blinks); Ryn's card |
+| Shadows | The army: it rises out of the floor as the page opens, then breathes in the smoke, each in its own time | It shifts in depth, the lead most, and flares when pressed; the orders |
+
+- **What leans** (`.leans`, `ui/lean.ts`) tilts toward the pointer and is lit from under it in its own colour. A finger leaves the light
+  where it pressed.
+- **Gold still means it waits**: a glint crosses what is gold every few seconds, and nothing else moves unasked.
+- It pauses under a sheet, a window or a fight (`--alive`), and reduced motion stops all of it.
+
+### The windows answer too
+
+- One listener (`watchLean`, `ui/lean.ts`) lights, edges and, where it is a tile, tilts every card, tile and row a window holds, in
+  its own colour: its rarity's, its tier's, its speaker's. A new one joins by its class. What a window holds comes up in turn.
+- Where a window has a figure it lives: the brief's Gate, the hunter at Equipment, a Shadow on its card, a piece in its rays.
+- A filled button catches a light, a quiet one comes up, a close turns.
+- The Forge's `Upgrade` pill is the `▲` and figure every piece carries.
