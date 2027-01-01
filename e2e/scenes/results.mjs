@@ -66,6 +66,9 @@ export async function run(ctx) {
     if (!(await lingers.count())) throw new Error('THE FIRST BOSS LEFT NO SHADOW');
     // While it is in reach its Extract is the one lit button: no way out is lit beside it.
     if (!(await page.locator('.lingers.is-waiting').count()) || await page.locator('.rdock .btn--primary').count()) throw new Error('LEAVING IS LIT BESIDE A SHADOW STILL WAITING');
+    // Every button on the results is one template: the same corners, and the large ones one height.
+    const shapes = await page.evaluate(() => [...document.querySelectorAll('.lingers__go, .loot__act .btn, .rdock .btn')].map((e) => ({ r: getComputedStyle(e).borderRadius, h: e.classList.contains('btn--lg') ? Math.round(e.getBoundingClientRect().height) : 0 })));
+    if (new Set(shapes.map((x) => x.r)).size !== 1 || new Set(shapes.map((x) => x.h).filter(Boolean)).size !== 1) throw new Error(`THE RESULTS' BUTTONS ARE NOT ONE SHAPE: ${JSON.stringify(shapes)}`);
     // Walking out with it still lingering asks first.
     await page.locator('.rdock .btn').first().click(); await settle();
     if (!(await page.locator('.syswin', { hasText: 'A Shadow Lingers' }).isVisible())) throw new Error('THE GATE WAS LEFT WITH A SHADOW STILL LINGERING');

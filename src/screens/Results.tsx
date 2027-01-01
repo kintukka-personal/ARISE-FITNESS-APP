@@ -299,7 +299,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
                 <b>{out === 'bound' ? (sh ? shadows.nameOf(sh) : e.shadow) : out === 'essence' ? 'Shadow Essence' : e.name}</b>
                 <small>{out === 'bound' ? 'Has joined your army.' : out === 'essence' ? <span class="grant num">+{l.essence}</span> : out === 'lost' ? 'Its mana has dispersed.' : out === 'failed' ? `Still lingers. Attempts left: ${raid.reachesLeft(l)}` : l.essence ? <>Its mana lingers. Essence <span class="grant num">+{l.essence}</span></> : 'Its mana lingers.'}</small>
               </span>
-              {!done && <span class="lingers__go">Extract</span>}
+              {!done && <span class={`btn btn--lg btn--block lingers__go ${inReach(l) ? 'btn--shadow' : ''}`}>Extract</span>}
             </button>
           );
         })}
@@ -329,7 +329,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
               <div class={`loot__act ${faceDown ? '' : 'is-ready'}`}>
                 {equipped
                   ? <span class="grant">Upgrades equipped</span>
-                  : <Btn kind="gold" size="sm" disabled={faceDown > 0} onClick={() => { store.update(gear.autoEquip); setEquipped(true); sfx.success(); }}>Auto Equip Upgrades</Btn>}
+                  : <Btn kind="goldline" disabled={faceDown > 0} onClick={() => { store.update(gear.autoEquip); setEquipped(true); sfx.success(); }}><i aria-hidden="true">▲</i> Auto Equip Upgrades</Btn>}
               </div>
             )}
             {/* Shadow equipment from a Shadows' cache, in the Shadows' violet: it waits in the hold on the Shadows screen. */}

@@ -13,7 +13,7 @@ import { useTyped } from './typed';
 type Sound = 'tap' | 'blip' | 'success' | 'gate' | 'none';
 
 export function Btn({ children, onClick, kind, size, block, disabled, sound = 'tap', class: cls, title, tour, type }: {
-  children: ComponentChildren; onClick?: (e: MouseEvent) => void; kind?: 'primary' | 'ghost' | 'danger' | 'gold' | 'light';
+  children: ComponentChildren; onClick?: (e: MouseEvent) => void; kind?: 'primary' | 'ghost' | 'danger' | 'gold' | 'goldline' | 'shadow' | 'light';
   size?: 'sm' | 'lg'; block?: boolean; disabled?: boolean; sound?: Sound; class?: string; title?: string; tour?: string; type?: 'button' | 'submit';
 }) {
   return (
