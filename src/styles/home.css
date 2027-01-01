@@ -1,6 +1,6 @@
 /* ------------------------------------------------------------------ rows and doors */
 .linerow { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 8px 14px; border-radius: 16px; background: var(--lift); text-align: left; }
-.linerow:active, .door:active, .qrow:active { background: var(--lift-2); }
+.linerow:active, .door:active { background: var(--lift-2); }
 .linerow > .ico:first-child { flex: none; width: 24px; height: 24px; color: var(--accent); }
 .linerow.is-shadow > .ico:first-child { color: var(--arcane); }
 .linerow__text { flex: 1; display: grid; gap: 1px; } .linerow__text small { color: var(--ink-3); font-size: 0.86rem; }
@@ -32,36 +32,80 @@
 .hstage__up { padding: 9px 14px; border-radius: 14px; background: var(--gold); color: #231600; font-weight: 700; }
 .hubcard__go { width: 18px; height: 18px; color: var(--ink-3); }
 
-/* ------------------------------------------------------------------ the log */
-.qlog { gap: 16px; }
-.qgroup { display: grid; gap: 7px; }
-.qgroup__head { display: flex; align-items: center; justify-content: space-between; min-height: 26px; padding: 0 2px; }
-.qgroup__head b { font-size: 1rem; font-weight: 600; }
-.qgroup__head small, .qdaily__clock { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font-size: 0.86rem; } .qgroup__head .ico, .qdaily__clock .ico { width: 13px; height: 13px; }
-.qrow { --qc: var(--accent); display: flex; align-items: center; gap: 13px; width: 100%; min-height: 80px; padding: 10px 12px; border-radius: 18px; background: var(--lift); text-align: left; }
-.qrow.is-gates { --qc: var(--ember); } .qrow.is-gold, .qrow.is-call { --qc: var(--gold); }
-.qrow.is-call { background: color-mix(in srgb, var(--gold) 15%, transparent); }
-.qrow__art { flex: none; display: grid; place-items: center; width: 52px; height: 52px; color: var(--qc); } .qrow__art > .ico { width: 30px; height: 30px; }
-.qrow__body { flex: 1; display: grid; gap: 3px; min-width: 0; }
-.qrow__top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .qrow__top b { font-size: 1.02rem; font-weight: 600; line-height: 1.2; }
-.qrow__count { flex: none; color: var(--ink-2); font-size: 0.94rem; font-weight: 600; } .qrow.is-call .qrow__count, .qrow.is-done .qrow__count { color: var(--qc); }
-.qrow__sub { color: var(--ink-3); font-size: 0.86rem; line-height: 1.25; } .qrow__sub b { color: var(--ink-2); font-weight: 600; }
-.qrow .qbar, .qdaily .qbar { margin-top: 3px; }
-.qrow__go { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
+/* ------------------------------------------------------------------ the Quests */
+/* One screen, never scrolled: it is as tall as the page between the bars, and the Daily Quests take what the rest leaves. */
+.qlog { display: flex; flex-direction: column; gap: 12px; min-height: calc(100dvh - var(--topbar-h) - var(--nav-h) - var(--safe-t) - var(--safe-b) - 38px); }
+.qlog > * { flex: none; }
 .qbar { display: block; height: 5px; overflow: hidden; border-radius: 3px; background: var(--lift-2); } .qbar > i { display: block; height: 100%; border-radius: inherit; background: var(--qc, var(--accent)); }
-.qrank { display: grid; justify-items: center; } .qrank__path, .qrank > :last-child { display: none; } .qrank .sigil { width: 46px; height: 46px; }
-.qsec--daily { padding: 0; }
-.qdaily { display: grid; gap: 14px; width: 100%; padding: 16px; text-align: left; }
+
+.assoccard { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 0 14px; width: 100%; padding: 13px 16px; overflow: hidden; border-radius: 22px; background: linear-gradient(160deg, color-mix(in srgb, var(--coach) 26%, #0d1426), #0d1426 78%); text-align: left; }
+.assoccard:active { filter: brightness(1.2); }
+.assoccard__face { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: color-mix(in srgb, var(--coach) 14%, transparent); }
+.assoccard__body { display: grid; gap: 4px; min-width: 0; }
+.assoccard__label { color: var(--coach); font-size: 0.8rem; font-weight: 600; line-height: 1.2; }
+.assoccard__goal { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .assoccard__goal > b { font-size: 1.02rem; font-weight: 600; line-height: 1.2; }
+.assoccard__count { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--ink-2); font-size: 0.94rem; font-weight: 600; } .assoccard__count .ico { width: 13px; height: 13px; }
+.assoccard__pay { color: var(--ink-3); font-size: 0.86rem; line-height: 1.25; } .assoccard__pay b { color: var(--verdant); font-weight: 600; }
+.assoccard.is-done .assoccard__count { color: var(--verdant); }
+.assoccard__report { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 11px; padding: 10px 14px; border-radius: 14px; background: var(--gold); color: #231600; }
+.assoccard__report > b { flex: none; font-size: 0.94rem; font-weight: 700; } .assoccard__report > .ico { flex: none; width: 14px; height: 14px; }
+.assoccard__reportpay { flex: 1; min-width: 0; overflow: hidden; font-size: 0.86rem; white-space: nowrap; text-align: right; text-overflow: ellipsis; } .assoccard__reportpay .num { font-weight: 700; }
+
+.qsec--daily { display: flex; flex-direction: column; padding: 0; }
+.qlog > .qsec--daily:not(.is-done) { flex: 1 1 auto; max-height: 460px; }
+.qsec--daily > .sysframe__glass, .qsec--ascend > .sysframe__glass { flex: 1; flex-direction: row; gap: 0; padding: 0; }
+.qdaily { display: flex; flex-direction: column; gap: 12px; width: 100%; padding: 16px 16px 12px; text-align: left; } .qdaily.is-done { padding-bottom: 16px; }
 .qdaily__head { display: flex; align-items: center; gap: 10px; }
 .qdaily__big { flex: 1; display: flex; align-items: baseline; gap: 10px; } .qdaily__big b { font-size: 1.62rem; font-weight: 700; line-height: 1; } .qdaily__big b small { color: var(--ink-3); font-size: 1rem; } .qdaily__big .label { color: var(--ink); font-size: 1.05rem; font-weight: 600; }
+.qdaily__clock { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-3); font-size: 0.86rem; } .qdaily__clock .ico { width: 13px; height: 13px; }
 .qdaily__complete { color: var(--verdant); font-weight: 600; }
-.qtrack { position: relative; display: flex; align-items: center; justify-content: space-between; height: 30px; }
-.qtrack__rail { position: absolute; left: 12px; right: 14px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--lift-2); } .qtrack__rail i { display: block; width: calc(var(--fill) * 100%); height: 100%; border-radius: inherit; background: var(--accent); transition: width 600ms var(--ease); }
-.qtrack__node { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 12px; background: #1a2236; color: var(--ink-3); font-style: normal; font-size: 0.8rem; } .qtrack__node.is-on { background: var(--accent); color: #041019; }
-.qtrack__star { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 15px; background: #2a2413; color: #8d7434; } .qtrack__star .ico { width: 17px; height: 17px; } .qtrack__star.is-on { background: var(--gold); color: #231600; }
-.qdaily__one { display: flex; align-items: center; gap: 12px; min-height: 34px; } .qdaily__one > svg { flex: none; }
-.qdaily__body { flex: 1; display: grid; gap: 4px; } .qdaily__body b { font-size: 0.94rem; font-weight: 500; line-height: 1.3; } .qdaily__n { color: var(--ink-3); font-size: 0.86rem; } .qdaily__one.is-done b { color: var(--ink-3); }
+.qdaily__go { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
+.qtrack { display: flex; align-items: center; gap: 5px; }
+.qtrack__node { flex: 1; height: 7px; border-radius: 4px; background: var(--lift-2); } .qtrack__node.is-on { background: var(--accent); }
+.qtrack__star { display: grid; place-items: center; width: 26px; height: 26px; margin-left: 3px; border-radius: 13px; background: #2a2413; color: #8d7434; } .qtrack__star .ico { width: 15px; height: 15px; } .qtrack__star.is-on { background: var(--gold); color: #231600; }
+.qdaily__one { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 30px; } .qdaily__one > svg { flex: none; }
+.qdaily__what { flex: 1; font-size: 0.94rem; font-weight: 500; line-height: 1.25; } .qdaily__n { color: var(--ink-3); font-size: 0.86rem; } .qdaily__one.is-done b { color: var(--ink-3); }
+
+/* A tile to each longer quest, shaped as the grades under the Gates are. */
+.qlog > .qtiles { flex: 1 0 auto; max-height: 268px; } .qlog > .qtiles:is([data-n='1'], [data-n='2'], [data-n='3']) { max-height: 156px; }
+.qtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 8px; }
+.qtiles[data-n='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.qtiles.is-many { grid-template-columns: repeat(6, minmax(0, 1fr)); } .qtiles.is-many > * { grid-column: span 2; }
+.qtiles[data-n='5'] > :nth-child(n + 4) { grid-column: span 3; }
+.qtile { --qc: var(--accent); display: flex; flex-direction: column; min-width: 0; min-height: 96px; padding: 10px 12px 11px; border-radius: 18px; background: linear-gradient(180deg, color-mix(in srgb, var(--qc) 13%, #0e1322), #0c111e); text-align: left; transition: scale 100ms; }
+.qtile:active { scale: 0.97; }
+.qtile.is-gates { --qc: var(--ember); } .qtile.is-gold { --qc: var(--gold); }
+.qtile.is-call { background: color-mix(in srgb, var(--gold) 24%, #0e1322); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.qtile__top { flex: 1; display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; min-height: 44px; }
+.qtile__art { flex: none; display: grid; place-items: center; width: 42px; height: 42px; margin-left: -3px; color: var(--qc); } .qtile__art > .ico { width: 34px; height: 34px; }
+.qtower { display: grid; justify-items: center; gap: 2px; } .qtower i { width: calc(13px + var(--s, 0) * 3px); height: 3.5px; border-radius: 1px; background: color-mix(in srgb, var(--ember) 34%, transparent); } .qtower i.is-on { background: var(--ember); } .qtower .qtower__tip { width: 0; height: 0; border: 4px solid transparent; border-top: 0; border-bottom: 7px solid color-mix(in srgb, var(--ember) 60%, transparent); border-radius: 0; background: none; }
+.qtile__side { display: grid; justify-items: end; gap: 2px; padding-top: 2px; } .qtile__side b { font-size: 0.94rem; font-weight: 600; line-height: 1.2; } .qtile.is-call .qtile__side b, .qtile.is-done .qtile__side b { color: var(--qc); }
+.qtile__side small { display: inline-flex; align-items: center; gap: 3px; color: var(--ink-3); font-size: 0.8rem; white-space: nowrap; } .qtile__side small .ico { width: 11px; height: 11px; }
+.qtile__name, .qtile__sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.qtile__name { font-size: 1rem; font-weight: 600; line-height: 1.25; } .qtile__sub { color: var(--ink-3); font-size: 0.86rem; line-height: 1.25; }
+.qtile .qbar { flex: none; height: 4px; margin-top: 6px; }
+:is(.qtiles.is-many, .qtiles[data-n='3']) .qtile { padding: 9px 10px 10px; } :is(.qtiles.is-many, .qtiles[data-n='3']) .qtile__name { font-size: 0.94rem; } :is(.qtiles.is-many, .qtiles[data-n='3']) .qtile__sub { font-size: 0.8rem; }
+@media (max-width: 379px) { :is(.qtiles.is-many, .qtiles[data-n='3']) .qtile__name { font-size: 0.86rem; } }
+
+/* A rank waiting, across the top. */
 .qsec--ascend { padding: 0; }
+.qascend { flex-direction: row; gap: 16px; width: 100%; margin: 0; padding: 14px 16px; background: radial-gradient(70% 120% at 16% 50%, rgba(255, 203, 92, 0.24), transparent 70%); text-align: left; }
+.qascend__to { flex: none; width: 84px; height: 84px; }
+.qascend__say { flex: 1; display: grid; gap: 5px; min-width: 0; }
+.qascend__met { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.02em; } .qascend__name { font-size: 1.02rem; font-style: normal; font-weight: 700; }
+.qascend__cta { margin-top: 3px; padding: 10px 12px; border: 0; border-radius: 13px; background: var(--gold); color: #231600; letter-spacing: 0; text-shadow: none; }
+
+@media (max-height: 800px) { .assoccard.is-done .assoccard__label { display: none; } .qascend { padding: 10px 14px; } .qascend__to { width: 76px; height: 76px; } .qlog:has(.qsec--ascend) { gap: 9px; } .qlog:has(.qsec--ascend) .qdaily { gap: 8px; padding: 13px 16px 9px; } }
+/* A short phone keeps the same screen with less air; a tile drops its line before anything drops a quest. */
+@media (max-height: 740px) {
+  .qlog, .qlog:has(.qsec--ascend) { gap: 6px; min-height: calc(100dvh - var(--topbar-h) - var(--nav-h) - var(--safe-t) - var(--safe-b) - 26px); margin-bottom: -12px; }
+  .assoccard { padding: 10px 14px; } .assoccard__pay { display: none; } .assoccard__report { margin-top: 8px; padding: 8px 14px; }
+  .qdaily { gap: 6px; padding: 10px 14px 6px; } .qdaily__big b { font-size: 1.44rem; } .qdaily__one { min-height: 26px; } .qtrack__star { width: 22px; height: 22px; } .qdaily.is-done { padding-bottom: 12px; }
+  .qtile, :is(.qtiles.is-many, .qtiles[data-n='3']) .qtile { min-height: 69px; padding: 6px 10px 7px; } .qtile__sub { display: none; } .qtile__top { min-height: 40px; }
+  .qlog > .qtiles { gap: 7px; } .qlog:has(.qsec--ascend) > .qtiles { max-height: 180px; }
+  .qascend { padding: 9px 14px; } .qascend__to { width: 72px; height: 72px; } .qascend__met { display: none; }
+  /* While a rank waits beside them, the Daily Quests keep to their head: there is no height for their lines. */
+  .qlog:has(.qsec--ascend) .qdaily__one { display: none; } .qlog:has(.qsec--ascend) > .qsec--daily { flex: none; } .qlog:has(.qsec--ascend) .qdaily { padding-bottom: 14px; } }
 
 /* ------------------------------------------------------------------ the Shadows */
 .shadowhome { gap: 14px; }
@@ -92,5 +136,4 @@
 .armystage, .qsec--daily, .qsec--ascend { --pad: 0px; }
 .door .ia-radar__shape { fill: color-mix(in srgb, var(--accent) 55%, transparent); stroke: var(--accent); stroke-width: 2; } .door .ia-radar__ring, .door .ia-radar__axis { fill: none; stroke: var(--lift-2); }
 .door__art .shard, .door[data-hub='exchange'] .door__art { color: var(--verdant); }
-.qtower { position: relative; display: grid; justify-items: center; gap: 2px; } .qtower i { width: calc(15px + var(--s, 0) * 3px); height: 5px; border-radius: 1px; background: color-mix(in srgb, var(--ember) 26%, transparent); } .qtower i.is-on { background: var(--ember); } .qtower .qtower__tip { width: 0; height: 0; border: 5px solid transparent; border-bottom: 9px solid color-mix(in srgb, var(--ember) 60%, transparent); border-top: 0; background: none; }
 .armystage__one.is-lead { width: 152px; height: 152px; }

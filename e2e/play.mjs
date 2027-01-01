@@ -160,7 +160,7 @@ async function camp(n) {
 
 /** What stands on Quests besides the Gates: the Rift, the Trial and the Spire, each on Auto from its own brief. The Spire is last: its climb stays open, and nothing else is entered while it is. */
 async function quests() {
-  for (const [id, what, go] of [['#quest-rift', 'Daily Rift', /Brief:/], ['.qrow--trial', 'Trial', /Face The Trial/], ['#quest-spire', 'Pale Spire', /Brief:|Climb|Assess|Floors/]]) {
+  for (const [id, what, go] of [['#quest-rift', 'Daily Rift', /Brief:/], ['.qtile--trial', 'Trial', /Face The Trial/], ['#quest-spire', 'Pale Spire', /Brief:|Climb|Assess|Floors/]]) {
     await nav('quests');
     if (!(await has(id))) { say(`${what}: not open`); continue; }
     await tap(page.locator(id)); await look(what);

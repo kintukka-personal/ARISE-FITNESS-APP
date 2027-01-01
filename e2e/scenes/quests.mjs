@@ -1,32 +1,53 @@
 /** The Quests log, its windows, the Daily Quests all done and a rank waiting. */
 import { fixture, seed, today } from '../lib.mjs';
 
+/** The screen is one screen: on any phone nothing on it waits under a scroll, stands behind the bar or is cut. */
+async function fits(page, what) {
+  const was = page.viewportSize();
+  for (const size of [was, { width: 412, height: 760 }, { width: 375, height: 667 }, { width: 360, height: 640 }]) {
+    await page.setViewportSize(size);
+    const bad = await page.evaluate(() => {
+      const out = [], log = document.querySelector('.qlog');
+      const over = document.documentElement.scrollHeight - innerHeight;
+      if (over > 0) out.push(`scrolls ${over}px`);
+      if (log.lastElementChild.getBoundingClientRect().bottom > document.querySelector('.navbar').getBoundingClientRect().top) out.push('runs under the bar');
+      for (const e of log.querySelectorAll('.qdaily, .qtile, .assoccard')) if (e.scrollHeight > e.clientHeight + 1) out.push(`${e.id} spills`);
+      for (const e of log.querySelectorAll('.qtile__name')) if (e.scrollWidth > e.clientWidth) out.push(`${e.textContent} is cut`);
+      return out;
+    });
+    if (bad.length) throw new Error(`THE QUESTS SCREEN DOES NOT FIT, ${what}, ${size.width}x${size.height}: ${bad.join(', ')}`);
+  }
+  await page.setViewportSize(was);
+}
+
 /** About how long it takes alone, in seconds: the runner starts the longest first. */
 export const weight = 14;
 
 export async function run(ctx) {
-  const { phone, settle, snap, close, nav, scrollSheet } = ctx;
+  const { phone, settle, snap, close, nav, scrollSheet, drain } = ctx;
   let page = await phone(fixture('veteran'));
   await nav('quests');
   await snap('quests');
   if (!(await page.locator('.assoccard').isVisible())) throw new Error('RYN’S ASSOCIATION QUEST IS NOT ON THE QUESTS SCREEN');
-  await snap('quests-full', true);
+  await fits(page, 'a C-Rank');
   // The veteran is C-Rank: Ascension opens at S-Rank, so neither the Trial nor the Chosen is here yet.
-  if (await page.locator('.qrow--trial, .qrow--chosen').count()) throw new Error('THE TRIAL OR THE CHOSEN SHOWED BELOW S-RANK');
-  // What waits on the hunter first, Ryn's job; then today, this week and the long roads, the next reset beside its group.
-  if (!(await page.locator('.assoccard .assoccard__row').count())) throw new Error('RYN’S CARD IS NOT SHAPED AS THE LOG’S ROWS');
-  const groups = await page.locator('.qlog .qgroup').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
-  if (groups.join('|') !== 'Today|This week|Long roads') throw new Error(`THE LOG IS NOT GROUPED BY WHEN IT ENDS (${groups.join(', ')})`);
-  if ((await page.locator('.qgroup__head small .num').count()) < 2) throw new Error('THE DAY AND THE WEEK DO NOT SAY WHEN THEY END');
+  if (await page.locator('.qtile--trial, .qtile--chosen').count()) throw new Error('THE TRIAL OR THE CHOSEN SHOWED BELOW S-RANK');
+  // A tile to each longer quest, and the week's clock on the one that no other clock speaks for.
+  const tiles = await page.locator('.qtiles .qtile').evaluateAll((els) => els.map((e) => e.id));
+  if (tiles.join('|') !== 'quest-rift|quest-spire|quest-rank|quest-secret') throw new Error(`THE LONGER QUESTS ARE NOT EACH A TILE (${tiles.join(', ')})`);
+  if (!(await page.locator('#quest-spire .qtile__side small').count())) throw new Error('THE WEEK DOES NOT SAY WHEN IT ENDS');
+  // Ryn's card has him say the job.
+  await page.locator('.assoccard').click(); await page.waitForSelector('.syswin.coachframe');
+  await page.locator('.syswin').click(); await page.waitForSelector('.syswin__foot .btn'); await settle(); // a tap finishes its typing
+  await snap('quests-ryn');
+  if (!/Pays:/.test(await page.locator('.syswin').innerText())) throw new Error('RYN DOES NOT SAY WHAT THE JOB PAYS');
+  await drain(); await settle();
   if ((await page.locator('.qdaily__one').count()) !== 3) throw new Error('THE LOG DOES NOT LIST THE DAY’S THREE');
-  // The Daily Quests head the log: a diamond to each on the track and a star for the bonus.
+  // The Daily Quests head the log: a part of the bar to each and a star for the bonus.
   if ((await page.locator('.qtrack__node').count()) !== 3 || !(await page.locator('.qtrack__star').count())) throw new Error('THE DAILY QUESTS HAVE NO TRACK TO THEIR BONUS');
-  // A row's picture is drawn from where the quest stands.
-  for (const sel of ['.qrow--rank .qrank', '.qrow--spire .qtower', '.qrow--secret .qrow__art .ico']) {
-    if (!(await page.locator(sel).count())) throw new Error(`A QUEST ROW HAS NO PICTURE: ${sel}`);
-  }
+  for (const t of ['rift', 'spire', 'rank', 'secret']) if (!(await page.locator(`#quest-${t} .qtile__art > *`).count())) throw new Error(`A QUEST TILE HAS NO PICTURE: ${t}`);
   for (const k of ['rank', 'spire', 'secret']) {
-    await page.locator(`.qrow--${k}`).click(); await settle();
+    await page.locator(`.qtile--${k}`).click(); await settle();
     if (!(await page.locator(`.sheet.is-top .quest-${k}`).isVisible())) throw new Error(`THE ${k.toUpperCase()} ROW DID NOT OPEN ITS WINDOW`);
     await snap(`quest-${k}`); await close();
   }
@@ -49,9 +70,10 @@ export async function run(ctx) {
   // line is a button to it. The veteran is lifted to the level B-Rank asks.
   page = await phone(seed(fixture('veteran'), (x) => { x.hunter.level = 35; x.hunter.xp = 0; }));
   await nav('quests');
+  await fits(page, 'a rank waiting');
   if (!(await page.locator('.sysframe--gold.qsec--ascend .qascend').count())) throw new Error('A RANK WAITING DID NOT TURN THE ADVANCEMENT CARD GOLD');
-  if (await page.locator('.qrow--rank .qrank').count()) throw new Error('A RANK WAITING IS STILL A PLAIN ROW');
-  await page.locator('.qascend').scrollIntoViewIfNeeded(); await snap('quests-rank-ready');
+  if (await page.locator('.qtile--rank').count()) throw new Error('A RANK WAITING IS STILL A PLAIN TILE');
+  await snap('quests-rank-ready');
   await page.locator('.qascend').click(); await settle();
   if (!(await page.locator('.sheet.is-top .quest-rank.is-ready').isVisible())) throw new Error('THE READY RANK DID NOT OPEN ITS WINDOW');
   if (!(await page.locator('.sheet.is-top .syshead', { hasText: 'Reclassification' }).count()) || await page.locator('.sheet.is-top .syshead', { hasText: 'Quest Info' }).count()) throw new Error('THE RANK\'S WINDOW IS NOT HEADED RECLASSIFICATION');

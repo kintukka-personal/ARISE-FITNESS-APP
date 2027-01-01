@@ -4288,3 +4288,16 @@ of buttons were clutter that changed shape with every rank.
 - **One word a slot.** The range, the hit chance, whom Cover covers and what a potion restores moved to the hold. The wheel
   says `Defeats`, or the middle of the damage, or the count held, and warns of a hit chance only under 75%.
 - Drawing alone: no rule of the fight reads any of it, so no tuning moves.
+
+## Quests on one screen — built
+
+The owner's call: the Gates show everything without a scroll, and the Quests screen should too. It was a page of full-width
+rows under headings, twice the height of a phone for a hunter with everything open.
+
+- **Shape.** Ryn's card, the day's three as the hero, a tile to each longer quest. The hero takes what height is left, so the
+  screen is full on a tall phone and whole on a short one. `e2e/scenes/quests.mjs` fails on a scroll at four sizes.
+- **What moved a tap away:** Ryn's line (his card says it, in his own window), the Rift's grade, the Spire's next floors, the
+  latest Secret Quest, what a rank brings. Each was in its window already, or is now.
+- **The headings went.** `Today`, `This week` and `Long roads` said when a quest ends; the day's clock is on the Daily
+  Quests and the week's on the Spire's tile.
+- **A rank waiting** is a card across the top rather than half the page, still the loudest thing on it.

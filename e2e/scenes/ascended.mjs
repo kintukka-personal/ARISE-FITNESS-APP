@@ -27,13 +27,13 @@ export async function run(ctx) {
   }
   await nav('quests');
   await snap('asc-quests', true);
-  if (!(await page.locator('.qrow--trial').isVisible())) throw new Error('THE TRIAL IS NOT ON THE QUESTS SCREEN AT S-RANK');
-  if (!(await page.locator('.qrow--chosen').isVisible())) throw new Error('THE CHOSEN IS NOT ON THE QUESTS SCREEN AT S-RANK');
+  if (!(await page.locator('.qtile--trial').isVisible())) throw new Error('THE TRIAL IS NOT ON THE QUESTS SCREEN AT S-RANK');
+  if (!(await page.locator('.qtile--chosen').isVisible())) throw new Error('THE CHOSEN IS NOT ON THE QUESTS SCREEN AT S-RANK');
   // Ryn's job is done: reporting it pays, then he hands over the next.
   // A job done: its row is the report, gold, the strip along its foot naming it and its pay.
-  if (!(await page.locator('.assoccard__row.is-report .assoccard__report', { hasText: 'Report To Ryn' }).count())) throw new Error('A JOB DONE IS NOT ITS OWN REPORT');
+  if (!(await page.locator('.assoccard.is-done .assoccard__report', { hasText: 'Report To Ryn' }).count())) throw new Error('A JOB DONE IS NOT ITS OWN REPORT');
   await page.locator('.assoccard').scrollIntoViewIfNeeded(); await snap('assoc-done');
-  await page.locator('.assoccard__row.is-report').click();
+  await page.locator('.assoccard.is-done').click();
   await page.waitForSelector('.syswin--coach', { timeout: 5000 });
   // His line types itself out.
   await page.waitForSelector('.syswin__foot .btn'); await snap('assoc-paid');
@@ -42,10 +42,10 @@ export async function run(ctx) {
   }
   await page.waitForSelector('.syswin__foot .btn'); await snap('assoc-next');
   await drain();
-  if (await page.locator('.assoccard__row.is-report').count()) throw new Error('THE REPORT LEFT THE JOB IN HAND');
+  if (await page.locator('.assoccard.is-done').count()) throw new Error('THE REPORT LEFT THE JOB IN HAND');
   await snap('assoc-card');
   for (const k of ['trial', 'chosen']) {
-    await page.locator(`.qrow--${k}`).click(); await settle();
+    await page.locator(`.qtile--${k}`).click(); await settle();
     if (!(await page.locator(`.sheet.is-top .quest-${k}`).isVisible())) throw new Error(`THE ${k.toUpperCase()} ROW DID NOT OPEN ITS WINDOW`);
     await snap(`quest-${k}`); await close();
   }

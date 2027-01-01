@@ -9,7 +9,7 @@ export async function run(ctx) {
   const page = await phone(fixture('veteran'));
   // A block of the Spire, on Auto, if the gate before it left the hunter fit to go in: its brief from its Weekly Quest.
   await nav('quests');
-  await page.locator('.qrow--spire').click(); await settle();
+  await page.locator('.qtile--spire').click(); await settle();
   await page.locator('.sheet.is-top .btn', { hasText: /^Brief: Floors/ }).click(); await snap('spire-brief', true);
   await scrollSheet('foot'); await snap('spire-assess');
   if (await page.locator('text=Enter The Gate').isVisible()) {

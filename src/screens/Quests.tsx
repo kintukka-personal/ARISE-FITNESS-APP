@@ -1,8 +1,9 @@
 /**
- * Quests: everything the System has set the hunter, on one page. What waits to be claimed stands first, then Ryn's job
- * and the day's three, then a row to each longer quest under the time it keeps. A row says where its quest stands; what
- * it asks and pays is in its window, a tap away. Nothing here pays: each quest is settled where it always was (Daily
- * Quests in `raid.finish`, a rank in `grantXP`, the Spire's week in `spire.settle`, a Trial and the Chosen in `raid.finish`).
+ * Quests: everything the System has set the hunter, on one screen that never scrolls. What waits to be claimed stands
+ * first, then Ryn's job, then the day's three, which take whatever height is left, then a tile to each longer quest. A
+ * tile says where its quest stands; what it asks and pays is in its window, a tap away. Nothing here pays: each quest is
+ * settled where it always was (Daily Quests in `raid.finish`, a rank in `grantXP`, the Spire's week in `spire.settle`, a
+ * Trial and the Chosen in `raid.finish`).
  */
 import { claimRank, playBeats } from '@/app/flow';
 import * as association from '@/core/association';
@@ -72,48 +73,41 @@ export function Quests() {
   const rank = reclassification(s);
   const riftOn = rift.riftOpen(s), spireOn = spire.spireOpen(s), trialOn = ascension.ascensionOpen(s);
   const chosenOn = !!walkers.walking(s, day);
-  const week = msUntilWeek();
+  // A tile to each quest that runs longer than a day's three. Four stand two abreast, more in rows of three.
+  const tiles = [
+    riftOn && <RiftTile s={s} day={day} short={trialOn || !!rank?.ready} />,
+    chosenOn && <ChosenTile s={s} day={day} />,
+    spireOn && <SpireTile s={s} day={day} />,
+    rank && !rank.ready && <RankTile s={s} />,
+    trialOn && <TrialTile s={s} day={day} />,
+    <SecretTile s={s} />,
+  ].filter((t) => !!t);
   return (
-    <div class="stack qlog">
-      {/* What waits on the hunter stands first; then today, then the week, then the long roads. */}
+    <div class="qlog">
       {rank?.ready && <SysFrame class="qsec qsec--ascend" kind="gold" label="Advancement"><RankCall q={rank} /></SysFrame>}
       <AssocCard />
       {daily && <DailySection s={s} day={day} />}
-      {(riftOn || chosenOn) && <QGroup label="Today" meta={hhmmss(msUntilMidnight())}>{riftOn && <RiftRow s={s} day={day} />}{chosenOn && <ChosenRow s={s} day={day} />}</QGroup>}
-      {spireOn && <QGroup label="This week" meta={`${Math.floor(week / 864e5) ? `${Math.floor(week / 864e5)}d ` : ''}${hhmmss(week % 864e5)}`}><SpireRow s={s} day={day} /></QGroup>}
-      <QGroup label="Long roads">
-        {rank && !rank.ready && <RankRow s={s} />}
-        {trialOn && <TrialRow s={s} day={day} />}
-        <SecretRow s={s} />
-      </QGroup>
+      <section class={`qtiles ${tiles.length > 4 ? 'is-many' : ''}`} data-n={tiles.length} aria-label="Longer quests">{tiles}</section>
     </div>
   );
 }
 
-/** A run of quests under one word, and the time it has left. */
-function QGroup({ label, meta, children }: { label: string; meta?: string; children: ComponentChildren }) {
-  return (
-    <section class="qgroup" aria-label={label}>
-      <header class="qgroup__head"><b>{label}</b>{meta && <small><Glyph name="timer" /><span class="num">{meta}</span></small>}</header>
-      {children}
-    </section>
-  );
-}
-
-/** A quest's row: its picture, its name, where it stands in one line and a bar. What it asks and pays is in its window, a tap away. */
-function QuestRow({ id, art, name, sub, p, count, call, done, tone = 'system', onOpen }: {
-  id: 'rift' | 'rank' | 'spire' | 'trial' | 'chosen' | 'secret'; art: ComponentChildren; name: string; sub: ComponentChildren; p: number | null; count: ComponentChildren;
-  call?: boolean; done?: boolean; tone?: 'system' | 'gates' | 'gold'; onOpen: () => void;
+/** A quest's tile: its picture, where it stands, its name, one short line and a bar. What it asks and pays is in its window, a tap away. */
+function QuestTile({ id, art, name, full, sub, p, count, when, call, done, tone = 'system', onOpen }: {
+  id: 'rift' | 'rank' | 'spire' | 'trial' | 'chosen' | 'secret'; art: ComponentChildren; name: string; full?: string; sub: string; p: number | null; count: ComponentChildren;
+  /** The time it has left, where no other clock on the screen says it. */
+  when?: string; call?: boolean; done?: boolean; tone?: 'system' | 'gates' | 'gold'; onOpen: () => void;
 }) {
   return (
-    <button type="button" id={`quest-${id}`} class={`qrow qrow--${id} is-${tone} ${call ? 'is-call' : ''} ${done ? 'is-done' : ''}`} onClick={() => { sfx.tap(); onOpen(); }}>
-      <span class="qrow__art" aria-hidden="true">{art}</span>
-      <span class="qrow__body">
-        <span class="qrow__top"><b>{name}</b><span class="qrow__count num">{count}</span></span>
-        <small class="qrow__sub">{sub}</small>
-        {p !== null && <i class="qbar" aria-hidden="true"><i style={`width: ${Math.round(Math.max(0, Math.min(1, p)) * 100)}%`} /></i>}
+    <button type="button" id={`quest-${id}`} class={`qtile qtile--${id} is-${tone} ${call ? 'is-call' : ''} ${done ? 'is-done' : ''}`}
+      onClick={() => { sfx.tap(); onOpen(); }}>
+      <span class="qtile__top">
+        <span class="qtile__art" aria-hidden="true">{art}</span>
+        <span class="qtile__side"><b class="num">{count}</b>{when && <small class="num"><Glyph name="timer" />{when}</small>}</span>
       </span>
-      <Glyph name="chevron" class="qrow__go" />
+      <b class="qtile__name" aria-label={full}>{name}</b>
+      <small class="qtile__sub">{sub}</small>
+      {p !== null && <i class="qbar" aria-hidden="true"><i style={`width: ${Math.round(Math.max(0, Math.min(1, p)) * 100)}%`} /></i>}
     </button>
   );
 }
@@ -121,20 +115,16 @@ function QuestRow({ id, art, name, sub, p, count, call, done, tone = 'system', o
 // ------------------------------------------------------------------ the Daily Quests
 
 /**
- * The day's Daily Quests, the log's hero, after Honkai: Star Rail's Daily Training and Solo Leveling:
- * Arise's missions: the count large with the time left beside it; a track with a diamond to each quest
- * and the completion bonus as a star at its end, lit as they are done; what each quest and the bonus
- * pay, once; then a line to each quest with its ring, its bar and its count. Once all are done the
- * block folds to its head and the lit track, `Complete` where the time stood. The whole block opens
- * their window.
+ * The day's Daily Quests, the screen's hero: how many are done, large, with the time left beside it; a bar in a part to
+ * each quest, a star at its end for the completion bonus; then a line to each quest, its ring filled as far as it stands.
+ * It takes the height the rest leaves. Once all are done it folds to its head and the lit bar, `Complete` where the time
+ * stood. The whole block opens their window.
  */
 function DailySection({ s, day }: { s: Save; day: string }) {
   const c = contracts.today(s, day);
   const n = c.list.length;
   const done = c.list.filter((k) => k.done).length;
   const all = done === n;
-  // The track runs from the first diamond to the star: it reaches each diamond as that many are done, and the star with the last.
-  const fill = all ? 1 : done ? (done - 1) / n : 0;
   return (
     <SysFrame class={`qsec qsec--daily ${all ? 'is-done' : ''}`} label="Daily Quests">
       <button type="button" id="quest-daily" class={`qdaily ${all ? 'is-done' : ''}`} onClick={() => { sfx.tap(); openQuest(DailyBody); }}>
@@ -146,20 +136,16 @@ function DailySection({ s, day }: { s: Save; day: string }) {
           {all
             ? <span class="qdaily__complete" aria-label={`Complete: ${done} of ${n}`}>Complete</span>
             : <span class="qdaily__clock"><Glyph name="timer" /><b class="num">{hhmmss(msUntilMidnight())}</b></span>}
-          <Glyph name="chevron" class="qrow__go" />
+          <Glyph name="chevron" class="qdaily__go" />
         </span>
-        <span class={`qtrack ${all ? 'is-all' : ''}`} style={`--fill: ${fill}`} aria-hidden="true">
-          <i class="qtrack__rail"><i /></i>
-          {c.list.map((_, i) => <i key={i} class={`qtrack__node ${i < done ? 'is-on' : ''}`} style={`--i: ${i}`}><b class="num">{i + 1}</b></i>)}
+        <span class="qtrack" aria-hidden="true">
+          {c.list.map((_, i) => <i key={i} class={`qtrack__node ${i < done ? 'is-on' : ''}`} />)}
           <span class={`qtrack__star ${all ? 'is-on' : ''}`}><Glyph name="star" /></span>
         </span>
         {!all && c.list.map((k, i) => (
           <span key={k.kind} class={`qdaily__one ${k.done ? 'is-done' : ''}`} style={`--i: ${i}`}>
             <Ring p={Math.min(1, k.got / Math.max(1, k.need))} done={k.done} />
-            <span class="qdaily__body">
-              <b>{contracts.contractText(k, c.grade)}</b>
-              {k.need > 1 && !k.done && <i class="qbar" aria-hidden="true"><i style={`width: ${Math.round(Math.min(1, k.got / Math.max(1, k.need)) * 100)}%`} /></i>}
-            </span>
+            <b class="qdaily__what">{contracts.contractText(k, c.grade)}</b>
             <span class="qdaily__n num">{Math.min(k.got, k.need)}/{k.need}</span>
           </span>
         ))}
@@ -182,30 +168,12 @@ function DailyBody() {
 
 // ------------------------------------------------------------------ the next rank
 
-/** What a rank brings, as plain gains for its card. */
-function rankPay(q: Reclass): ComponentChildren[] {
-  const pay: ComponentChildren[] = [<>Ability Points <b class="grant num">+{q.points}</b></>, <>Skill Points <b class="grant num">+{q.skills.points}</b></>];
-  if (q.cls && !q.cls.was) pay.push(<span class="grant">Class</span>);
-  if (q.slots) pay.push(<>Shadow slots <b class="grant num">+{q.slots[1] - q.slots[0]}</b></>);
-  pay.push(<>{RARITY[q.blueprints.rank].name} blueprints <b class="grant num">+{q.blueprints.n}</b></>);
-  if (q.ascension) pay.push(<span class="grant">Ascension</span>);
-  return pay;
-}
-
-/** The next rank: the rank held and the one above it, the level it asks, and what claiming it brings. A choice of rank is advancement, so its window is gold. */
-function RankRow({ s }: { s: Save }) {
+/** The next rank: its plate, the level it asks and how far the hunter has come to it. */
+function RankTile({ s }: { s: Save }) {
   const q = reclassification(s)!;
   return (
-    <QuestRow id="rank" name={`Reclassification: ${q.to.name}`} count={`${s.hunter.level}/${q.to.min}`}
-      art={(
-        <span class="qrank" style={`--p: ${q.share}`}>
-          <Sigil rank={q.to.key} size={28} />
-          <i class="qrank__path"><i /></i>
-          <Sigil rank={q.from.key} size={20} />
-        </span>
-      )}
-      sub={<Facts items={[`Reach Level ${q.to.min}`, <>XP needed: <b class="num">{group(q.left)}</b></>]} />}
-      p={q.share} onOpen={openReclassification} />
+    <QuestTile id="rank" name={q.to.name} full={`Reclassification: ${q.to.name}`} count={`${s.hunter.level}/${q.to.min}`}
+      art={<Sigil rank={q.to.key} size={42} />} sub={`Reach Level ${q.to.min}`} p={q.share} onOpen={openReclassification} />
   );
 }
 
@@ -213,31 +181,27 @@ function RankRow({ s }: { s: Save }) {
 const MOTES = Array.from({ length: 12 }, (_, k) => ({ x: 8 + ((k * 41) % 84), s: 2 + (k % 3), d: ((k * 0.61) % 3.4).toFixed(2), t: (2.6 + (k % 4) * 0.35).toFixed(2) }));
 
 /**
- * A rank waiting to be claimed: the Advancement card turned over to it, gold, its frame breathing light, the loudest
- * thing on the log. The rank held, dim, and a run of chevrons pulling toward the rank above, large in its own light,
- * rays turning behind it, rings going out from it and motes rising off it; `Requirements met` over its bracketed name;
- * what it brings as plain gains; and **Reclassify** in gold, breathing, a light crossing it. The card opens the window,
- * where the hold is.
+ * A rank waiting to be claimed: gold, its frame breathing light, the loudest thing on the screen. The rank above in its
+ * own light, rays turning behind it, rings going out from it and motes rising off it; `Requirements met` over its
+ * bracketed name; and **Reclassify** in gold, a light crossing it. The card opens the window, where what it brings and
+ * the hold are.
  */
 function RankCall({ q }: { q: Reclass }) {
   return (
-    <button type="button" id="quest-rank" class="qascend qrow--rank is-call" onClick={() => { sfx.tap(); openReclassification(); }}
+    <button type="button" id="quest-rank" class="qascend is-call" onClick={() => { sfx.tap(); openReclassification(); }}
       aria-label={`Reclassification: ${q.to.name}. Requirements met. Open it.`}>
-      <span class="qascend__stage" aria-hidden="true">
-        <span class="qascend__from"><Sigil rank={q.from.key} size={36} /></span>
-        <span class="qascend__pull">{[0, 1, 2].map((k) => <i key={k} style={`--k: ${k}`} />)}</span>
-        <span class="qascend__to">
-          <i class="qascend__rays" />
-          <i class="qascend__halo" />
-          <i class="qascend__ring" /><i class="qascend__ring is-2" />
-          {MOTES.map((m, k) => <i key={k} class="qascend__mote" style={`--x: ${m.x}%; --s: ${m.s}px; --d: ${m.d}s; --t: ${m.t}s`} />)}
-          <Sigil rank={q.to.key} size={88} />
-        </span>
+      <span class="qascend__to" aria-hidden="true">
+        <i class="qascend__rays" />
+        <i class="qascend__halo" />
+        <i class="qascend__ring" /><i class="qascend__ring is-2" />
+        {MOTES.map((m, k) => <i key={k} class="qascend__mote" style={`--x: ${m.x}%; --s: ${m.s}px; --d: ${m.d}s; --t: ${m.t}s`} />)}
+        <Sigil rank={q.to.key} size={66} />
       </span>
-      <span class="qascend__met">Requirements met</span>
-      <b class="qascend__name">[Reclassification: {q.to.name}]</b>
-      <span class="qascend__pay">{rankPay(q).map((x, i) => <span key={i} class="qpay">{x}</span>)}</span>
-      <span class="qascend__cta">Reclassify<Glyph name="chevron" /></span>
+      <span class="qascend__say">
+        <span class="qascend__met">Requirements met</span>
+        <b class="qascend__name">[Reclassification: {q.to.name}]</b>
+        <span class="qascend__cta">Reclassify<Glyph name="chevron" /></span>
+      </span>
     </button>
   );
 }
@@ -332,16 +296,19 @@ function RankBody() {
 
 // ------------------------------------------------------------------ the Daily Rift
 
-/** The day's Rift on the log: the Gate it takes the shape of, its grade, and the day's attempt or how it ended. */
-function RiftRow({ s, day }: { s: Save; day: string }) {
+/**
+ * The day's Rift: the Gate it takes the shape of, and the day's attempt or how it ended. `short`: the tiles stand in
+ * threes, too narrow for a Gate's name, so it says the grade.
+ */
+function RiftTile({ s, day, short }: { s: Save; day: string; short: boolean }) {
   const d = rift.riftFor(s, day);
   const a = rift.attempt(s, day);
   const done = !!a && a.outcome !== 'open';
   return (
-    <QuestRow id="rift" name={RIFT_NAME} tone="gates" done={done} p={null}
-      art={done && a!.rating ? <RatingMark rating={a!.rating} size={44} /> : <RiftTear size={46} />}
+    <QuestTile id="rift" name={RIFT_NAME} tone="gates" done={done} p={null}
+      art={done && a!.rating ? <RatingMark rating={a!.rating} size={42} /> : <RiftTear size={42} />}
       count={done ? group(a!.score) : a ? 'Underway' : '0/1'}
-      sub={done ? OUTCOME[a!.outcome] : <Facts items={[dungeonById(d.shape ?? '')?.name, `${d.rank}-Rank`]} />}
+      sub={done ? OUTCOME[a!.outcome] : (!short && dungeonById(d.shape ?? '')?.name) || `${d.rank}-Rank`}
       onOpen={() => openQuest(RiftBody, 'gates')} />
   );
 }
@@ -393,21 +360,21 @@ function RiftBody({ close }: { close: () => void }) {
 // ------------------------------------------------------------------ the Pale Spire's week
 
 /** The Pale Spire's week: the floor that raises what it pays, the next floors, and that pay. Gates are orange. */
-function SpireRow({ s, day }: { s: Save; day: string }) {
+function SpireTile({ s, day }: { s: Save; day: string }) {
   const best = spire.weekBest(s, day);
   const goal = spire.tierGoal(s, day);
-  const b = spire.blockOf(spire.nextSpire(s, day).floor ?? 1);
+  const left = msUntilWeek();
   // The Spire's storeys, lit from the ground to the week's best on the way to the floor that raises its tier.
   const lit = Math.round(Math.min(1, best / Math.max(1, goal)) * STOREYS);
   return (
-    <QuestRow id="spire" tone="gates" name={SPIRE_NAME} count={`${best}/${goal}`}
+    <QuestTile id="spire" tone="gates" name={SPIRE_NAME.replace(/^The /, '')} full={SPIRE_NAME} count={`${best}/${goal}`} when={left >= 864e5 ? `${Math.floor(left / 864e5)}d ${Math.floor((left % 864e5) / 36e5)}h` : hhmmss(left)}
       art={(
         <span class="qtower">
           <i class="qtower__tip" />
           {Array.from({ length: STOREYS }, (_, i) => <i key={i} style={`--s: ${i}`} class={STOREYS - i <= lit ? 'is-on' : ''} />)}
         </span>
       )}
-      sub={<Facts items={[`Clear Floor ${goal}`, `Floors ${spire.firstFloor(b)}-${spire.lastFloor(b)} next`]} />}
+      sub={`Clear Floor ${goal}`}
       p={best / Math.max(1, goal)}
       onOpen={() => openQuest(SpireBody, 'gates')} />
   );
@@ -449,17 +416,16 @@ function SpireBody({ close }: { close: () => void }) {
 // ------------------------------------------------------------------ the Trial
 
 /** Proving the next Ascension level: the Gates, then the Trial; and what it opens. Advancement, so its window is gold. */
-function TrialRow({ s, day }: { s: Save; day: string }) {
+function TrialTile({ s, day }: { s: Save; day: string }) {
   const a = s.ascension;
   const need = ascension.proofNeeds(s);
   const got = Math.min(need, a.proof.gates.length);
   const proved = ascension.trialProved(s);
   const ready = ascension.trialReady(s, day);
-  const rounds = trialRounds(a.unlocked);
   return (
-    <QuestRow id="trial" name={`Trial: Ascension ${a.unlocked + 1}`} call={ready} count={ready ? 'Open' : `${got}/${need}`}
+    <QuestTile id="trial" name="Trial" full={`Trial: Ascension ${a.unlocked + 1}`} call={ready} count={ready ? 'Open' : `${got}/${need}`}
       art={<Glyph name="cert" />}
-      sub={ready ? 'The Trial is open.' : proved ? 'Faced today.' : <>Gates proved: {got}/{need}, then {rounds} of the Chosen</>}
+      sub={proved && !ready ? 'Faced today' : `Ascension ${a.unlocked + 1}`}
       p={got / Math.max(1, need)} tone="gold" onOpen={() => openQuest(TrialBody, 'gold')} />
   );
 }
@@ -499,14 +465,14 @@ function TrialBody({ close }: { close: () => void }) {
 // ------------------------------------------------------------------ the Chosen
 
 /** One of the Chosen, holding a Gate today: where, and its masterwork. Advancement, so its window is gold. */
-function ChosenRow({ s, day }: { s: Save; day: string }) {
+function ChosenTile({ s, day }: { s: Save; day: string }) {
   const w = walkers.walking(s, day)!;
   const gate = dungeonById(w.gateId)!;
   const open = board(s, day).some((x) => x.id === gate.id);
   return (
-    <QuestRow id="chosen" name={`Chosen: ${w.name}`} count={open ? '0/1' : 'Closed'}
+    <QuestTile id="chosen" name="Chosen" full={`Chosen: ${w.name}`} count={open ? '0/1' : 'Closed'}
       art={<Icon name="crown" />}
-      sub={open ? <>{gate.name}, from Ascension {w.level}</> : `${gate.name} is closed until tomorrow.`}
+      sub={w.name}
       p={null} tone="gold"
       onOpen={() => openQuest(ChosenBody, 'gold')} />
   );
@@ -542,14 +508,13 @@ function ChosenBody({ close }: { close: () => void }) {
 const heldOf = (s: Save) => s.hunter.missions.map((id) => MISSIONS.find((m) => m.id === id)).filter((m): m is Mission => !!m).reverse();
 
 /** The Secret Quests: how many are done of how many, the sealed, the latest done, and each tier's count. */
-function SecretRow({ s }: { s: Save }) {
+function SecretTile({ s }: { s: Save }) {
   const held = heldOf(s);
   const sealed = MISSIONS.length - held.length;
-  const last = held[0];
   return (
-    <QuestRow id="secret" name="Secret Quests" count={`${held.length}/${MISSIONS.length}`} done={!sealed}
+    <QuestTile id="secret" name="Secret Quests" count={`${held.length}/${MISSIONS.length}`} done={!sealed}
       art={<Icon name="eye" />}
-      sub={last ? <>Latest: {last.name}</> : 'None done yet.'}
+      sub={`Sealed: ${sealed}`}
       p={held.length / MISSIONS.length}
       onOpen={() => openQuest(SecretBody)} />
   );

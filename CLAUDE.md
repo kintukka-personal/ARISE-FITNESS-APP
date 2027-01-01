@@ -251,6 +251,8 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   the weak, only a boss or a horde's leader larger, every line centred. The actions are two wheels (`ActionBar`, `sliceOf`), moves right, the rest left, each action
   in a slot that is always its own; a new one takes a slot, and a wheel is drawn for any number. One tap acts and a hold reads: no picker, no confirm. What it teaches is `FIGHT_COACH`, a line at a
   time on the field (`lessonOf` in `screens/Arena.tsx`), never a window over the fight.
+- The Quests screen (`screens/Quests.tsx`, `.qlog` in `styles/home.css`) never scrolls, at any rank or size down to 360 by 640: the
+  tour fails if it does (`fits` in `e2e/scenes/quests.mjs`). A new quest is a tile (`QuestTile`), and the Daily Quests give up the height.
 - A screen shows what the hunter acts on now; the rest is one tap away in a sheet, never cut. Before adding a line to a
   screen, look for what it replaces.
 - A moment that deserves the whole screen (an extraction, a piece forged) is a sheet opened with `stage`
