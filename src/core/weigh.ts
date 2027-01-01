@@ -167,10 +167,10 @@ function own(specs: readonly UnitSpec[], rank: Rank) {
   return { hp, atk };
 }
 
-/** A grade's typical party, as `npm run calibrate` measures it for `GRADE_USUAL`: typical hunters of its middle, and the hunters sent beside them. */
+/** A grade's typical party, as `npm run calibrate` measures it for `GRADE_USUAL`: typical hunters of its middle with their Shadows, and the hunters sent beside them. */
 export function measureGrade(rank: Rank, hunters: Save[]) {
   const gates = ALL_DUNGEONS.filter((d) => d.rank === rank);
-  const own1 = hunters.map((s) => own([raid.heroSpec(s, 0)], rank));
+  const own1 = hunters.map((s, i) => own(raid.partySpecs(s, gates[i % gates.length], `usual-${rank}-${i}`), rank));
   const sent = hunters.map((_, i) => allies(gates[i % gates.length], `usual-${rank}-${i}`, rank).map((a) => worth(raid.allySpec(a, 0), rank)));
   return {
     hp: Math.round(mean(own1.map((x) => x.hp))), atk: Math.round(mean(own1.map((x) => x.atk))),
