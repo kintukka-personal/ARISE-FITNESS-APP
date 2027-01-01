@@ -774,16 +774,11 @@ button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-hig
 .qpay .grant { font-weight: 700; }
 
 /* The next rank: the rank above, the rank held below it, and the climb between filled as far as the level stands. */
-.qrank { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .qrank__path { position: relative; width: 2px; height: 14px; background: rgba(255, 255, 255, 0.12); }
 .qrank__path > i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--p) * 100%); background: var(--qa); }
-.qrank > :last-child { opacity: 0.6; }
 
 /* The Pale Spire's storeys, widening to the ground, lit from it to the week's best. */
-.qtower { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 0; }
 .qtower__tip { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 9px solid color-mix(in srgb, var(--qa) 55%, transparent); }
-.qtower > i:not(.qtower__tip) { width: calc(14px + var(--s) * 2.6px); height: 5px; border: 1px solid color-mix(in srgb, var(--qa) 38%, transparent); background: rgba(20, 10, 4, 0.55); }
-.qtower > i.is-on { border-color: var(--qa); background: linear-gradient(var(--qa), color-mix(in srgb, var(--qa) 55%, #000)); }
 /* A line to each quest: its ring, its order and bar, its count. */
 
 @keyframes qaIn { from { opacity: 0; transform: translateY(-12px) scale(0.97); } }
@@ -813,12 +808,6 @@ button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-hig
 .qascend { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; width: calc(100% + 24px); margin: 0 -12px; padding: 2px 16px 16px; overflow: hidden; border: 0; background: radial-gradient(90% 60% at 62% 26%, rgba(255, 203, 92, 0.2), transparent 70%); color: inherit; font: inherit; text-align: center; cursor: pointer; touch-action: manipulation; animation: qascendIn 760ms var(--ease) both; }
 .qascend:active .qascend__cta { scale: 0.98; }
 @keyframes qascendIn { 0% { opacity: 0; transform: scale(0.94); filter: brightness(2.2); } 60% { opacity: 1; filter: brightness(1.2); } }
-.qascend__stage { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 138px; }
-.qascend__from { position: relative; z-index: 1; opacity: 0.6; filter: saturate(0.5); }
-.qascend__from .sigil, .qascend__to .sigil { display: block; }
-/* Chevrons pulling from the rank held toward the rank above, one after another. */
-.qascend__pull { display: flex; gap: 2px; }
-.qascend__pull > i { width: 10px; height: 10px; border-top: 2px solid var(--gold); border-right: 2px solid var(--gold); transform: rotate(45deg); opacity: 0.2; filter: drop-shadow(0 0 4px var(--gold)); animation-delay: calc(var(--k) * 0.18s); }
 .qascend__to { position: relative; display: grid; place-items: center; width: 132px; height: 132px; }
 .qascend__to > .sigil { position: relative; z-index: 2; filter: drop-shadow(0 0 10px var(--gold-glow)) drop-shadow(0 0 24px rgba(255, 203, 92, 0.35)); animation: floaty 3.4s ease-in-out infinite; }
 .qascend__to > i { position: absolute; display: block; pointer-events: none; }
@@ -829,15 +818,13 @@ button.cacheemblem { padding: 0; font: inherit; cursor: pointer; -webkit-tap-hig
 .qascend__mote { bottom: 10px; left: var(--x); z-index: 1; width: var(--s); height: var(--s); border-radius: 50%; background: #fff4cf; box-shadow: 0 0 6px 1px var(--gold); opacity: 0; }
 .qascend__met { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.3em; color: var(--gold); text-shadow: 0 0 10px var(--gold-glow); }
 .qascend__name { font-size: 1.12rem; line-height: 1.2; font-style: italic; font-weight: 800; color: #fff; text-shadow: 0 0 2px rgba(255, 255, 255, 0.7), 0 0 16px var(--gold-glow); }
-.qascend__pay { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; }
 /* Reclassify: gold, breathing, a light crossing it, as every hold that claims advancement is. */
 .qascend__cta { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 8px; padding: 13px 12px; overflow: hidden; border: 1px solid var(--gold); background: linear-gradient(180deg, rgba(255, 203, 92, 0.34), rgba(255, 170, 40, 0.12)); color: #fff6dc; font-size: 0.94rem; font-weight: 800; letter-spacing: 0.24em; text-shadow: 0 0 8px var(--gold-glow); box-shadow: inset 0 0 0 1px rgba(255, 203, 92, 0.3), 0 0 16px var(--gold-glow); transition: scale 120ms; }
 .qascend__cta::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 246, 220, 0.5), transparent); pointer-events: none; }
 .qascend__cta .ico { width: 13px; height: 13px; }
 @media (prefers-reduced-motion: reduce) {
-  .qascend, .qascend__pull > i, .qascend__to > .sigil, .qascend__rays, .qascend__halo, .qascend__ring, .qascend__mote, .qascend__cta, .qascend__cta::after { animation: none; }
+  .qascend, .qascend__to > .sigil, .qascend__rays, .qascend__halo, .qascend__ring, .qascend__mote, .qascend__cta, .qascend__cta::after { animation: none; }
   .qascend__ring, .qascend__mote { display: none; }
-  .qascend__pull > i { opacity: 0.8; }
 }
 
 /* RECLASSIFICATION, the window: its name; the stage, the rank held and the rank above; GOAL as the climb; REWARDS by

@@ -15,7 +15,6 @@ import { SURVEY } from '@/data/association';
 import { ASSOC_BRIEF, ASSOC_FIRST, ASSOC_PAID } from '@/data/narrative';
 import * as store from '@/store';
 import { useSave } from '@/store';
-import { useState } from 'preact/hooks';
 import { Bar, Facts } from './components';
 import { sfx } from '@/audio/audio';
 import { CoachPortrait, Glyph } from './icons';
@@ -62,67 +61,34 @@ export function rewardText(w: AssocReward | null): string | null {
 }
 
 /**
- * His card on the Quests screen: the first section of the log, shaped as its rows are (his face where a
- * row's picture stands, the job and its count, his line, a bar and the pay as chips) but on his channel,
- * in his blue and his corner brackets. A job done waits on the hunter: the row itself is the report,
- * gold, its pay carried on the strip along its foot. Null until the line opens.
+ * His card on the Quests screen, on his channel, in his blue: his face, the job and its count, a bar and the pay. A tap
+ * has him say what the job is. A job done waits on the hunter: the card itself is the report, gold, its pay on the strip
+ * along its foot. Null until the line opens.
  */
 export function AssocCard() {
   const s = useSave();
-  const [full, setFull] = useState(false);
   const q = association.current(s);
   if (!q) return null;
   const done = association.done(q);
   const pay = rewardText(q.reward);
-  const head = (
-    <header class="assoccard__head">
-      <span class="assoccard__label">Association Quest No. {q.n + 1}</span>
-      <span class="assoccard__who">Ryn Valcorde</span>
-    </header>
-  );
-  if (done) {
-    return (
-      <section id="quest-assoc" class="assoccard coachframe is-done" aria-label="Association Quest">
-        {head}
-        <button type="button" class="assoccard__row is-report" onClick={() => { sfx.tap(); void reportAssoc(); }}>
-          <span class="assoccard__face coachface"><CoachPortrait size={36} /></span>
-          <span class="assoccard__body">
-            <span class="assoccard__goal">
-              <b>{goalOf(q)}</b>
-              <span class="assoccard__count num"><Glyph name="check" />{q.got}/{q.need}</span>
-            </span>
-            <span class="assoccard__line is-one">“{briefOf(q)}”</span>
-          </span>
-          <span class="assoccard__report">
-            <i class="assoccard__sweep" aria-hidden="true" />
-            <b>Report To Ryn</b>
-            <span class="assoccard__reportpay"><Facts items={[<>XP <span class="num">+{q.xp}</span></>, pay]} /></span>
-            <Glyph name="chevron" />
-          </span>
-        </button>
-      </section>
-    );
-  }
   return (
-    <section id="quest-assoc" class="assoccard coachframe" aria-label="Association Quest">
-      {head}
-      <div class="assoccard__row">
-        <span class="assoccard__face coachface"><CoachPortrait size={36} /></span>
-        <div class="assoccard__body">
-          <div class="assoccard__goal">
-            <b>{goalOf(q)}</b>
-            <span class="assoccard__count num">{q.got}/{q.need}</span>
-          </div>
-          {/* His line, held to two; a tap gives the whole of it. */}
-          <p class={`assoccard__line ${full ? 'is-full' : ''}`} onClick={() => setFull(!full)}>“{briefOf(q)}”</p>
-          <Bar pct={(q.got / Math.max(1, q.need)) * 100} tone="mana" thin />
-          <span class="assoccard__pay">
-            <span class="assocpay">XP <b class="num">+{q.xp}</b></span>
-            {pay && <span class="assocpay">{pay}</span>}
-          </span>
-        </div>
-      </div>
-    </section>
+    <button type="button" id="quest-assoc" class={`assoccard ${done ? 'is-done' : ''}`} aria-label={`Association Quest No. ${q.n + 1}, Ryn Valcorde: ${goalOf(q)} ${q.got} of ${q.need}${done ? '. Report To Ryn' : ''}`}
+      onClick={() => { sfx.tap(); void (done ? reportAssoc() : sys({ title: 'Valcorde', kind: 'coach', lines: [briefOf(q), `<em>Pays:</em> ${[`XP +${q.xp}`, pay].filter(Boolean).join(', ')}`], actions: [{ label: 'On It', value: null, primary: true }] })); }}>
+      <span class="assoccard__face coachface"><CoachPortrait size={36} /></span>
+      <span class="assoccard__body">
+        <span class="assoccard__label">Association Quest No. {q.n + 1}</span>
+        <span class="assoccard__goal"><b>{goalOf(q)}</b><span class="assoccard__count num">{done && <Glyph name="check" />}{q.got}/{q.need}</span></span>
+        {!done && <Bar pct={(q.got / Math.max(1, q.need)) * 100} tone="mana" thin />}
+        {!done && <span class="assoccard__pay"><Facts items={[<>XP <b class="num">+{q.xp}</b></>, pay]} /></span>}
+      </span>
+      {done && (
+        <span class="assoccard__report">
+          <b>Report To Ryn</b>
+          <span class="assoccard__reportpay"><Facts items={[<>XP <span class="num">+{q.xp}</span></>, pay]} /></span>
+          <Glyph name="chevron" />
+        </span>
+      )}
+    </button>
   );
 }
 

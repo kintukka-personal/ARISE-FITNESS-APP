@@ -617,43 +617,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* An alert that opens a window: a lit box at its right edge, nudging toward where the tap goes. */
 button.sysalert { width: 100%; text-align: left; cursor: pointer; }
 /* His card, the log's first section: a label and his name, then a row as the log's are, in his blue. */
-.assoccard { position: relative; display: flex; flex-direction: column; gap: 8px; overflow: hidden; padding: 10px 12px 12px; }
-.assoccard__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.assoccard__label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; color: var(--coach); }
-.assoccard__who { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; color: color-mix(in srgb, var(--coach-ink) 70%, transparent); }
-.assoccard__row { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; gap: 10px; padding: 9px 10px 9px 8px; border: 1px solid color-mix(in srgb, var(--coach) 40%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--coach) 12%, var(--lift)), var(--lift) 70%); }
-.assoccard__face { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid color-mix(in srgb, var(--coach) 55%, transparent); background: color-mix(in srgb, var(--coach) 14%, transparent); }
-.assoccard__body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.assoccard__goal { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.assoccard__goal > b { font-size: 0.94rem; font-weight: 700; line-height: 1.25; color: var(--ink); }
-.assoccard__count { flex: none; padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--coach) 55%, transparent); font-size: 0.8rem; font-weight: 700; color: var(--coach-ink); }
-.assoccard__line { display: -webkit-box; margin: 0; overflow: hidden; font-size: 0.86rem; font-style: italic; line-height: 1.4; color: var(--ink-2); -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.assoccard__line.is-full { display: block; }
-.assoccard__pay { display: flex; flex-wrap: wrap; gap: 4px; }
 .assocpay { display: inline-flex; align-items: center; gap: 4px; padding: 1px 6px; border: 1px solid color-mix(in srgb, var(--coach) 35%, transparent); background: var(--lift); font-size: 0.75rem; font-weight: 600; color: var(--coach-ink); }
 .assocpay b { color: var(--verdant); }
 /* While the job is under way the card holds it unframed: his face, the job, his line, a bar and the pay as plain gains. */
-.assoccard__row:not(.is-report) { padding: 2px 0 0; border: 0; background: none; }
-.assoccard__row:not(.is-report) .assoccard__face { border-radius: 50%; }
-.assoccard__row:not(.is-report) .assoccard__count { padding: 0; border: 0; font-size: 0.86rem; }
-.assoccard__pay { gap: 2px 14px; }
 .assocpay { padding: 0; border: 0; background: none; font-size: 0.75rem; color: color-mix(in srgb, var(--coach-ink) 75%, transparent); }
 /* A job done waits on the hunter: the row is the report, its border gold, his face lit, the job ticked,
    and a strip along its foot naming the report and its pay, a light crossing it. */
-.assoccard.is-done { border-color: color-mix(in srgb, var(--gold) 70%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent); }
-.assoccard__row.is-report { grid-template-columns: 40px minmax(0, 1fr); width: 100%; padding: 9px 0 0 8px; overflow: hidden; border-color: color-mix(in srgb, var(--gold) 65%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 10%, var(--lift)), var(--lift) 70%); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: box-shadow 160ms, border-color 160ms; }
-.assoccard__row.is-report:hover, .assoccard__row.is-report:focus-visible { border-color: var(--gold); }
-.assoccard__row.is-report .assoccard__body { padding-right: 10px; }
-.assoccard__row.is-report .assoccard__face { border-color: var(--gold); }
-.assoccard__row.is-report .assoccard__count { display: inline-flex; align-items: center; gap: 3px; border-color: color-mix(in srgb, var(--verdant) 70%, transparent); color: var(--verdant); background: color-mix(in srgb, var(--verdant) 12%, transparent); }
-.assoccard__row.is-report .assoccard__count .ico { width: 11px; height: 11px; }
-.assoccard__line.is-one { -webkit-line-clamp: 1; }
-.assoccard__report { position: relative; grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 9px 0 0 -8px; padding: 9px 12px; overflow: hidden; border-top: 1px solid color-mix(in srgb, var(--gold) 55%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--gold) 26%, rgba(20, 14, 2, 0.85)), color-mix(in srgb, var(--gold) 10%, rgba(10, 8, 2, 0.8))); }
-.assoccard__report > b { flex: none; font-size: 0.86rem; font-weight: 700; letter-spacing: 0.06em; color: var(--gold); }
-.assoccard__reportpay { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; font-size: 0.8rem; color: var(--coach-ink); }
-.assoccard__reportpay .num { color: var(--verdant); font-weight: 700; }
-.assoccard__report > .ico { flex: none; width: 13px; height: 13px; color: var(--gold); }
-.assoccard__sweep { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--gold) 24%, transparent) 50%, transparent 62%); background-size: 260% 100%; mix-blend-mode: screen; }
 .assocalert { position: relative; display: flex; align-items: center; gap: 10px; overflow: hidden; padding: 9px 12px 9px 9px; border-left: 3px solid var(--coach); box-shadow: -4px 0 16px -4px var(--coach-glow), 0 10px 30px rgba(0, 0, 0, 0.5); animation: alertIn 520ms var(--ease) 700ms both; }
 .assocalert__icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid color-mix(in srgb, var(--coach) 45%, transparent); }
 .assocalert__body { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }

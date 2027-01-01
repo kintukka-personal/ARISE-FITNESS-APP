@@ -101,14 +101,3 @@ button.sysalert:active { background: var(--lift-2); }
 .armystage.sysframe > .sysframe__glass { gap: 0; padding: 0; }
 
 /* Ryn's job: his blue, on the same surfaces as everything else. */
-.assoccard, .assoccard.is-done { gap: 12px; padding: 16px 18px 18px; border: 0; border-radius: 24px; background: linear-gradient(160deg, color-mix(in srgb, var(--coach) 24%, #0d1426), #0d1426 78%); box-shadow: none; }
-.assoccard::before, .assoccard::after { content: none; }
-.assoccard__label, .assoccard__who { font-size: 0.86rem; letter-spacing: 0; }
-.assoccard__row, .assoccard__row.is-report { grid-template-columns: 48px minmax(0, 1fr); gap: 14px; }
-.assoccard__row.is-report { padding: 0; border: 0; background: none; }
-.assoccard__face, .assoccard__row.is-report .assoccard__face { width: 48px; height: 48px; border: 0; border-radius: 50%; }
-.assoccard__goal > b { font-size: 1.06rem; }
-.assoccard__line { font-size: 0.94rem; }
-.assoccard__pay { font-size: 0.86rem; }
-.assoccard__report { margin: 14px 0 0; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--gold); }
-.assoccard__report > b, .assoccard__report > .ico, .assoccard__reportpay, .assoccard__reportpay .num { color: #231600; letter-spacing: 0; }
