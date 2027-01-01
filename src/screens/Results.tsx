@@ -37,6 +37,7 @@ import { drinkFlow, openStatus } from './Inventory';
 import { openEquipment, openItem } from './Gear';
 import { openSkills } from './Skills';
 import * as skilltree from '@/core/skilltree';
+import { Carousel } from '@/ui/carousel';
 import { powerText } from '@/ui/power';
 import { Versus } from '@/ui/vs';
 import { forgedPower, openBlueprint, wornFor } from './Forge';
@@ -151,13 +152,6 @@ function NextStep({ s }: { s: Save }) {
       <Icon name={next.g} /><span>{next.t}</span><b class="num">{next.n}</b><Glyph name="chevron" />
     </button>
   );
-}
-
-/** How many of `n` tiles stand abreast where `most` fit, so no row is left with one alone. */
-function abreast(n: number, most: number): number {
-  if (n <= most) return Math.max(1, n);
-  const rows = Math.ceil(n / most);
-  return Math.ceil(n / rows);
 }
 
 /** A find's Equipment Power, least to most, and the piece it would take the place of: none for one already worn. */
@@ -311,9 +305,8 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
             Feat paid is in its row. */}
         {(mats.length > 0 || found.length > 0 || (r.shadowLoot ?? []).length > 0) && (
           <section class="rsec rband spoils" aria-label="Spoils">
-            <header class="exsec__head"><span class="label">Spoils</span><i aria-hidden="true" /></header>
-            {/* One row of equal tiles, centred: the finds, then the materials. */}
-            <div class="spoilrow" style={`--c:${abreast(found.length + mats.length, 4)};--cw:${abreast(found.length + mats.length, 6)}`}>
+            {/* One row of equal tiles, the finds then the materials: centred while it fits, swiped through past that. */}
+            <Carousel label="Spoils" n={found.length + mats.length} at={turn.last}>
               {found.map((l, i) => {
                 const [lo, hi, worn] = against(s, l);
                 return (
@@ -328,7 +321,7 @@ export function Results({ d, r, onDone, fell }: { d: ReturnType<typeof dungeonBy
                   <b class="num grant">+{group(n)}</b>
                 </span>
               ))}
-            </div>
+            </Carousel>
             {found.length > 0 && upgradeWaits && (
               // Dimmed until everything is turned over: one more reason to turn it.
               <div class={`loot__act ${faceDown ? '' : 'is-ready'}`}>

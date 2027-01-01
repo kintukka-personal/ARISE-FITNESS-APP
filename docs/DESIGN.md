@@ -4306,8 +4306,9 @@ rows under headings, twice the height of a phone for a hunter with everything op
 
 Four asks of the owner's, from playing on a computer.
 
-- **Spoils.** A find stood alone in the middle with the materials under it at the left. Now all of it is one set of equal
-  tiles, centred, and never a tile alone on a row (`abreast`, `screens/Results.tsx`).
+- **Spoils.** A find stood alone in the middle with the materials under it at the left. Now all of it is one row of equal
+  tiles, centred; past four on a phone or six on a wider screen it is swiped through, the next tile showing at the edge, with
+  arrows at its head for a mouse (`Carousel`, `ui/carousel.tsx`). It wrapped onto rows first; a carousel was the owner's call.
 - **Power compared.** A blueprint's Equipment Power, a forged piece's and a find's are marked `▲` or `▼` against what is worn,
   as the Item Bag's are (`ui/vs.tsx`).
 - **Links.** The blueprints a rank pays open from its window, over it. A sheet opened from a window stands over it, and so

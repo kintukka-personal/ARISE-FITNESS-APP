@@ -1037,7 +1037,7 @@ window, which is still there when it closes.
 
 **The results, in bands.** A run's results read top to bottom in this order, after Helldivers 2's mission summary: the
 title card; what it paid, `XP`, `Shards` and `Ember` side by side (Ember is never counted again among the materials);
-`Challenges`, the medal against par then the Feats; `Spoils`, one set of equal tiles, centred: the finds the Challenges
+`Challenges`, the medal against par then the Feats; `Spoils`, one row of equal tiles, centred while it fits and swiped through past that, the next one showing at the edge: the finds the Challenges
 did not pay, `Tap to reveal` under one still face down, then its name, its Equipment Power and what it gains or loses on what
 is worn, then the materials; then the System's reports, each in its frame; and the way out.
 Each band opens on its label and hairline, with the same room above and below every band.

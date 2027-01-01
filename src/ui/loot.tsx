@@ -46,6 +46,7 @@ export function useReveal(loot: Loot[]) {
   const [charging, setCharging] = useState<number[]>([]);
   const [burst, setBurst] = useState<{ rank: string; k: number } | null>(null);
   const [quake, setQuake] = useState(false);
+  const [last, setLast] = useState<number | undefined>(undefined);
   const turning = useRef(new Set<number>());
   const bursts = useRef(0);
   const rankOf = (i: number) => defOf(loot[i])?.rank ?? 'E';
@@ -62,6 +63,7 @@ export function useReveal(loot: Loot[]) {
   const reveal = (i: number) => {
     if (turning.current.has(i)) return;
     turning.current.add(i);
+    setLast(i);
     const rank = rankOf(i);
     const wait = reducedMotion() ? Math.min(CHARGE[rank] ?? 0, 200) : CHARGE[rank] ?? 0;
     if (!wait) return land(i);
@@ -79,6 +81,8 @@ export function useReveal(loot: Loot[]) {
     reveal,
     revealAll,
     faceDown: loot.length - open.length,
+    /** The piece turned over last, so a row that scrolls can bring it into view. */
+    last,
     quake,
     flash: burst ? <div key={burst.k} class="lootflash" data-rarity={burst.rank} aria-hidden="true" /> : null,
   };

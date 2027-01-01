@@ -111,19 +111,29 @@
 .piecehero__vs { padding: 0; border: 0; background: none !important; font-size: 0.94rem; font-weight: 700; white-space: nowrap; }
 .piecehero__vs.is-down { color: #ff8ea2; }
 
-/* ------------------------------------------------------------------ the Spoils: equal tiles, centred (`abreast`, screens/Results.tsx) */
-.spoils { gap: 12px; }
-.spoilrow { --g: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--g); }
-.spoilrow > * { box-sizing: border-box; display: flex; flex: none; flex-direction: column; align-items: center; gap: 5px; width: min(calc((100% - (var(--c) - 1) * var(--g)) / var(--c)), 118px); min-height: 124px; padding: 12px 6px 10px; border-radius: 16px; background: var(--lift); text-align: center; }
-@media (min-width: 560px) { .spoilrow > * { width: min(calc((100% - (var(--cw) - 1) * var(--g)) / var(--cw)), 118px); } }
-.spoilrow .rmat__art, .spoilrow .loot-cell { display: grid; place-items: center; width: 48px; height: 48px; }
-.spoilrow .loot-cell .flip__back { width: 48px; height: 48px; } .spoilrow .loot-cell > .art { width: 48px !important; height: 48px !important; }
-.spoilrow small { display: block; min-height: 0; margin-block: auto; overflow: visible; color: var(--ink-2); font-size: 0.8rem; line-height: 1.2; }
-.spoilrow .rmat > b { font-size: 1rem; line-height: 1.1; }
-.spoilrow .haul__item { background: color-mix(in srgb, var(--rc) 12%, var(--lift)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 40%, transparent); }
-.spoilrow .haul__item.is-down { --rc: var(--ember); } .spoilrow .haul__item.is-down small { color: var(--ember); }
-.spoilrow .art__score { display: none; } .spoilrow__power { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; font-size: 0.8rem; line-height: 1.25; }
-.spoilrow .versus { justify-content: center; gap: 0 6px; } .spoilrow .piecehero__vs { font-size: 0.8rem; }
+/* ------------------------------------------------------------------ the Spoils: equal tiles in one row (`Carousel`, ui/carousel.tsx) */
+/* Four across a phone and six across a wider screen; past that a row of them is swiped, the next one showing at the edge. */
+.carousel { --n: 4; --g: 8px; position: relative; display: flex; justify-content: safe center; gap: var(--g); }
+.carousel > * { box-sizing: border-box; display: flex; flex: none; flex-direction: column; align-items: center; gap: 5px; width: min(calc((100% - (var(--n) - 1) * var(--g)) / var(--n)), 118px); min-height: 124px; padding: 12px 6px 10px; border-radius: 16px; background: var(--lift); text-align: center; scroll-snap-align: start; }
+.carousel__head { position: relative; z-index: 1; }
+.carousel__go { display: none; gap: 6px; margin: -6px 0; }
+.carousel__go button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--lift); color: var(--ink); } .carousel__go button:hover:not(:disabled) { background: var(--lift-2); } .carousel__go button:disabled { opacity: 0.3; cursor: default; }
+.carousel__go .ico { width: 14px; height: 14px; } .carousel__go button:first-child .ico { rotate: 180deg; }
+@media (hover: hover) { .carousel__go { display: flex; } }
+/* Swiped, the row runs to the screen's edges, with room above and below for the light a find keeps. */
+@media (max-width: 559.9px) { .carousel:has(> :nth-child(5)) { --n: 4.35; } }
+@media (min-width: 560px) { .carousel { --n: 6; } .carousel:has(> :nth-child(7)) { --n: 6.35; } }
+@media (max-width: 559.9px) { .carousel:has(> :nth-child(5)) { justify-content: flex-start; margin: -22px -16px; padding: 22px 16px; overflow: auto hidden; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent); mask: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent); } }
+@media (min-width: 560px) { .carousel:has(> :nth-child(7)) { justify-content: flex-start; margin: -22px -16px; padding: 22px 16px; overflow: auto hidden; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent); mask: linear-gradient(90deg, transparent, #000 var(--fl, 0px), #000 calc(100% - var(--fr, 0px)), transparent); } }
+.carousel.is-more-left { --fl: 30px; } .carousel.is-more-right { --fr: 30px; }
+.carousel .rmat__art, .carousel .loot-cell { display: grid; place-items: center; width: 48px; height: 48px; }
+.carousel .loot-cell .flip__back { width: 48px; height: 48px; } .carousel .loot-cell > .art { width: 48px !important; height: 48px !important; }
+.carousel small { display: block; min-height: 0; margin-block: auto; overflow: visible; color: var(--ink-2); font-size: 0.8rem; line-height: 1.2; }
+.carousel .rmat > b { font-size: 1rem; line-height: 1.1; }
+.carousel .haul__item { background: color-mix(in srgb, var(--rc) 12%, var(--lift)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rc) 40%, transparent); }
+.carousel .haul__item.is-down { --rc: var(--ember); } .carousel .haul__item.is-down small { color: var(--ember); }
+.carousel .art__score { display: none; } .spoilrow__power { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6px; font-size: 0.8rem; line-height: 1.25; }
+.carousel .versus { justify-content: center; gap: 0 6px; } .carousel .piecehero__vs { font-size: 0.8rem; }
 .rmats { justify-content: safe center; }
 
 /* ------------------------------------------------------------------ a name in a window that opens its card */
