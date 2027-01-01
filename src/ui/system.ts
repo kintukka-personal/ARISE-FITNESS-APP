@@ -25,6 +25,8 @@ export const SYSTEM_KINDS: readonly Kind[] = ['system', 'gold', 'gates', 'shadow
 
 /** A name wearing its type: `[Item: Training Sword]`. */
 export const tag = (name: string, type?: string) => `<strong>[${type ? `${type}: ` : ''}${name}]</strong>`;
+/** A name that opens its blueprint at a tap (`SysWindow`), over the window it stands in. */
+export const blueprintLink = (defId: string, html: string) => `<button type="button" class="syslink" data-blueprint="${defId}">${html}</button>`;
 /** An enemy or a boss, in red: `[Rotting Ghoul]`. */
 export const foe = (name: string) => `<span class="warn">[${name}]</span>`;
 /** A gain or an effect's value, in green. */

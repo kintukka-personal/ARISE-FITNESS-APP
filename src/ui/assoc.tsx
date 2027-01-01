@@ -19,6 +19,7 @@ import { Bar, Facts } from './components';
 import { sfx } from '@/audio/audio';
 import { CoachPortrait, Glyph } from './icons';
 import { sys } from './overlays';
+import { blueprintLink } from './system';
 
 /** A creature's name for more than one: "Dire Wolves", "Rootlings". */
 export function plural(name: string): string {
@@ -137,7 +138,7 @@ export async function reportAssoc() {
     `XP +${paid.quest.xp}`,
     ...(w?.kind === 'potion' && paid.shards ? [paid.kept ? rewardText({ ...w, n: paid.kept }) : null, `Mana Shards +${paid.shards} (the satchel was full)`]
       : w?.kind === 'shards' ? [`Mana Shards +${paid.shards}`]
-      : w?.kind === 'blueprint' || w?.kind === 'alloy' ? [paid.blueprint ? `Blueprint: ${gearDef(paid.blueprint)?.name}` : null, Object.keys(paid.mats).length ? bundleText(paid.mats) : null]
+      : w?.kind === 'blueprint' || w?.kind === 'alloy' ? [paid.blueprint ? blueprintLink(paid.blueprint, `Blueprint: ${gearDef(paid.blueprint)?.name}`) : null, Object.keys(paid.mats).length ? bundleText(paid.mats) : null]
       : [rewardText(w)]),
   ].filter((x): x is string => !!x);
   await sys({ title: 'Valcorde', kind: 'coach', lines: [line, `<em>Received:</em> ${got.join(', ')}`], actions: [{ label: 'Next Job', value: null, primary: true }] });

@@ -2308,8 +2308,6 @@ button.sp-rank.infotag { display: inline-flex; align-items: center; gap: 6px; pa
   .fstar .shine, .medal .shine { display: none; }
   .fstar.is-on { animation: none; }
 }
-/* Spoils: the materials, then the finds under them, in one band. */
-.spoils .loot { padding-top: 4px; }
 .arena__results { --win: var(--mana); --win-glow: var(--mana-glow); }
 /* A card: its mark at its left, the name and HP over a fuller bar; its side's colour down its edge. */
 .unit { --uc: var(--mana); padding: 7px 9px 8px 40px; border-color: color-mix(in srgb, var(--uc) 34%, transparent); border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--uc) 12%, rgba(6, 12, 26, 0.9)), rgba(6, 12, 26, 0.86) 55%); }

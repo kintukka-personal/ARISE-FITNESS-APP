@@ -81,13 +81,17 @@ export interface WinOpts {
   typed?: boolean;
 }
 
-interface Queued extends WinOpts { id: number; resolve: (v: unknown) => void }
+/** `above`: opened from a sheet that itself stands over a window, so it is told there, before the one beneath. */
+interface Queued extends WinOpts { id: number; above: boolean; resolve: (v: unknown) => void }
+
+/** What a linked name in a window opens (`system.blueprintLink`). The app sets it: a window knows no screen. */
+export const links: { blueprint?: (defId: string) => void } = {};
 
 const windows = createStore<Queued[]>([]);
 let winSeq = 0;
 
 export function sys(o: WinOpts): Promise<unknown> {
-  return new Promise((resolve) => windows.set([...windows.get(), { ...o, id: ++winSeq, resolve }]));
+  return new Promise((resolve) => windows.set([...windows.get(), { ...o, id: ++winSeq, above: sheets.get().some((s) => s.over), resolve }]));
 }
 
 export async function confirm(title: string, html: string, ok = 'Confirm', danger = false): Promise<boolean> {
@@ -271,14 +275,17 @@ function SysWindow({ w }: { w: Queued }) {
       )}
     </>
   );
-  const skipTyping = () => !typedDone && skip.current();
+  const onTap = (e: MouseEvent) => {
+    const to = (e.target as Element).closest<HTMLElement>('[data-blueprint]')?.dataset.blueprint;
+    if (to) { sfx.tap(); links.blueprint?.(to); } else if (!typedDone) skip.current();
+  };
   return (
-    <div class="sysgate" role="dialog" aria-modal="true" aria-label={w.title ?? 'Notification'}>
+    <div class={`sysgate ${w.above ? 'is-above' : ''}`} role="dialog" aria-modal="true" aria-label={w.title ?? 'Notification'}>
       <div class="sysgate__scrim" />
       {SYSTEM_KINDS.includes(kind)
         // The System's own window: its frame, its icon box and header box, its glass.
         ? (
-          <div class={`syswin sysframe sysframe--${kind} ${w.center ? 'is-center' : ''}`} onClick={skipTyping}>
+          <div class={`syswin sysframe sysframe--${kind} ${w.center ? 'is-center' : ''}`} onClick={onTap}>
             <Rail at="top" />
             <div class="sysframe__glass syswin__glass">
               <SysHead title={w.title ?? 'Notification'} icon={w.glyph ? <Sign name={w.glyph} /> : undefined} />
@@ -289,7 +296,7 @@ function SysWindow({ w }: { w: Queued }) {
         )
         // Valcorde, the app and the other voices keep frames of their own.
         : (
-          <div class={`syswin syswin--${kind} ${kind === 'coach' ? 'coachframe' : ''} ${w.center ? 'is-center' : ''}`} onClick={skipTyping}>
+          <div class={`syswin syswin--${kind} ${kind === 'coach' ? 'coachframe' : ''} ${w.center ? 'is-center' : ''}`} onClick={onTap}>
             {kind === 'coach'
               // Valcorde's channel: his head, no header word, never the System's circled mark.
               ? <CoachHead speaking={!typedDone} size={44} />
@@ -308,8 +315,9 @@ function SysWindow({ w }: { w: Queued }) {
 
 function WindowHost() {
   const q = windows.use();
-  const top = q[0];
-  return top ? <SysWindow key={top.id} w={top} /> : null;
+  const top = q.find((w) => !w.above);
+  const above = q.find((w) => w.above);
+  return <>{top && <SysWindow key={top.id} w={top} />}{above && <SysWindow key={above.id} w={above} />}</>;
 }
 
 // ------------------------------------------------------------------ sheets
@@ -338,14 +346,15 @@ interface SheetOpts {
   /** A moment, not a page: the whole screen, dark, with nothing of what is behind it (a Shadow raised, a piece forged). */
   stage?: boolean;
 }
-interface OpenSheet extends SheetOpts { id: number }
+/** `over`: opened from a System window, and so standing over it, as does every sheet opened from that one. */
+interface OpenSheet extends SheetOpts { id: number; over: boolean }
 
 const sheets = createStore<OpenSheet[]>([]);
 let sheetSeq = 0;
 
 export function openSheet(o: SheetOpts): () => void {
   const id = ++sheetSeq;
-  sheets.set([...sheets.get(), { ...o, id }]);
+  sheets.set([...sheets.get(), { ...o, id, over: windowOpen() }]);
   return () => closeSheet(id);
 }
 
@@ -371,7 +380,7 @@ function Sheet({ s, top }: { s: OpenSheet; top: boolean }) {
   );
   if (s.system) {
     return (
-      <div class={`sheet ${top ? 'is-top' : ''} ${s.stage ? 'is-stage' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div class={`sheet ${top ? 'is-top' : ''} ${s.stage ? 'is-stage' : ''} ${s.over ? 'is-over' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div class="sheet__scrim" onClick={close} />
         <section class={`sheet__panel sysframe sysframe--${s.system.kind ?? 'system'}`}>
           <Rail at="top" />

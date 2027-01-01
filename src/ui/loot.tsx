@@ -10,6 +10,7 @@
  */
 import { engravingById } from '@/data/engravings';
 import { RUNE, RuneGlyph } from './runes';
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
 import * as gear from '@/core/gear';
@@ -45,6 +46,7 @@ export function useReveal(loot: Loot[]) {
   const [charging, setCharging] = useState<number[]>([]);
   const [burst, setBurst] = useState<{ rank: string; k: number } | null>(null);
   const [quake, setQuake] = useState(false);
+  const [last, setLast] = useState<number | undefined>(undefined);
   const turning = useRef(new Set<number>());
   const bursts = useRef(0);
   const rankOf = (i: number) => defOf(loot[i])?.rank ?? 'E';
@@ -61,6 +63,7 @@ export function useReveal(loot: Loot[]) {
   const reveal = (i: number) => {
     if (turning.current.has(i)) return;
     turning.current.add(i);
+    setLast(i);
     const rank = rankOf(i);
     const wait = reducedMotion() ? Math.min(CHARGE[rank] ?? 0, 200) : CHARGE[rank] ?? 0;
     if (!wait) return land(i);
@@ -78,6 +81,8 @@ export function useReveal(loot: Loot[]) {
     reveal,
     revealAll,
     faceDown: loot.length - open.length,
+    /** The piece turned over last, so a row that scrolls can bring it into view. */
+    last,
     quake,
     flash: burst ? <div key={burst.k} class="lootflash" data-rarity={burst.rank} aria-hidden="true" /> : null,
   };
@@ -87,7 +92,7 @@ export function useReveal(loot: Loot[]) {
  * One piece: face down, gathering itself, or open in the light it keeps. Once open, `onOpen` (if given) opens its card.
  * `small` draws it in a row, as a Challenge's pay: a smaller box and no name under it, the name read aloud only.
  */
-export function LootCell({ loot, i, state, onTap, onOpen, small }: { loot: Loot; i: number; state: LootState; onTap: () => void; onOpen?: () => void; small?: boolean }) {
+export function LootCell({ loot, i, state, onTap, onOpen, small, under }: { /** What stands under its name once it is open: its power beside what is worn. */ under?: ComponentChildren; loot: Loot; i: number; state: LootState; onTap: () => void; onOpen?: () => void; small?: boolean }) {
   const def = defOf(loot);
   const rank = def?.rank ?? 'E';
   const sparks = state === 'open' ? SPARKS[rank] ?? 0 : 0;
@@ -111,7 +116,8 @@ export function LootCell({ loot, i, state, onTap, onOpen, small }: { loot: Loot;
         {state === 'open' && bp && <span class="haul__bp" aria-hidden="true"><Icon name="blueprint" /></span>}
         {state === 'open' && engraving && <span class="haul__engr" style={`--rh: ${RUNE[engraving.id].hue}`} aria-hidden="true"><RuneGlyph e={engraving} size={14} /></span>}
       </span>
-      {!small && <small>{state === 'open' ? <>{bp && <b class="haul__bpname">Blueprint</b>}{engraving && <b class="haul__engrname">{engraving.name}</b>}{def?.name}</> : ''}</small>}
+      {!small && <small>{state === 'open' ? <>{bp && <b class="haul__bpname">Blueprint</b>}{engraving && <b class="haul__engrname">{engraving.name}</b>}{def?.name}</> : 'Tap to reveal'}</small>}
+      {state === 'open' && under}
     </button>
   );
 }

@@ -27,7 +27,7 @@ import { moveGlyph } from './moves';
 import type { Beat } from './log';
 import { Portrait } from './portraits';
 import { paintScene } from './scene';
-import type { TipText } from './tip';
+import type { TipAnchor, TipText } from './tip';
 
 /** A foe's next action as the field shows it: the engine's intent, and whether a break has cancelled it. */
 export type IntentView = CombatIntent & { broken?: boolean };
@@ -49,7 +49,7 @@ export interface UnitView {
 }
 
 /** A tap on a mark tells what it is: the game's one tooltip (`ui/tip.tsx`), gone on the next tap anywhere. */
-export type Tell = (el: Element, title: string, lines: string[], more?: Partial<TipText>) => void;
+export type Tell = (el: TipAnchor, title: string, lines: string[], more?: Partial<TipText>) => void;
 
 /** A tip's head for a habit or a status: its mark beside its name, and its kind at the right. */
 export function tipHead(title: string): Partial<TipText> {
@@ -603,12 +603,34 @@ function sliceOf(i: number, n: number): Slice {
 
 const SliceArt = ({ at }: { at: Slice }) => <svg class="act__plate" viewBox={at.view} aria-hidden="true"><path d={at.path} /></svg>;
 
+/** How long a mouse rests on a slot before its tooltip shows. */
+const REST = 220;
+/** A mouse resting on a slot is told what it is, over the wheel so no slot is covered; a finger holds instead. */
+function useRest(say: (el: Element, hover: boolean) => void, hush: () => void) {
+  const t = useRef(0);
+  const leave = () => { window.clearTimeout(t.current); hush(); };
+  useEffect(() => () => window.clearTimeout(t.current), []);
+  return {
+    leave,
+    enter: (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const el = e.currentTarget as Element; window.clearTimeout(t.current); t.current = window.setTimeout(() => say(el, true), REST); },
+  };
+}
+/** Beside a slot, a tooltip stands clear of both wheels: over its slot, as high as the taller wheel. */
+const overWheels = (el: Element): TipAnchor => {
+  const r = el.getBoundingClientRect(), bar = el.closest('.actbar')?.getBoundingClientRect() ?? r;
+  return { getBoundingClientRect: () => new DOMRect(r.x, bar.y, r.width, bar.height) };
+};
+
 /** One action: the wheel's hub, or a slot of its ring. */
-function ActButton({ a, at, busy, onUse, tell, armed, point }: { point?: boolean; a: Act; at?: Slice; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: boolean }) {
+function ActButton({ a, at, busy, onUse, tell, hush, armed, point }: { hush: () => void; point?: boolean; a: Act; at?: Slice; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: boolean }) {
   const held = useRef(0);
   const told = useRef(false);
   const skill = a.kind === 'act' && a.use !== 'Strike';
-  const say = (el: Element) => { told.current = true; sfx.blip(); buzz(8); tell(el, a.name, a.off && !a.lines.some((l) => l.includes(a.off!)) ? [`${a.off}.`, ...a.lines] : a.lines, { mark: <Icon name={a.glyph} />, kind: skill ? 'Skill' : undefined }); };
+  const say = (el: Element, hover = false) => {
+    if (!hover) { told.current = true; sfx.blip(); buzz(8); }
+    tell(overWheels(el), a.name, a.off && !a.lines.some((l) => l.includes(a.off!)) ? [`${a.off}.`, ...a.lines] : a.lines, { mark: <Icon name={a.glyph} />, kind: skill ? 'Skill' : undefined, hover });
+  };
+  const rest = useRest(say, hush);
   const drop = () => window.clearTimeout(held.current);
   useEffect(() => drop, []);
   // One word on the wheel: that it defeats, else the middle of its damage, else how many are held. The rest is a hold away.
@@ -616,8 +638,9 @@ function ActButton({ a, at, busy, onUse, tell, armed, point }: { point?: boolean
   return (
     <button type="button" data-act={a.use} style={at?.style} class={`act act--${a.kind} ${at ? '' : 'is-hub'} ${a.off ? 'is-off' : ''} ${a.fell ? `is-${a.fell}` : ''} ${a.tag ? 'is-met' : ''} ${armed ? 'is-armed' : ''} ${point ? 'is-point' : ''}`} aria-disabled={!!a.off || busy}
       aria-label={`${a.name}${a.off ? `. ${a.off}` : ''}${a.dmg ? `. Damage ${a.dmg}, hit chance ${a.chance}%` : a.sub ? `. ${a.sub}` : ''}${a.fell === 'sure' ? '. Defeats it' : a.fell ? '. May defeat it' : ''}`}
-      onPointerDown={(e) => { told.current = false; const el = e.currentTarget; held.current = window.setTimeout(() => say(el), HOLD); }}
-      onPointerUp={drop} onPointerLeave={drop} onPointerCancel={drop} onContextMenu={(e) => e.preventDefault()}
+      onPointerEnter={rest.enter}
+      onPointerDown={(e) => { told.current = false; rest.leave(); const el = e.currentTarget; held.current = window.setTimeout(() => say(el), HOLD); }}
+      onPointerUp={drop} onPointerLeave={() => { drop(); rest.leave(); }} onPointerCancel={drop} onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => { drop(); if (told.current) { told.current = false; return; } if (busy) return; if (a.off) return say(e.currentTarget); onUse(a); }}>
       {at && <SliceArt at={at} />}
       <span class="act__in" style={at?.mark}>
@@ -631,29 +654,38 @@ function ActButton({ a, at, busy, onUse, tell, armed, point }: { point?: boolean
   );
 }
 
-/** A slot with nothing in it: shut until a rank opens it, or waiting for a skill. A tap says which. */
-function EmptySlot({ at, lines, shut, tell }: { at: Slice; lines?: string[]; shut?: boolean; tell: Tell }) {
-  if (!lines) return <span class="act is-empty" style={at.style} aria-hidden="true"><SliceArt at={at} /></span>;
+/** A slot with nothing in it: shut until a rank opens it, or waiting for what goes there. A tap or a resting mouse says which. */
+function EmptySlot({ at, name, lines, mark, tell, hush }: { at: Slice; name: string; lines: string[]; mark?: string; tell: Tell; hush: () => void }) {
+  const say = (el: Element, hover = false) => tell(overWheels(el), name, lines, { hover });
+  const rest = useRest(say, hush);
   return (
-    <button type="button" class="act is-empty" style={at.style} aria-label={`Skill slot. ${lines.join(' ')}`} onClick={(e) => { sfx.blip(); tell(e.currentTarget, 'Skill slot', lines); }}>
-      <SliceArt at={at} /><span class="act__in" style={at.mark}><Glyph name={shut ? 'lock' : 'plus'} /></span>
+    <button type="button" class="act is-empty" style={at.style} aria-label={`${name}. ${lines.join(' ')}`} onPointerEnter={rest.enter} onPointerLeave={rest.leave}
+      onClick={(e) => { rest.leave(); sfx.blip(); say(e.currentTarget); }}>
+      <SliceArt at={at} />{mark && <span class="act__in" style={at.mark}><Glyph name={mark} /></span>}
     </button>
   );
 }
+/** What a slot of the left wheel waits for while it is empty. */
+const SIDE_EMPTY: Record<string, { name: string; line: string }> = {
+  [COVER]: { name: COVER, line: 'No ally is left to cover.' },
+  [MOVE]: { name: 'Step Back', line: 'Waits for your turn.' },
+  Throw: { name: 'Throw', line: 'No throwable held. The Exchange sells them.' },
+  Potion: { name: 'Potion', line: 'Waits for your turn.' },
+};
 
 /**
  * The two wheels, one under each thumb, the same shape from the first fight to the last. The right holds the blows,
  * Strike at its hub and a skill to each slot round it; the left the rest, Guard at its hub, then Cover, the step to the
  * other row, the throwable readied and the Potion. A slot is never another's, so an action is always where it was.
  */
-export function ActionBar({ acts, busy, onUse, tell, armed, point, slots }: { point?: string | null; acts: { main: Act[]; side: Act[] } | null; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: string | null; slots: number }) {
+export function ActionBar({ acts, busy, onUse, tell, hush, armed, point, slots }: { hush: () => void; point?: string | null; acts: { main: Act[]; side: Act[] } | null; busy: boolean; onUse: (a: Act) => void; tell: Tell; armed: string | null; slots: number }) {
   // Between turns it dims where it stands, so nothing on the screen moves.
   const last = useRef(acts);
   if (acts) last.current = acts;
   const x = acts ?? last.current;
   // The action a lesson on the field is about: `skill` is the first one ready.
   const at = point === 'skill' ? x?.main.find((a) => a.use !== 'Strike' && !a.off)?.use : point;
-  const put = (a: Act | undefined, slice?: Slice) => a && <ActButton key={a.use} a={a} at={slice} busy={busy || !acts} onUse={onUse} tell={tell} armed={armed === a.use} point={at === a.use} />;
+  const put = (a: Act | undefined, slice?: Slice) => a && <ActButton key={a.use} a={a} at={slice} busy={busy || !acts} onUse={onUse} tell={tell} hush={hush} armed={armed === a.use} point={at === a.use} />;
   const skills = x?.main.filter((a) => a.use !== 'Strike') ?? [];
   const opens = (i: number) => (Object.keys(SKILL_SLOTS) as (keyof typeof SKILL_SLOTS)[]).find((r) => SKILL_SLOTS[r] > i)!;
   return (
@@ -661,12 +693,13 @@ export function ActionBar({ acts, busy, onUse, tell, armed, point, slots }: { po
       <div class="actwheel actbar__main" role="group" aria-label="Moves">
         {Array.from({ length: Math.max(MOVE_SLOTS, skills.length) }, (_, i) => {
           const slice = sliceOf(i, Math.max(MOVE_SLOTS, skills.length));
-          return put(skills[i], slice) ?? <EmptySlot key={`e${i}`} at={slice} tell={tell} shut={i >= slots} lines={x ? [i >= slots ? `Opens at ${opens(i) === 'N' ? 'Sovereign' : `${opens(i)}-Rank`}.` : 'Empty. Equip a skill on the Skills screen.'] : undefined} />;
+          return put(skills[i], slice) ?? <EmptySlot key={`e${i}`} at={slice} tell={tell} hush={hush} name="Skill slot" mark={i >= slots ? 'lock' : 'plus'}
+            lines={[i >= slots ? `Opens at ${opens(i) === 'N' ? 'Sovereign' : `${opens(i)}-Rank`}.` : 'Empty. Equip a skill on the Skills screen.']} />;
         })}
         {put(x?.main.find((a) => a.use === 'Strike'))}
       </div>
       <div class="actwheel actbar__side" role="group" aria-label="Defence and items">
-        {SIDE.map((use, i) => put(x?.side.find((a) => a.use === use), sliceOf(i, SIDE.length)) ?? <EmptySlot key={`e${use}`} at={sliceOf(i, SIDE.length)} tell={tell} />)}
+        {SIDE.map((use, i) => put(x?.side.find((a) => a.use === use), sliceOf(i, SIDE.length)) ?? <EmptySlot key={`e${use}`} at={sliceOf(i, SIDE.length)} tell={tell} hush={hush} name={SIDE_EMPTY[use].name} lines={[SIDE_EMPTY[use].line]} />)}
         {put(x?.side.find((a) => a.use === 'Guard'))}
       </div>
     </div>

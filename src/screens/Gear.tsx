@@ -5,6 +5,7 @@
  * Pieces are forged at the Forge (`screens/Forge.tsx`) and recycled here for materials. Every number
  * comes from `core/gear.ts` and `core/forge.ts`; the screens only show and ask.
  */
+import { Versus } from '@/ui/vs';
 import { powerGap, powerText } from '@/ui/power';
 import * as engr from '@/core/engravings';
 import { AttunedTriad, EngravingBlock, openCodex } from '@/ui/engrave';
@@ -305,7 +306,7 @@ function ItemCard({ id, close }: { id: string; close: () => void }) {
           {d.issued && <span class="itag">Issued</span>}
         </>}
         score={<b class="num">{powerText(gear.score(it))}</b>}
-        vs={other && <span class={`piecehero__vs num ${diff.score > 0 ? 'is-up' : diff.score < 0 ? 'is-down' : ''}`}>{diff.score > 0 ? '▲' : diff.score < 0 ? '▼' : '='} {powerGap(diff.score)}</span>}
+        vs={other && <Versus lo={diff.score} worn={0} />}
         foot={!d.issued && <QualityLine it={it} />} />
       {other && <PieceLink it={other} label="Compared with" />}
       <div class="pieceacts">

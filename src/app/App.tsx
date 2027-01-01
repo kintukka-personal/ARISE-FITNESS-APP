@@ -1,16 +1,19 @@
 /** The root: onboarding until the Awakening is done, then the four screens and whatever is on top of them. */
 import { useEffect } from 'preact/hooks';
 import { useSave } from '@/store';
-import { Overlays } from '@/ui/overlays';
+import { links, Overlays } from '@/ui/overlays';
 import { Awakening } from '@/screens/Onboarding';
 import { Inventory } from '@/screens/Inventory';
 import { Gates } from '@/screens/Gates';
 import { Quests } from '@/screens/Quests';
 import { Arena } from '@/screens/Arena';
 import { Shadows } from '@/screens/Shadows';
+import { openBlueprint } from '@/screens/Forge';
 import { Fx, NavBar, TopBar } from './shell';
 import { arena, go, route } from './router';
 import { catchUp } from './flow';
+
+links.blueprint = openBlueprint;
 
 const SCREENS = { inventory: Inventory, gates: Gates, quests: Quests, shadows: Shadows };
 

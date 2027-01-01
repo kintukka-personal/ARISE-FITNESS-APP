@@ -16,6 +16,25 @@ export async function run(ctx) {
   await autoToResults();
   await revealLoot();
   await snap('raid-results', true);
+  // The Spoils are one row of equal tiles, centred while it fits. Past that it is swiped, and a mouse has its arrows.
+  const row = page.locator('.spoils .carousel');
+  const read = () => row.evaluate((el) => {
+    const b = [...el.children].map((e) => e.getBoundingClientRect()), box = el.getBoundingClientRect();
+    return { rows: new Set(b.map((r) => Math.round(r.top))).size, widths: new Set(b.map((r) => Math.round(r.width))).size, off: Math.abs((b[0].left + b.at(-1).right) / 2 - (box.left + box.right) / 2), over: el.scrollWidth - el.clientWidth, peeks: b.some((r) => r.left < innerWidth && r.right > innerWidth) };
+  });
+  const few = await row.evaluate((el) => { const was = el.children.length; while (el.children.length > 4) el.lastElementChild.remove(); el.dispatchEvent(new Event('scroll')); return was; });
+  await settle();
+  const fits = await read();
+  if (fits.rows !== 1 || fits.widths !== 1 || fits.off > 2 || fits.over > 2) throw new Error(`THE SPOILS ARE UNEVEN: ${JSON.stringify({ few, ...fits })}`);
+  await row.evaluate((el) => { while (el.children.length < 9) el.append(el.lastElementChild.cloneNode(true)); el.dispatchEvent(new Event('scroll')); });
+  await settle();
+  const many = await read();
+  if (many.rows !== 1 || many.widths !== 1 || many.over < 50 || !many.peeks) throw new Error(`NINE SPOILS ARE NOT ONE ROW TO SWIPE: ${JSON.stringify(many)}`);
+  await row.scrollIntoViewIfNeeded(); await snap('raid-results-carousel');
+  const more = page.locator('[aria-label="Spoils: more"]');
+  for (let i = 0; i < 6 && !(await more.isDisabled()); i++) { await more.click(); await sleep(450); }
+  if (await row.evaluate((el) => el.scrollLeft < el.scrollWidth - el.clientWidth - 4)) throw new Error('THE ARROWS DO NOT REACH THE LAST OF THE SPOILS');
+  await snap('raid-results-carousel-end');
   // A Gate cleared is graded against its par: the rounds, the par and the medal, or none.
   if (await page.locator('.arena--results.is-cleared').count()) {
     if (!(await page.locator('.arena--results .rchal .rchal__par').count())) throw new Error('A CLEAR IS NOT GRADED AGAINST ITS PAR');

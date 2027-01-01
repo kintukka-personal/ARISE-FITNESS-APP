@@ -89,6 +89,19 @@ export async function run(ctx) {
   await page.locator('.actbar__main button.is-empty').first().click(); await settle();
   if (!/Opens at (\w-Rank|Sovereign)\./.test(await page.locator('.tip').innerText())) throw new Error('A LOCKED SLOT DOES NOT SAY WHEN IT OPENS');
   await page.keyboard.press('Escape'); await settle();
+  // A mouse resting on any slot is told what it is, over the wheel and in nobody's way; it goes as the mouse leaves.
+  for (const slot of await page.locator('.actwheel button.act').all()) {
+    const at = await slot.evaluate((e) => { const b = (e.querySelector('.act__in') ?? e).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, name: e.querySelector('.act__name')?.textContent ?? '' }; });
+    await page.mouse.move(at.x, at.y);
+    await page.waitForSelector('.tipshade.is-hover .tip', { timeout: 2000 }).catch(() => { throw new Error(`RESTING ON ${at.name || 'AN EMPTY SLOT'} SAYS NOTHING`); });
+    const tip = await page.evaluate(() => { const t = document.querySelector('.tip'), w = [...document.querySelectorAll('.actwheel')].map((e) => e.getBoundingClientRect().top); return { said: t.innerText, over: t.getBoundingClientRect().bottom > Math.min(...w), lines: t.querySelectorAll('p').length }; });
+    if (at.name && !tip.said.startsWith(at.name)) throw new Error(`RESTING ON ${at.name} TELLS OF ${tip.said.split('\n')[0]}`);
+    if (!tip.lines) throw new Error(`RESTING ON ${at.name || 'AN EMPTY SLOT'} DOES NOT SAY WHAT IT DOES`);
+    if (tip.over) throw new Error(`THE TOOLTIP OF ${at.name} COVERS THE WHEEL`);
+    if (at.name === 'Cover') await snap('arena-hover');
+    await page.mouse.move(5, 300);
+    await page.waitForFunction(() => !document.querySelector('.tip'), null, { timeout: 1000 }).catch(() => { throw new Error('THE TOOLTIP STAYED WHEN THE MOUSE LEFT'); });
+  }
   // Held, an action tells what it does and is not used.
   const press = async (use, name) => {
     const at = await mid(page.locator(`[data-act="${use}"]`));

@@ -212,7 +212,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'An ally with foes coming for them wears a red mark at the corner of their card.',
       'You act first in the first round. After it, turns go in order of initiative.',
       `${FORESIGHT_P.name}, a passive on Sight’s first tier, lets you ${FORESIGHT_P.text.charAt(0).toLowerCase()}${FORESIGHT_P.text.slice(1)} Auto Assign never takes it.`,
-      'Tap an action and it is done, on the foe you aimed at. Hold one to read it.',
+      'Tap an action and it is done, on the foe you aimed at. Hold one to read it, or rest a mouse on it.',
       'Your moves are the wheel on the right, Strike at its middle. Guard, Cover, your step, your throwable and your potions are the wheel on the left.',
       `A move shows the middle of its damage. Hold it for the range and its hit chance, which it shows itself only when it is under ${LOW_ODDS}%.`,
       'A blow closes a ring on its foe. Tap again as it closes to hit harder.',
