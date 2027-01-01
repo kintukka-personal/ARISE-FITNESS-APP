@@ -12,7 +12,7 @@ import * as trial from '@/core/trial';
 import type { Rank, Save } from '@/core/types';
 import { dayKey } from '@/core/util';
 import { ANSWER, answerOf, EVEN, evenOf, warm } from '@/core/weigh';
-import { GATE_TUNE, GATE_USUAL, GRADE_USUAL } from '@/data/gatetune';
+import { GATE_USUAL, GRADE_USUAL } from '@/data/gatetune';
 import { keptUpHunter, LEVELS, typicalHunter } from '../scripts/hunters';
 import { toBoss } from './walk';
 
@@ -95,27 +95,30 @@ describe('what a Gate answers a party with', () => {
     for (const g of GRADES) expect(GRADE_USUAL[g].hp).toBeGreaterThan(0);
   });
 
-  it('is about nothing for a typical party, a share of more Attack for a strong one, less for a weak one, and nobody’s at E', () => {
-    for (const g of GRADES) {
-      const d = gates(g)[0];
-      const typical = mean([0, 1, 2, 3, 4, 5].map((i) => answerOf(typicalHunter(LEVELS[g][1], g, `ans|${i * 7}`), d, now)));
-      expect(Math.abs(typical), g).toBeLessThan(0.15);
-      expect(answerOf(keptUpHunter(LEVELS[g][1], g, 'ans'), d, now), g).toBeGreaterThan(typical);
-      expect(mean([0, 1, 2, 3, 4, 5].map((i) => answerOf(typicalHunter(LEVELS[g][0], g, `ans|${i * 7}`), d, now))), g).toBeLessThan(typical);
+  it('never rises to meet a strong party, whatever they have built', () => {
+    for (const g of GRADES) for (const d of gates(g).slice(0, 4)) {
+      for (const level of LEVELS[g]) expect(answerOf(keptUpHunter(level, g, `strong|${d.id}`), d, now), `${g} ${d.id}`).toBeLessThanOrEqual(0);
+      expect(answerOf(keptUpHunter(100, 'S', 'far'), d, now), `${g} ${d.id}, far ahead`).toBe(0);
     }
-    expect(answerOf(keptUpHunter(9, 'E', 'ans'), gates('E')[0], now)).toBe(0);
-    expect(answerOf(defaults(), PRACTICE_GATE, now)).toBe(0);
-  });
-
-  it('stops at its most: a Gate far below the hunter stays far below them', () => {
-    const cap = Math.exp(ANSWER.most * ANSWER.over.D) - 1;
-    expect(answerOf(keptUpHunter(100, 'S', 'far'), gates('D')[0], now)).toBeLessThanOrEqual(Math.round(cap * 100) / 100);
     expect(raid.project(keptUpHunter(85, 'S', 'far'), gates('D')[0], 20, now).rate).toBe(1);
   });
 
+  it('is softest on the weakest, and nobody’s at E', () => {
+    for (const g of GRADES) {
+      const d = gates(g)[0];
+      const of = (i: number) => mean([0, 1, 2, 3, 4, 5].map((k) => answerOf(typicalHunter(LEVELS[g][i], g, `ans|${k * 7}`), d, now)));
+      expect(of(0), g).toBeLessThan(of(1));
+      expect(of(1), g).toBeGreaterThan(-0.15);
+      expect(of(0), g).toBeGreaterThanOrEqual(Math.exp(-ANSWER.least * ANSWER.under) - 1.01);
+    }
+    expect(answerOf(typicalHunter(1, 'E', 'ans'), gates('E')[0], now)).toBe(0);
+    expect(answerOf(defaults(), PRACTICE_GATE, now)).toBe(0);
+  });
+
   it('is fixed as the run walks in, and a run opened before it keeps neither', () => {
-    const s = keptUpHunter(42, 'B', 'frozen');
     const d = gates('B')[1];
+    // One weak enough to be softened for.
+    const s = Array.from({ length: 12 }, (_, i) => typicalHunter(LEVELS.B[0], 'B', `frozen|${i}`)).find((x) => answerOf(x, d, now) < 0)!;
     const shown = raid.project(s, d, 1, now);
     const run = raid.begin(s, d, now);
     expect(run.answer).toBe(shown.answer);
@@ -146,7 +149,7 @@ describe('growth is always worth having', () => {
     s.shadows.squad = s.shadows.squad.slice(0, n);
     if (!rank) for (const sh of s.shadows.army) { sh.rank = 0; sh.xp = 0; }
   }
-  // At the floor of a grade the Gate is soft on the hunter, and at its middle it begins to answer: across nothing, both ways.
+  // At the floor of a grade the Gate is soft on the hunter, and less so as they grow: even there, growing pays.
   for (const g of GRADES) for (const at of [0, 1]) it(`${g} at Level ${LEVELS[g][at]}: no upgrade and no Shadow lowers the odds`, () => {
     const n = g === 'S' ? 10 : 14;
     const of = (step: (s: Save, kept: Save) => void, more = 0) => mean(Array.from({ length: n }, (_, i) => {
@@ -166,33 +169,10 @@ describe('growth is always worth having', () => {
   it('is answered on Attack alone, never HP', () => {
     for (const g of GRADES) {
       const d = gates(g)[2];
-      const [met, plain] = [{ answer: 0.2 }, {}].map((w) => raid.foeReadout(d, d.boss, 'boss', 0, [], w));
+      const [met, plain] = [{ answer: -0.2 }, {}].map((w) => raid.foeReadout(d, d.boss, 'boss', 0, [], w));
       expect(met.hp).toBe(plain.hp);
-      expect(met.attack).toBeGreaterThan(plain.attack);
+      expect(met.attack).toBeLessThan(plain.attack);
     }
-  });
-
-  /** The strength, in log, at which hunters of a kind clear a grade's Gates as often as not. */
-  const strength = (make: typeof typicalHunter, g: Rank) => {
-    let x = 0.2;
-    const n = 70;
-    const hunters = Array.from({ length: 6 }, (_, i) => make(LEVELS[g][1], g, `half|${i * 7}`));
-    for (let i = 0; i < n; i++) {
-      const d = gates(g)[i % gates(g).length];
-      x += (raid.project(hunters[i % 6], { ...d, scale: GATE_TUNE[d.id] * Math.exp(x) }, 1, now + (i % 24) * 864e5).cleared ? 1 : -1) * 0.5 / (i + 4);
-    }
-    return x;
-  };
-  for (const g of ['B', 'S'] as Rank[]) it(`${g}: takes back at most about half of what a strong party has over a typical one`, () => {
-    const was = { ...ANSWER.over };
-    const typical = strength(typicalHunter, g);
-    const net = strength(keptUpHunter, g) - typical;
-    ANSWER.over[g] = 0;
-    const raw = strength(keptUpHunter, g) - typical;
-    Object.assign(ANSWER.over, was);
-    const taken = 1 - net / raw;
-    expect(taken, `raw ${raw.toFixed(2)}, net ${net.toFixed(2)}`).toBeGreaterThan(0.2);
-    expect(taken, `raw ${raw.toFixed(2)}, net ${net.toFixed(2)}`).toBeLessThan(0.7);
   });
 });
 

@@ -231,10 +231,10 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   (`raid.setTactic`). A step underway keeps the orders it opened with: orders set during one reach
   the run when its next step is chosen (`raid.choose`). No Shadow takes orders of its own.
 - What a Gate's creatures fight at besides their tuning is `core/weigh.ts`: the day's weight (`evenOf`, read from the Gate and
-  the day alone, on HP and Attack, unprinted since the odds hold it) and the answer to a party stronger or weaker than the
-  grade's (`answerOf`, on Attack alone, never HP, printed on the brief as `Attack +18%`). Both are fixed on the run as it walks
-  in (`run.even`, `run.answer`, read through `raid.weightOf`) and `raid.project` returns them. The answer takes back only part
-  of a lead: nothing a hunter gains may ever lower the odds, and `tests/weigh.test.ts` holds it. The usual figures it reads
+  the day alone, on HP and Attack, unprinted since the odds hold it) and what is taken off for a party weaker than the
+  grade's (`answerOf`, off Attack alone, never HP, printed on the brief as `Attack -12%`). Never let anything rise to meet a strong
+  party (the owner's call): harder play is chosen, as Seals, a Red Gate or Ascension. Both are fixed on the run as it walks
+  in (`run.even`, `run.answer`, read through `raid.weightOf`) and `raid.project` returns them. Nothing a hunter gains may ever lower the odds, and `tests/weigh.test.ts` holds it. The usual figures it reads
   (`GATE_USUAL`, `GRADE_USUAL`) are calibration's: change the party, the map, `ANSWER` or `EVEN` and you must recalibrate.
   `app/warm.ts` weighs the board while the phone is idle, so a brief opens at once.
 - `node e2e/play.mjs <save> [gates] [hand|auto]` plays a save by the screen alone, camp and Gates, and fails on what a player

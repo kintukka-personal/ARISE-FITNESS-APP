@@ -40,9 +40,9 @@ const TARGET = 0.75;
 const THRONE = { level: 92, target: 0.5 };
 /**
  * What a gate is tuned to, by grade: the clear rate of a typical hunter at its middle, a hunter fresh from the Practice Gate
- * at E (`newHunter`), whose first Gates are the ones that must be fair. A hunter who keeps up is met by what the Gate answers
- * them with (`core/weigh.ts`), so the tuning looks at the typical one alone; D and C sit a little higher, since a hunter new
- * to them has furthest to grow.
+ * at E (`newHunter`), whose first Gates are the ones that must be fair. A hunter who keeps up is ahead of their Gates, and is
+ * meant to be: the tuning looks at the typical one alone. D and C sit a little higher, since a hunter new to them has
+ * furthest to grow.
  */
 const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.8, C: 0.76, B: 0.74, A: 0.73, S: 0.69 };
 /** The Gate of Ryn's first job, a little kinder than the rest. */

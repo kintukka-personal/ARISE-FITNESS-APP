@@ -236,7 +236,7 @@ function chargeOf(e: Enemy, d: Dungeon, head: boolean): Pick<UnitSpec, 'charge'>
 export interface Weight {
   /** The day's weight: a share of their HP and their hits, 1 on the Gate's usual day. */
   even?: number;
-  /** What they answer a strong party with: a share more on every hit, and never on their HP. */
+  /** What they answer a party weaker than the grade with: a share off every hit, below 0, and never off their HP. A run opened before it stopped can hold one above 0. */
   answer?: number;
   /** Taken red (`data/red.ts`): every creature stronger by its grade's share. */
   red?: boolean;
@@ -542,7 +542,7 @@ export function begin(s: Save, d: Dungeon, now = Date.now(), seals: readonly Sea
   // The day's weight, and what the Gate answers this party with, are fixed as it walks in, as its Ascension is.
   const even = weigh.evenOf(d, day);
   const hot = asRed && red.canRed(s, d);
-  // A Red Gate asks more of everyone alike: it answers nobody on top.
+  // A Red Gate asks the same of everyone: it is softened for nobody.
   const answer = hot ? 0 : weigh.answerOf(s, d, now, level, specs);
   const party = buildParty(specs);
   const hero = party[0];
