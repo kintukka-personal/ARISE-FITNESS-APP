@@ -4180,7 +4180,7 @@ Gate's odds swung from sure to lost with the day. What a Gate's creatures fight 
   rest of the Gate's grade; at S-Rank all are S. Which strangers a day drew was the largest part of the swing.
 - **The day's weight** (`evenOf`). Six fixed typical hunters walk the day's draw, and its creatures are leaned toward the
   Gate's usual. It reads the Gate and the day alone.
-- **The answer** (`answerOf`). Creatures hit harder against a party stronger than the grade, softer against a weaker one,
+- **The answer** (`answerOf`; its harder half was taken out since, see "Strength is never answered"). Creatures hit harder against a party stronger than the grade, softer against a weaker one,
   never with more HP. The brief prints it. It bends (`ANSWER.bend`): answered in a straight line, a Shadow squad raised
   won no more often than a new one.
 
@@ -4339,3 +4339,22 @@ on each moves of itself, and everything else moves to answer (`styles/alive.css`
 - Where a window has a figure it lives: the brief's Gate, the hunter at Equipment, a Shadow on its card, a piece in its rays.
 - A filled button catches a light, a quiet one comes up, a close turns.
 - The Forge's `Upgrade` pill is the `▲` and figure every piece carries.
+
+## Strength is never answered — built
+
+The owner's call, on a C-Rank brief that read `Attack +105%`: a hunter who has outgrown a Gate, by levels or by a good party, should
+not be punished for it. Harder play is the hunter's to choose, and there is plenty: Seals from Level 15, Red Gates from B-Rank,
+Ascension from S-Rank. Moving fast through the grades is fine, since Ascension is what comes after.
+
+- **What went:** the Attack a Gate's creatures gained against a party stronger than the grade (`ANSWER.over`, up to +105% at C).
+- **What stays:** the Attack taken off them for a party weaker than it. Without that, a typical hunter new to a grade clears 31% of D's
+  Gates and 33% of C's, not 68% and 64%.
+- **A hunter who keeps up, before the recalibration** (floor / middle / top of the grade): D 79 / 87 / 89 to 83 / 92 / 95, C 92 / 95 / 97
+  to 95 / 98 / 100, B, A and S 93-100 to 100.
+- **Tunings moved:** 28 of 57 Gates, all harder, by 1.2% to 5.4% (by grade: E 0, D +0.6%, C +3.0%, B +1.9%, A +1.4%, S +0.6%). All 10
+  Ascension levels +30.4% to +34.6%: the answer did that part of their work, and they are tuned to the clear rates they had. 9 of 10
+  Trials 22.2% to 25.0% easier, to the same odds under them. The Spire's 56 blocks and 20 floors and the 3 Red Gates stayed put.
+- **Campaign, 120 days:** one evening a day D2 C7 B16 A27 S52 N104, 99% cleared, 2 carried out (D2 C7 B17 A31 S54 N105, 98%, 7
+  before). Three sessions a day D1 C2 B7 A12 S25 N54, 96% cleared, 16 carried out (D1 C2 B6 A13 S26 N55, 97%, 12 before), with
+  122 runs under Seals where there were 96.
+- **Pars:** unchanged. At each grade's middle the System's rounds are still about its par.
