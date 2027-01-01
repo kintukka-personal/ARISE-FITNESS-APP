@@ -22,6 +22,9 @@ export async function run(ctx) {
   if (await page.locator('.sheet.is-top', { hasText: /\bFell\b/ }).count()) throw new Error('THE BRIEF SAYS FELL');
   // The way in is on the screen before anything is scrolled, whatever the Gate holds.
   if (!(await page.locator('.sheet.is-top .bdock .btn', { hasText: 'Enter The Gate' }).evaluate((el) => { const b = el.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }))) throw new Error('THE WAY IN IS NOT ON THE SCREEN');
+  // A reward comes forward when it is pointed at: its row leaves it the room, or its top is cut off.
+  const room = await page.locator('.sheet.is-top .brewards').evaluate((row) => { const b = row.getBoundingClientRect(), t = [...row.querySelectorAll('.breward__art')].map((e) => e.getBoundingClientRect()); return Math.min(...t.map((r) => r.top - b.top)); });
+  if (room < 8) throw new Error(`A REWARD POINTED AT IS CUT OFF AT THE TOP (${room}px of room)`);
   await snap('brief');
   // A Health Potion held is drunk at a tap, and the HP climbs.
   const hp = async () => parseInt(await page.locator('.sheet.is-top [data-vital="hp"] .vital__top > b').innerText(), 10);

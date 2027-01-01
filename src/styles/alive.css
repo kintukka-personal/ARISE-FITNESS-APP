@@ -221,6 +221,11 @@ body:has(.sheet, .arena, .sysgate) { --alive: paused; }
 :is(.rmat small, .mattile small, .extile .extile__name, .costgrid__one .costgrid__name, .breward.is-mat .breward__name):is([data-tier]:not([data-tier='none']) *) { color: color-mix(in srgb, var(--tier) 62%, #fff); }
 .mattile.is-on[data-tier] { box-shadow: 0 0 0 1px #fff; }
 
+/* A row that scrolls clips what rises out of it, so it keeps room above and below for a tile that comes forward. */
+.brewards { margin-block: -14px -18px; padding-block: 14px 18px; } .bbox.is-few .brewards { margin: -14px -16px -18px; padding: 14px 16px 18px; }
+.bagkinds { margin-block: -8px; padding-block: 8px; }
+.breward__track { top: 5px; left: 5px; border-radius: 5px; }
+
 /* A tooltip's ? stands over its neighbours. */
 .infotag__q { z-index: 6; } .sysfield.has-help { padding-right: 2px; } :is(.statrow, .stattable__row, .kinchip, .bdone--par, .trick, .stp, .dropmark, .runhud__stat) { position: relative; }
 
