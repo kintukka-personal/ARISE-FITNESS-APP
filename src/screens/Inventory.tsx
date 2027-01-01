@@ -40,6 +40,7 @@ import { openExchange } from './Exchange';
 import { openForge } from './Forge';
 import { HunterFigure } from '@/ui/gearpic';
 import { lean } from '@/ui/lean';
+import { Dust } from '@/ui/dust';
 import { openInventory, spare, suppliesHeld } from './Bag';
 import { openEquipment } from './Gear';
 import { Constellation, openSkills } from './Skills';
@@ -67,9 +68,6 @@ export function Inventory() {
   );
 }
 
-/** Dust rising through the light the hunter stands in, each its own place, size and moment. */
-const DUST = Array.from({ length: 12 }, (_, k) => `--x:${24 + ((k * 37) % 53)};--z:${1.5 + (k % 3) * 0.8}px;--t:${7 + (k % 5) * 1.3}s;--w:${-((k * 2.9) % 11)}s`);
-
 /**
  * The hunter at the head of their page, standing in their own light and wearing what is worn: the page's one picture.
  * A tap opens Equipment, its score at the foot; gold once Auto Equip has something better. It is the one thing here that
@@ -84,7 +82,7 @@ function HunterStage({ s }: { s: Save }) {
       aria-label={`Equipment: score ${score}${ups ? `, Auto Equip ${ups}` : ''}`} {...lean} onClick={() => { sfx.tap(); openEquipment(); }}>
       <span class="hstage__beam" aria-hidden="true" />
       <span class="hstage__ring" aria-hidden="true"><i /></span>
-      <span class="hstage__dust" aria-hidden="true">{DUST.map((d, k) => <i key={k} style={d} />)}</span>
+      <Dust />
       <span class="hstage__fig" aria-hidden="true"><HunterFigure s={s} alive /></span>
       <span class="hstage__who"><b>{s.hunter.name}</b><small><Facts items={[cls?.name ?? 'Unclassified', rankOf(s).name]} /></small></span>
       <span class="hstage__foot">
@@ -107,11 +105,11 @@ function Doors({ s }: { s: Save }) {
   const waiting = spare(s).length;
   const ready = forge.FORGEABLE.filter((d) => forge.canForge(s, d)).length;
   const better = forge.betterForges(s).length;
-  // Each door's picture has a move of its own when it is pointed at or pressed (styles/hub.css).
+  // Each door's picture has a move of its own when it is pointed at or pressed (styles/alive.css).
   let n = 0;
   const bits = (k: number) => Array.from({ length: k }, (_, i) => <i key={i} class="door__bit" style={`--i:${i}`} />);
   const door = (key: string, name: string, art: ComponentChildren, fact: ComponentChildren, open: () => void, call = false) => (
-    <button type="button" key={key} class={`door ${call ? 'is-call' : ''}`} data-hub={key} style={`--n:${n++}`} {...lean} onClick={() => { sfx.tap(); open(); }}>
+    <button type="button" key={key} class={`door leans ${call ? 'is-call' : ''}`} data-hub={key} style={`--n:${n++}`} {...lean} onClick={() => { sfx.tap(); open(); }}>
       <span class="door__art" aria-hidden="true">{art}</span>
       <b>{name}</b>
       <small>{fact}</small>

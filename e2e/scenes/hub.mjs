@@ -2,34 +2,56 @@
 import { fixture } from '../lib.mjs';
 
 /** About how long it takes alone, in seconds: the runner starts the longest first. */
-export const weight = 12;
+export const weight = 24;
+
+/**
+ * Each of the four screens has one thing that moves of itself; what leans moves to answer the pointer and settles as it leaves,
+ * and never unasked unless it is gold. A sheet over them pauses it all, and reduced motion stops it.
+ */
+async function alive({ nav, motion, sleep, settle, snap, close }, page) {
+  await motion(true);
+  const running = (at, loops) => page.evaluate(([at, loops]) => document.getAnimations()
+    .filter((a) => a.playState === 'running' && (!loops || a.effect?.getTiming().iterations === Infinity) && a.effect?.target?.closest(at) && !a.effect.target.closest('.rifttear, .coachface, .gradar__mark')).map((a) => a.animationName), [at, loops]);
+  for (const [screen, living, leans] of [['gates', '.gcard.is-near', '.gradar__gate:not(.is-shut, .is-none)'], ['quests', '.qsec--daily', '.qtile--secret'], ['shadows', '.armystage__stage', '.ordersband__one:not(.is-on)'], ['inventory', '.hstage', '.door[data-hub="stats"]']]) {
+    const say = screen.toUpperCase();
+    await nav(screen); await settle(); await sleep(700);
+    if (!(await running(living, true)).length) throw new Error(`${say}: ${living} DOES NOT MOVE`);
+    const restless = await running('.leans:not(.is-call)', true);
+    if (restless.length) throw new Error(`${say}: WHAT WAITS ON NOTHING MOVES UNASKED (${restless.join(', ')})`);
+    const one = page.locator(leans).first();
+    await one.evaluate((e) => e.scrollIntoView({ block: 'center' })); await settle();
+    const at = await one.boundingBox();
+    const read = () => one.evaluate((e) => ({ lx: Number(e.style.getPropertyValue('--lx') || 0), lit: Number(getComputedStyle(e, '::before').opacity) }));
+    await page.mouse.move(at.x + at.width * 0.8, at.y + at.height * 0.3); await sleep(260);
+    const on = await read();
+    if (on.lx < 0.3 || on.lit < 0.5) throw new Error(`${say}: ${leans} DOES NOT ANSWER THE POINTER (${JSON.stringify(on)})`);
+    await snap(`${screen}-hover`);
+    await page.mouse.move(2, 2); await sleep(520);
+    const off = await read();
+    if (off.lx || off.lit > 0.1) throw new Error(`${say}: ${leans} STAYS LIT WHEN THE POINTER HAS GONE (${JSON.stringify(off)})`);
+  }
+  // Under a sheet nobody sees it, so it waits.
+  await page.locator('[data-hub="stats"]').click(); await settle(); await sleep(400);
+  const under = await running('.hstage, .door', true);
+  if (under.length) throw new Error(`THE INVENTORY MOVES UNDER A SHEET (${under.join(', ')})`);
+  await close();
+  await motion(false);
+  for (const screen of ['gates', 'quests', 'shadows', 'inventory']) {
+    await nav(screen); await settle(); await sleep(60);
+    const still = await running('.hstage, .gcard, .qsec--daily, .armystage, .leans, .ghcard', false);
+    if (still.length) throw new Error(`${screen.toUpperCase()} MOVES WITH MOTION REDUCED (${still.join(', ')})`);
+  }
+}
 
 export async function run(ctx) {
-  const { phone, settle, snap, close, nav, motion, sleep } = ctx;
+  const { phone, settle, snap, close, nav } = ctx;
   const page = await phone(fixture('veteran'));
   await nav('inventory');
   await settle();
   // The hunter's page: their figure in what they wear at its head, opening Equipment; then a door to each part of them.
   if (!(await page.locator('.hstage[data-hub="equipment"] .fig__l').first().count())) throw new Error('THE HUNTER HAS NO FIGURE AT THE HEAD OF THE INVENTORY');
   for (const k of ['status', 'skills', 'stats', 'inventory', 'forge', 'exchange']) if (!(await page.locator(`.door[data-hub="${k}"]`).isVisible())) throw new Error(`THE INVENTORY HAS NO DOOR TO ${k.toUpperCase()}`);
-  // Only the hunter moves of itself. A door answers the pointer, leaning toward it with its own light, and settles as it leaves.
-  await motion(true);
-  const door = page.locator('.door[data-hub="stats"]');
-  const at = await door.boundingBox();
-  const leans = () => door.evaluate((e) => ({ lx: Number(e.style.getPropertyValue('--lx') || 0), lit: Number(getComputedStyle(e, '::before').opacity) }));
-  await page.mouse.move(at.x + at.width * 0.8, at.y + at.height * 0.3); await sleep(260);
-  const on = await leans();
-  if (on.lx < 0.3 || on.lit < 0.5) throw new Error(`A DOOR DOES NOT ANSWER THE POINTER (${JSON.stringify(on)})`);
-  await snap('inventory-hover');
-  await page.mouse.move(2, 2); await sleep(520);
-  const off = await leans();
-  if (off.lx || off.lit > 0.1) throw new Error(`A DOOR STAYS LIT WHEN THE POINTER HAS GONE (${JSON.stringify(off)})`);
-  const restless = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.getTiming().iterations === Infinity && a.effect.target?.closest('.door:not(.is-call)')).length);
-  if (restless) throw new Error('A DOOR THAT WAITS ON NOTHING MOVES OF ITSELF');
-  // Still motion stops the page: nothing on it runs.
-  await motion(false); await sleep(60);
-  const still = await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect?.target?.closest('.hstage, .door')).map((a) => a.animationName));
-  if (still.length) throw new Error(`THE INVENTORY MOVES WITH MOTION REDUCED (${still.join(', ')})`);
+  await alive(ctx, page);
   await snap('inventory');
   await snap('inventory-full', true);
   await page.locator('[data-hub="status"]').click(); await snap('status', true);

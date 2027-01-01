@@ -4315,16 +4315,19 @@ Four asks of the owner's, from playing on a computer.
   does any window that sheet opens (`over` and `above`, `ui/overlays.tsx`).
 - **Hovers.** A mouse resting on a slot of the fight's wheels is told what it is and does. Touch keeps the hold.
 
-## The hunter's page, alive — built
+## The four screens, alive — built
 
-The owner's call: the Inventory was a little static. One rule keeps it from getting busy: the hunter is the only thing that moves
-of itself, and everything else moves to answer (`styles/hub.css`).
+The owner's call: the Inventory was a little static, then the other three beside it. One rule keeps them from getting busy: one thing
+on each moves of itself, and everything else moves to answer (`styles/alive.css`).
 
-- **The hunter** breathes, a cape stirs, dust rises through their light, a circle turns at their feet in the rank's colour, and
-  every few seconds a light runs over the gear, cut to what is worn (`gleamOn`, `ui/gearpic.tsx`). Pointed at, they shift with the
-  pointer and the light runs at once.
-- **The doors** rise in turn as the page opens. Pointed at, one leans toward the pointer and is lit from under it in its own colour
-  (`ui/lean.ts`), and its picture makes its own move once: the plate turns, the stars wheel, the shape is drawn again, the bag hops,
-  the anvil throws sparks, the crystal catches the light. A finger gets the light where it pressed, and the move.
-- **Gold still means it waits**: a glint crosses a gold door every few seconds, and no other.
-- It pauses under a sheet, a window or a fight, and reduced motion stops all of it.
+| Screen | What lives | What answers |
+|---|---|---|
+| Inventory | The hunter: a breath, a cape stirring, dust in their light, a circle turning at their feet, and now and then a light over the gear, cut to what is worn (`gleamOn`, `ui/gearpic.tsx`) | The doors, each picture with a move of its own |
+| Gates | The Gate in hand: fog in its own haze, dust in its own light (`biomeOf`), what waits at its end stirring, or looming where it is unknown | The card shifts in depth with the pointer; pointing at **Enter** draws the Gate closer; the grades, a shut one rattling its lock |
+| Quests | The System's panel, the Daily Quests: a scan passes down it and a light runs its top edge | Its lines and rings draw in as the page opens; the tiles (the tear jolts, the Spire lights storey by storey, the eye blinks); Ryn's card |
+| Shadows | The army: it rises out of the floor as the page opens, then breathes in the smoke, each in its own time | It shifts in depth, the lead most, and flares when pressed; the orders |
+
+- **What leans** (`.leans`, `ui/lean.ts`) tilts toward the pointer and is lit from under it in its own colour. A finger leaves the light
+  where it pressed.
+- **Gold still means it waits**: a glint crosses what is gold every few seconds, and nothing else moves unasked.
+- It pauses under a sheet, a window or a fight (`--alive`), and reduced motion stops all of it.

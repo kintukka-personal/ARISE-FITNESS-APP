@@ -1,6 +1,9 @@
 /** The Gates: the board, and the way to each Gate's brief (`./Brief`). */
 import { powerText } from '@/ui/power';
 import { Scene } from '@/ui/battle';
+import { Dust } from '@/ui/dust';
+import { lean } from '@/ui/lean';
+import { biomeOf } from '@/ui/scene';
 import { Portrait, Unknown } from '@/ui/portraits';
 import { VitalsStrip } from '@/ui/vitals';
 import { enterGate } from '@/app/flow';
@@ -143,10 +146,12 @@ function GateCard({ s, d, near, mark, at }: { s: Save; d: Dungeon; near: boolean
   const odds = useOdds(s, d, near && at === null);
   const run = s.gates.raid;
   const steps = at !== null && run ? raid.stepsOf(raid.mapOf(d, run)) : 0;
+  // Its own air and light, for the fog and the dust that move in it.
+  const air = biomeOf(d);
   return (
-    <article class={`gcard ${near ? 'is-near' : ''}`} data-gate={d.id} style={`--rc: var(--rank-${d.rank})`}>
+    <article class={`gcard ${near ? 'is-near' : ''}`} data-gate={d.id} style={`--rc: var(--rank-${d.rank}); --haze: ${air.haze}; --dust: rgb(${air.light})`} {...lean}>
       <button type="button" class="gcard__open" aria-label={`${d.name}, ${d.rank}-Rank: open its brief`} onClick={() => { sfx.tap(); openBrief(d); }}>
-        {near && <Scene d={d} horizon={0.74} />}
+        {near && <><Scene d={d} horizon={0.74} /><span class="gcard__fog" aria-hidden="true"><i /><i /></span><Dust n={9} /></>}
         <span class={`gcard__boss ${known ? '' : 'is-unknown'}`} aria-hidden="true">{known ? <Portrait id={d.boss} tone="red" /> : <Unknown kind="boss" />}</span>
         <span class="gcard__top">
           <RankPlate rank={d.rank} size={38} />
@@ -198,7 +203,7 @@ function GradeRail({ s, gates, day }: { s: Save; gates: Dungeon[]; day: string }
           const shut = here.length > 0 && here.every((d) => entryBlock(s, d) === 'licence');
           const marked = here.some((d) => markOf(s, d, named.has(d.id), day) && !isPractice(d));
           return (
-            <button type="button" key={r} class={`gradar__gate ${here.length ? '' : 'is-none'} ${shut ? 'is-shut' : ''}`} style={`--rc: var(--rank-${r})`}
+            <button type="button" key={r} class={`gradar__gate leans ${here.length ? '' : 'is-none'} ${shut ? 'is-shut' : ''}`} style={`--rc: var(--rank-${r}); --n: ${RANKS.indexOf(r)}`} {...lean}
               aria-label={`${r}-Rank: ${here.length} open${shut ? ', beyond your licence' : ''}${marked ? ', one marked' : ''}`}
               onClick={() => { sfx.tap(); if (!here.length) toast(`No ${r}-Rank Gate opened today.`, 'warn'); else openBoard(r); }}>
               <b>{r}</b>{shut ? <Glyph name="lock" /> : <small class="num">{here.length}</small>}
