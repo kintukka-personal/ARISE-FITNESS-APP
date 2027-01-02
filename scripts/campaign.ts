@@ -239,7 +239,11 @@ function pickGate(s: Save, day: string, now: number): Dungeon | null {
   const above = board(s, day).filter((d) => !isPractice(d) && d.rank === next && !entryBlock(s, d, now))
     .sort((a, b) => Number(s.gates.cleared.includes(a.id)) - Number(s.gates.cleared.includes(b.id)))
     .find((d) => (asc.choose(s, 0), raid.project(s, d, 24, now).rate >= SAFE));
-  return above ?? open.find((d) => !s.gates.cleared.includes(d.id))
+  if (above) return above;
+  // And when nothing open at their grade reads even, the grade below, to grow: nobody walks into the same wall for a month.
+  const even = open.some((d) => raid.project(s, d, 12, now).rate >= EVEN);
+  const below = even ? null : board(s, day).find((d) => !isPractice(d) && d.rank === RANKS[RANKS.indexOf(mine) - 1] && !entryBlock(s, d, now));
+  return below ?? open.find((d) => !s.gates.cleared.includes(d.id))
     ?? pinned
     ?? open.find((d) => asc.proving(s) && !s.ascension.proof.gates.includes(d.id))
     ?? open[0] ?? null;
@@ -251,6 +255,8 @@ function pickGate(s: Save, day: string, now: number): Dungeon | null {
  */
 const SAFE = 0.75;
 const PUSH = 0.5;
+/** What the best open Gate of their own grade reads at least, or the hunter goes down a grade. */
+const EVEN = 0.45;
 /** What a hunter who reads the brief takes a Gate red at. */
 const RED = 0.7;
 function pickLevel(s: Save, d: Dungeon, now: number, floor = 0) {

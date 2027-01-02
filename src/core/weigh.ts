@@ -96,17 +96,18 @@ export function evenOf(d: Dungeon, day: string): number {
 }
 
 export const ANSWER = {
-  /** How much of what a party lacks beside the grade's typical one is given back, as Attack taken off its creatures: more at S, whose hunters grow the most from its first level to its middle. */
-  under: { D: 1.9, C: 1.9, B: 1.9, A: 1.9, S: 2.5 } as Record<string, number>,
-  /** The most lack forgiven: a Gate far above the hunter is what it is. */
-  least: 0.4,
+  /** How much of what a party lacks beside the grade's typical one is given back, as Attack taken off its creatures: the more a grade's hunters grow from its first level to its middle, the more. */
+  under: { D: 1.9, C: 3, B: 2.7, A: 2.9, S: 5.2 } as Record<string, number>,
+  /** The most Attack taken off: a Gate far above the hunter is what it is. */
+  most: 0.6,
+  /** What carries a party at a grade, as measured: how far more HP does, and how far more damage does. E-Rank answers nobody. */
+  reads: { D: [0.3, 0.5], C: [0.22, 0.55], B: [0.2, 0.5], A: [0.3, 0.4], S: [0.3, 0.22] } as Record<string, [number, number]>,
   /**
-   * What carries a party at a grade, as measured: how far more HP does, how far more damage does, and what a Shadow
-   * counts for beside a hunter of the same numbers (one more body also draws hits from the rest). E-Rank answers nobody.
+   * What a Shadow counts for beside the hunter of the same numbers. Counted in full, a better Shadow lost more of what is
+   * given than it brought, and a hunter new to a grade did worse for raising one (`tests/weigh.test.ts`). Less at S, whose
+   * squads grow the most.
    */
-  reads: { D: [0.3, 0.5, 1.7], C: [0.22, 0.55, 1.7], B: [0.2, 0.5, 1.7], A: [0.3, 0.4, 1.8], S: [0.42, 0.22, 1.2] } as Record<string, [number, number, number]>,
-  /** How strong a Shadow is when it counts in full, beside one of the hunters sent. */
-  whole: 1.3,
+  shadow: { D: 0.5, C: 0.5, B: 0.5, A: 0.5, S: 0.25 } as Record<string, number>,
 };
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -150,17 +151,13 @@ function worth(sp: UnitSpec, rank: Rank) {
   };
 }
 
-/** One of the hunters sent to a grade's Gates, the usual one. */
-const headOf = (rank: Rank) => { const u = GRADE_USUAL[rank]; return u ? Math.sqrt(u.sentHp * u.sentAtk) / u.sent : 1; };
-
 /** What a party's own bring, the hunter and the Shadows. */
 function own(specs: readonly UnitSpec[], rank: Rank) {
   let hp = 0, atk = 0;
   for (const sp of specs) {
     if (sp.tag !== 'hero' && sp.tag !== 'shadow') continue;
     const w = worth(sp, rank);
-    // A Shadow far weaker than the hunters sent falls before it draws much: it counts by how it stands beside them.
-    const k = sp.tag === 'shadow' ? (ANSWER.reads[rank]?.[2] ?? 1) * Math.min(1, Math.sqrt(w.hp * w.atk) / headOf(rank) / ANSWER.whole) : 1;
+    const k = sp.tag === 'shadow' ? ANSWER.shadow[rank] ?? 1 : 1;
     hp += w.hp * k;
     atk += w.atk * k;
   }
@@ -194,6 +191,6 @@ export function edgeOf(d: Dungeon, specs: readonly UnitSpec[]): number {
  */
 export function answerOf(s: Save, d: Dungeon, now = Date.now(), level = 0, specs: readonly UnitSpec[] = raid.partySpecs(s, d, dayKey(now), undefined, now, level)): number {
   if (!weighed(d) || isRift(d) || !ANSWER.reads[d.rank]) return 0;
-  const lack = clamp(edgeOf(d, specs), -ANSWER.least, 0);
-  return lack ? Math.round((Math.exp(lack * ANSWER.under[d.rank]) - 1) * 100) / 100 || 0 : 0;
+  const lack = Math.min(0, edgeOf(d, specs));
+  return lack ? Math.max(-ANSWER.most, Math.round((Math.exp(lack * ANSWER.under[d.rank]) - 1) * 100) / 100) || 0 : 0;
 }

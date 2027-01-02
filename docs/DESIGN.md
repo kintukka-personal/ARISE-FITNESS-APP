@@ -4351,10 +4351,43 @@ Ascension from S-Rank. Moving fast through the grades is fine, since Ascension i
   Gates and 33% of C's, not 68% and 64%.
 - **A hunter who keeps up, before the recalibration** (floor / middle / top of the grade): D 79 / 87 / 89 to 83 / 92 / 95, C 92 / 95 / 97
   to 95 / 98 / 100, B, A and S 93-100 to 100.
-- **Tunings moved:** 28 of 57 Gates, all harder, by 1.2% to 5.4% (by grade: E 0, D +0.6%, C +3.0%, B +1.9%, A +1.4%, S +0.6%). All 10
-  Ascension levels +30.4% to +34.6%: the answer did that part of their work, and they are tuned to the clear rates they had. 9 of 10
-  Trials 22.2% to 25.0% easier, to the same odds under them. The Spire's 56 blocks and 20 floors and the 3 Red Gates stayed put.
-- **Campaign, 120 days:** one evening a day D2 C7 B16 A27 S52 N104, 99% cleared, 2 carried out (D2 C7 B17 A31 S54 N105, 98%, 7
-  before). Three sessions a day D1 C2 B7 A12 S25 N54, 96% cleared, 16 carried out (D1 C2 B6 A13 S26 N55, 97%, 12 before), with
-  122 runs under Seals where there were 96.
-- **Pars:** unchanged. At each grade's middle the System's rounds are still about its par.
+- **Tunings:** calibrated with the section after this one.
+
+## Tuned to hunters as play makes them — built
+
+The owner's call, on a B-Rank Gate that read 100% to a C-Rank party: Gates should be a bit harder, and the simulation truer to a real
+party. The simulation was right (the owner's own party, rebuilt in it, read 91% there and 100% on every C Gate) and the hunter was
+wrong: every tuning was set for one with no Shadow, nothing upgraded and no Secret Quest points. At Level 34 that hunter brought 28k
+and no Shadow power; the owner brings 32k and 117k.
+
+- **The typical hunter** (`PLAYED`, `core/typical.ts`) has the gear, upgrades, points and Shadows that hunters the campaign played
+  from Level 1 have at the floor, the middle and the top of each grade, and at the top of C the owner's party between. `npm run
+  hunters` sets the two side by side, so it cannot drift unseen. The campaign now walks a Gate a grade up while its brief gives three
+  in four, and goes down a grade when nothing at its own reads even, as players do.
+- **What a Gate is tuned to** (`GATE_AIM`), a typical hunter at the middle of its grade: D 85%, C and B 88%, A 90%, S 93%. A and S sit
+  higher because a hunter arrives there in the gear of the grade below and has to win there to replace it: tuned as tight as the rest,
+  one evening a day left the campaign's hunter stuck at S, clearing 28% of a month's runs.
+- **Above your grade, every hunter sent is of the Gate's** (`gates.allies`), where two of three were of yours. One level took a B Gate
+  from hopeless to nearly sure.
+- **What is taken off for a party under the grade** counts a Shadow at half (a quarter at S), gives more, and stops at 60%. Counted in
+  full, a better Shadow lost more of it than it brought: at Level 20 one took the odds from 61% to 33%. `tests/weigh.test.ts` now holds
+  that gear, a Shadow raised, a better Shadow and a better squad each leave a typical hunter no worse off.
+
+| Clear rate, typical hunter | First level | Middle | Top | From the grade below, at its top |
+|---|---:|---:|---:|---:|
+| C | 62% | 88% | 100% | 12% |
+| B | 75% | 86% | 100% | 32% |
+| A | 73% | 88% | 97% | 36% |
+| S | 68% | 90% | 96% | 68% |
+
+The owner's party, near enough: C Gates 100%, B Gates 32% (Tempest Reliquary 53%).
+
+- **Tunings moved:** 52 of 57 Gates: E -0.7%, D +21.1%, C +45.0%, B +65.0%, A +123.7%, S +182.0% on average. 55 of 56 Spire blocks: E
+  +38.2%, D +20.9%, C +43.4%, B +73.4%, A +152.6%, S +205.8%; 14 of 20 Spire floors. All 10 Ascension levels, -2.7% to +3.4%. All 10
+  Trials, 143% to 171% harder. Red Gates B +2.2%, A -10.6%, S -40.6%, now over Gates that are harder themselves: a typical hunter at the
+  top of the grade clears two in three. The tunings look large because what they are set against is two to five times as strong.
+- **Pars:** E, B, A and S moved down to the System's average rounds (E 2.2 / 3.6 / 4.9, B 3.3 / 5.2 / 7.0, A 2.8 / 4.3 / 5.8, S 2.9 / 4.1 / 5.2).
+- **Campaign, one evening a day, four hunters:** S on day 62 to 75 (52 before), 71% to 85% of runs cleared (99%), 40 to 73 carried out in
+  120 days (2), and 68% to 89% cleared in the last 28 days.
+- **Still steep:** a grade's strength doubles from its first level to its top, so its own Gates are near sure by then, and one a grade up
+  is not. Seals, a Red Gate and the grade above are what is left to ask of a hunter there.

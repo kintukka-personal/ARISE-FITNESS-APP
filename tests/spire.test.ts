@@ -74,7 +74,7 @@ describe('the floors', () => {
     const top = SPIRE_TOP / BLOCK;
     expect(SPIRE_TUNE).toHaveLength(top);
     expect(spire.spireTune(top + 4)).toBeCloseTo(SPIRE_TUNE[top - 1] * SPIRE_GROWTH ** 5, 6);
-    const s = hunter(100);
+    const s = typicalHunter(100, 'S', 'spire-top');
     const rate = (b: number) => raid.project(s, spire.spireBlock(spire.seasonOf(day), b), 8, now).rate;
     expect(rate(top + 30)).toBeLessThan(rate(top));
   });
