@@ -160,7 +160,7 @@ async function raidGate(name, { auto = false, before = {} } = {}) {
       if ((await page.locator('.nodepanel .restway').count()) !== 3) throw new Error('A REST DID NOT OFFER HEAL, HONE AND STEADY');
       await snap('practice-rest-ways');
       await page.locator('.nodepanel .restway--steady').click(); await settle();
-      if (!(await page.locator('.nodepanel >> text=Debuffs cleared').count())) throw new Error('STEADY DID NOT SAY WHAT IT GAVE');
+      if (!(await page.locator('.nodepanel .finds .rmat', { hasText: 'Debuffs' }).count())) throw new Error('STEADY DID NOT SAY WHAT IT GAVE');
       await page.locator('.nodepanel >> text=Continue').click(); await settle();
       if (await page.locator('.dmap .droom.is-restable').count()) throw new Error('A REST COULD BE USED TWICE');
       if (!(await page.locator('.dmap .droom.is-spent').count())) throw new Error('A USED REST DID NOT SHOW AS USED');

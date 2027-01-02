@@ -86,13 +86,13 @@ const habitTip = (id: TrickId, grade: string): TipText => ({
   lines: [TRICKS[id].about(grade)],
 });
 
-/** A share as a card reads it: `+18%`. */
+/** A share as a card reads it: `-18%`. */
 const share = (n: number) => `${n > 0 ? '+' : '-'}${Math.round(Math.abs(n) * 100)}%`;
 
 /** What the Gate answers this party with (`core/weigh.ts`), in the one tooltip. */
 const answerTip = (n: number): TipText => ({
   title: `Attack ${share(n)}`, kind: 'Gate', tone: 'gate', mark: <span class="tip__mark"><Glyph name="power" /></span>,
-  lines: [n > 0 ? 'Against a party stronger than its grade, a Gate’s creatures hit harder. Their HP stays the same.' : 'Against a party weaker than its grade, a Gate’s creatures hit softer. Their HP stays the same.'],
+  lines: ['Against a party weaker than its grade, a Gate’s creatures hit softer. Their HP stays the same.'],
 });
 
 /** A habit's mark in a hexagon lit red, as a bonus's is lit violet. */
@@ -114,7 +114,7 @@ export function EnemiesRow({ d, level, taken, weight }: { d: Dungeon; level: num
     habits.length ? `Habits ${habits.map((h) => TRICKS[h.id].name).join(', ')}` : '',
   ].filter(Boolean).join('. ');
   return (
-    <VersusCard side="foes" title="Enemies" power={power} note={weight.answer ? <em class={`answer ${weight.answer > 0 ? 'is-up' : 'is-down'}`}>Attack <b class="num">{share(weight.answer)}</b></em> : undefined} groups={[group('boss', isTrial(d) ? `${d.trial} Chosen` : 'Boss'), group('elite', 'Gatekeeper'), group('mob', 'Creatures')]} said={`${said}. Open the enemies.`} open={() => openEnemies(d, level, taken, weight)} tour="boss" />
+    <VersusCard side="foes" title="Enemies" power={power} note={weight.answer ? <em class="answer">Attack <b class="num">{share(weight.answer)}</b></em> : undefined} groups={[group('boss', isTrial(d) ? `${d.trial} Chosen` : 'Boss'), group('elite', 'Gatekeeper'), group('mob', 'Creatures')]} said={`${said}. Open the enemies.`} open={() => openEnemies(d, level, taken, weight)} tour="boss" />
   );
 }
 
@@ -144,8 +144,8 @@ function EnemiesWindow({ d, level, taken, weight }: { d: Dungeon; level: number;
     <div class="stack pwin is-foes">
       <FoePower foes={foes} />
       {!!weight.answer && (
-        <InfoTag class={`answerrow ${weight.answer > 0 ? 'is-up' : 'is-down'}`} tip={answerTip(weight.answer)}>
-          <Glyph name="power" /><span><b>Attack <span class="num">{share(weight.answer)}</span></b><small>{weight.answer > 0 ? 'Your party is stronger than this grade' : 'Your party is weaker than this grade'}</small></span>
+        <InfoTag class="answerrow" tip={answerTip(weight.answer)}>
+          <Glyph name="power" /><span><b>Attack <span class="num">{share(weight.answer)}</span></b><small>Your party is weaker than this grade</small></span>
         </InfoTag>
       )}
       {holds && <ChosenLine d={d} w={holds} level={level} />}

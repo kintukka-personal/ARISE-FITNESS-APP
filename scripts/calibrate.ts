@@ -35,25 +35,26 @@ import { describeTune, parseTune, TUNE_FILE } from './tune';
 const before = parseTune(readFileSync(TUNE_FILE, 'utf8'));
 
 /** The Spire's: a typical hunter of the level a block is built for. */
-const TARGET = 0.75;
+const TARGET = 0.8;
 /** The Throne's: a typical hunter at `THRONE_LEVEL`, even. */
 const THRONE = { level: 92, target: 0.5 };
 /**
  * What a gate is tuned to, by grade: the clear rate of a typical hunter at its middle, a hunter fresh from the Practice Gate
- * at E (`newHunter`), whose first Gates are the ones that must be fair. A hunter who keeps up is met by what the Gate answers
- * them with (`core/weigh.ts`), so the tuning looks at the typical one alone; D and C sit a little higher, since a hunter new
- * to them has furthest to grow.
+ * at E (`newHunter`), whose first Gates are the ones that must be fair. A typical hunter is one as play makes them, Shadows and
+ * upgrades and all (`PLAYED` in `core/typical.ts`), so these are the odds a player reads: a Gate of their own grade is won
+ * more often than not and never for sure, and one a grade up is a gamble a strong squad can take. A and S sit higher: a hunter
+ * arrives there in the gear of the grade below, and has to win the grade's Gates to replace it. Tuned as tight as the rest, one
+ * evening a day left the campaign's hunter stuck at S for a month. Ascension is what asks more of S.
  */
-const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.8, C: 0.76, B: 0.74, A: 0.73, S: 0.69 };
+const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.8, C: 0.77, B: 0.73, A: 0.8, S: 0.87 };
 /** The Gate of Ryn's first job, a little kinder than the rest. */
 const FIRST_AIM = 0.92;
 /**
- * A Red Gate's (`core/red.ts`), over every Gate of the grade. The strengths were set by the campaign's own hunters, five
- * of them, who clear about seven in ten the day they reach the grade. They arrive at each grade a different distance
- * ahead of the hunters here, so each grade is held by the one whose rate moves most at its strength.
+ * A Red Gate's (`core/red.ts`), over every Gate of the grade: a typical hunter at the top of it, two times in three. It is for
+ * a hunter their grade's Gates no longer trouble, and one such is who reads its odds and decides.
  */
 const RED_AIM: Partial<Record<Rank, { by: typeof typicalHunter; at: 0 | 1 | 2; rate: number }>> = {
-  B: { by: keptUpHunter, at: 1, rate: 0.83 }, A: { by: typicalHunter, at: 2, rate: 0.15 }, S: { by: keptUpHunter, at: 1, rate: 0.22 },
+  B: { by: typicalHunter, at: 2, rate: 0.67 }, A: { by: typicalHunter, at: 2, rate: 0.67 }, S: { by: typicalHunter, at: 2, rate: 0.67 },
 };
 const HUNTERS = 16;
 const RUNS = 8;

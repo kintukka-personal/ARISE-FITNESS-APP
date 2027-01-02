@@ -163,12 +163,13 @@ describe('a crowd in a fight', () => {
   });
 
   it('is felt without a skill that reaches a crowd, and made light of with one', () => {
-    // The same hunter, their kit alone changed.
+    // The same hunter, their kit alone changed, and no Shadow beside them to reach the crowd in their place.
+    const beside = specs.slice(1).filter((x) => x.tag !== 'shadow');
     const kit = (all: boolean) => CLASS_SKILLS.filter((a) => a.line === 'STR' && a.mult > 0 && (reachOf(a.profile) > 1) === all).map((a) => a.name);
     const tell = (names: string[]) => {
       let rounds = 0, lost = 0;
       for (let i = 0; i < 24; i++) {
-        const f = open(true, [{ ...specs[0], kit: names }, ...specs.slice(1)], `felt|${i}`);
+        const f = open(true, [{ ...specs[0], kit: names }, ...beside], `felt|${i}`);
         while (f.turn) f.play(null);
         rounds += f.result().rounds;
         const mx = Object.fromEntries(f.roster.map((u) => [u.uid, u]));

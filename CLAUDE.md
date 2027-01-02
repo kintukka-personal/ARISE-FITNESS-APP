@@ -30,6 +30,9 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
 - `npm run parstats` — par as the System meets it: for every Gate of each grade, the rounds each kind of fight
   takes beside its par, and how often the System reaches each medal. Run it after a change to combat, and move a
   par in `data/par.ts` that has drifted from the System's average at the grade's middle level.
+- `npm run hunters <folder>` — sets the hunters every tuning is made for (`core/typical.ts`, `PLAYED`) beside hunters the campaign
+  played from Level 1 (`CAMPAIGN_KEEP=<folder> npm run campaign 70 2 a` keeps them). Run both after a change to what a hunter earns,
+  forges or fields, move `PLAYED` toward what it finds, then recalibrate: a typical hunter nobody plays as tunes the game for nobody.
 - `npm run campaign` — plays two hunters from Level 1 for 120 days through the real engine. Run it
   after a change to what anything pays or costs. It reads the brief before every run, the Spire's block
   included, so it takes a few minutes. It keeps a clock of its own (an item's id reads the clock, and some
@@ -119,7 +122,7 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
 - Gear is forged (`core/forge.ts`, `data/forge.ts`): Gates leave materials and now and then a
   blueprint, and a blueprint forges its design as often as the materials allow. There is no fusion.
   Weapon Familiarity reaches the fight only through `raid.heroSpec` (`forge.familiarityBonus`); the
-  balance tools' hunters carry it (`typicalHunter` Familiarity 2, `keptUpHunter` the most). Change
+  balance tools' hunters carry it (`typicalHunter` what `PLAYED` says, `keptUpHunter` the most). Change
   what it adds, or what they carry, and you must recalibrate. The campaign forges, recycles and
   upgrades as `smith` in `scripts/campaign.ts` does; change what anything costs or drops and rerun it.
 - The skill tree (`core/skilltree.ts`, `data/tree.ts`) reaches the fight only through
@@ -175,7 +178,7 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   the whole party's, the hunter's, the Association's hunters' and every Shadow's, the role bonuses, each at the tier its
   count reaches (`ROLE_AT`: one, two, three of a role, tier N N times tier I). The Association's hunters take no Kin.
   An open run keeps both in `run.party`. Auto Deploy (`shadows.bestSquad`) weighs whole squads (`squadScore`, `WORTH`);
-  the campaign deploys as it does. Calibration's `keptUpHunter` fields a squad drawn from its grade's gates, no creature
+  the campaign deploys as it does. Calibration's hunters field the squads `PLAYED` gives them, no creature
   twice, and plays whatever Kin and role tiers it makes. Change a boon, a role bonus, `KIN_AT`, `ROLE_AT`, `WORTH`, who
   takes them or how Auto Deploy weighs, and you must recalibrate and rerun the campaign.
 - Engravings (`data/engravings.ts`, `core/engravings.ts`) reach the fight only through `raid.heroSpec`, as
@@ -219,6 +222,10 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   creatures, both ranks where the Gate's creatures stand in both, and one behind a Gatekeeper or boss
   (`Chamber.retinue`, whose health is the creature's own, never `BOSS_HP`). A run opened on `labyrinth2` keeps its
   fights. Change `PACK` or how a pack is drawn and you must run mapstats, recalibrate, rerun parstats and the campaign.
+- What a cache, a vault and an event's find hold is drawn from `data/finds.ts` (`raid.haulFind`): a cache one kind, now and then two; a
+  vault the Gate's alloy and two kinds more. All of it is banked on the run (`haul`, `stash`, `purse`, `kit`) and paid in `raid.finish`;
+  a potion or a throwable with no room is paid in shards (`shop.hand`). It touches no fight, so it moves no tuning; change what one
+  holds and rerun the campaign. What any room gave is drawn by `ui/finds.tsx`, never written as a line of text.
 - Traps (`data/nodes.ts`, `TRAPS`): from `labyrinth4`, the plans of `labyrinth3` with each trap one of its
   kinds and two of the five stats to meet it with (`trapped` in `core/map.ts`, its own seed apart from every other draw,
   its kind's leaning stats `TRAP_LEAN` times as likely and at `TRAP_ODDS.lean`). `raid.eventAt` builds its choice
@@ -231,10 +238,10 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   (`raid.setTactic`). A step underway keeps the orders it opened with: orders set during one reach
   the run when its next step is chosen (`raid.choose`). No Shadow takes orders of its own.
 - What a Gate's creatures fight at besides their tuning is `core/weigh.ts`: the day's weight (`evenOf`, read from the Gate and
-  the day alone, on HP and Attack, unprinted since the odds hold it) and the answer to a party stronger or weaker than the
-  grade's (`answerOf`, on Attack alone, never HP, printed on the brief as `Attack +18%`). Both are fixed on the run as it walks
-  in (`run.even`, `run.answer`, read through `raid.weightOf`) and `raid.project` returns them. The answer takes back only part
-  of a lead: nothing a hunter gains may ever lower the odds, and `tests/weigh.test.ts` holds it. The usual figures it reads
+  the day alone, on HP and Attack, unprinted since the odds hold it) and what is taken off for a party weaker than the
+  grade's (`answerOf`, off Attack alone, never HP, printed on the brief as `Attack -12%`). Never let anything rise to meet a strong
+  party (the owner's call): harder play is chosen, as Seals, a Red Gate or Ascension. Both are fixed on the run as it walks
+  in (`run.even`, `run.answer`, read through `raid.weightOf`) and `raid.project` returns them. Nothing a hunter gains may ever lower the odds, and `tests/weigh.test.ts` holds it. The usual figures it reads
   (`GATE_USUAL`, `GRADE_USUAL`) are calibration's: change the party, the map, `ANSWER` or `EVEN` and you must recalibrate.
   `app/warm.ts` weighs the board while the phone is idle, so a brief opens at once.
 - `node e2e/play.mjs <save> [gates] [hand|auto]` plays a save by the screen alone, camp and Gates, and fails on what a player
@@ -285,7 +292,7 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   `InfoTag`, a System `Field`'s help or a panel's `TipBody`. Its mark and name, its kind at the right, a sentence
   or two told as a fight's tip tells a habit (the trigger, then what happens), coloured by `Keyed`, its
   breakpoints where it has any, and what it asks where it asks for something (`needs`, a Shadow's rank; VOICE.md,
-  "The tooltip"). Never build a tooltip of another shape;
+  "The tooltip"). A map's rooms tell theirs through `useTell` (`ui/map.tsx`): a mouse rests, a finger holds. Never build a tooltip of another shape, or use the browser's (`title`) for one;
   `tests/voice.test.ts` fails on a `role="tooltip"` outside `ui/tip.tsx`. A stat a tooltip names is spelt as
   `STAT_WORDS` (`core/gear.ts`) spells it, so `Keyed` colours it.
 - Save shape: adding a field with a default needs nothing beyond `defaults()` in `core/save.ts`.

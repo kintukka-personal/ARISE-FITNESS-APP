@@ -25,7 +25,7 @@ export const lean = {
 };
 
 /** About as tall as wide: lit, edged in its own colour, tilted toward the pointer, its picture coming forward. */
-const TILES = ['bchip', 'extile', 'mattile', 'costgrid__one', 'pslot', 'rostercard', 'roster__slot', 'st-slot', 'bagtab', 'bseal', 'markcard', 'setpiece', 'cx-cell', 'triad__sock', 'sgslot', 'ascfloor', 'bformation__me', 'bagkind', 'breward', 'rmat', 'haul__item', 'bagwheel__slot', 'rpay__one'];
+const TILES = ['bchip', 'extile', 'mattile', 'costgrid__one', 'pslot', 'rostercard', 'roster__slot', 'st-slot', 'bagtab', 'bseal', 'markcard', 'setpiece', 'cx-cell', 'triad__sock', 'sgslot', 'ascfloor', 'bformation__me', 'bagkind', 'breward', 'rmat', 'haul__item', 'bagwheel__slot', 'rpay__one', 'gmap .gnode'];
 /** Wide: lit and edged, its chevron stepping on. */
 const ROWS = ['vcard', 'bprow', 'piecelink', 'bagrow', 'bagworn', 'setrow', 'gaterow', 'linerow', 'slotworn', 'slotrow', 'heldrow', 'pmember', 'pbonus', 'statrow', 'setguide', 'bpcard', 'stclimb__next', 'ascmarks', 'rtell__head', 'redswitch', 'kinchip', 'tstat', 'bdone', 'rchal__row', 'rmore', 'ghcard', 'stattable__row', 'sysfield.has-help', 'roster__row'];
 const sel = (names: string[]) => names.map((n) => `.${n}`).join(',');

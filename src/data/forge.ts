@@ -136,14 +136,8 @@ export const BLUEPRINTS = {
   price: 12,
 } as const;
 
-/** A forged piece found whole: rare. A clear's chance, a cache's and a vault's. */
-export const FORGED = { clear: 0.04, cache: 0.1, vault: 0.2 } as const;
-
-/**
- * A cache on the map: alloy of the grade below, `alloy` to `alloy + 2`, and a part. A Gatekeeper's
- * vault: alloy of the Gate's own grade, `vault` to `vault + 2`, and two parts.
- */
-export const CACHE = { alloy: 2, vault: 5 } as const;
+/** A forged piece found whole: rare. A clear's chance; a cache's and a vault's are in `data/finds.ts`. */
+export const FORGED = { clear: 0.04 } as const;
 
 /**
  * Weapon Familiarity: every creature the party fells while a weapon is carried in is a point toward

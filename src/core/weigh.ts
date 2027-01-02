@@ -7,9 +7,10 @@
  * clear it as often as not, against the Gate's usual one (`GATE_USUAL`, from calibration), is what the day weighs. It reads
  * the Gate and the day, and nothing of the hunter.
  *
- * The answer (`answerOf`): a party stronger than the grade's typical one is hit harder, a weaker one softer. It is a share
- * on creatures' Attack and never on their HP, so a stronger party always clears faster; and it takes back about half of
- * what the strength is worth at most, so more strength is always worth having.
+ * The answer (`answerOf`): a party weaker than the grade's typical one is hit softer, so the first level of a grade is no
+ * wall. It is a share off creatures' Attack and never off their HP, so a stronger party always clears faster. A party
+ * stronger than the grade is met as it is: what a hunter has built is theirs, and harder play is theirs to choose (Seals, a
+ * Red Gate, Ascension).
  */
 import { GATE_USUAL, GRADE_USUAL } from '@/data/gatetune';
 import { build, mapSeed, systemWalk } from './map';
@@ -95,19 +96,18 @@ export function evenOf(d: Dungeon, day: string): number {
 }
 
 export const ANSWER = {
-  /** How much of a party's edge over the grade's typical party comes back as Attack, and how much of what it lacks is given. */
-  over: { D: 0.82, C: 1.2, B: 1.02, A: 1.05, S: 1.12 } as Record<string, number>, under: 1.9,
-  /** Under 1, the first of an edge is answered the most and each step after it less, so a squad raised still tells beside a new one. */
-  bend: 0.75,
-  /** The most edge answered, and the most lack forgiven: a Gate far below or far above the hunter is what it is. */
-  most: 0.6, least: 0.25,
+  /** How much of what a party lacks beside the grade's typical one is given back, as Attack taken off its creatures: the more a grade's hunters grow from its first level to its middle, the more. */
+  under: { D: 1.9, C: 3, B: 2.7, A: 2.9, S: 5.2 } as Record<string, number>,
+  /** The most Attack taken off: a Gate far above the hunter is what it is. */
+  most: 0.6,
+  /** What carries a party at a grade, as measured: how far more HP does, and how far more damage does. E-Rank answers nobody. */
+  reads: { D: [0.3, 0.5], C: [0.22, 0.55], B: [0.2, 0.5], A: [0.3, 0.4], S: [0.3, 0.22] } as Record<string, [number, number]>,
   /**
-   * What carries a party at a grade, as measured: how far more HP does, how far more damage does, and what a Shadow
-   * counts for beside a hunter of the same numbers (one more body also draws hits from the rest). E-Rank answers nobody.
+   * What a Shadow counts for beside the hunter of the same numbers. Counted in full, a better Shadow lost more of what is
+   * given than it brought, and a hunter new to a grade did worse for raising one (`tests/weigh.test.ts`). Less at S, whose
+   * squads grow the most.
    */
-  reads: { D: [0.3, 0.5, 1.7], C: [0.22, 0.55, 1.7], B: [0.2, 0.5, 1.7], A: [0.3, 0.4, 1.8], S: [0.42, 0.22, 1.2] } as Record<string, [number, number, number]>,
-  /** How strong a Shadow is when it counts in full, beside one of the hunters sent. */
-  whole: 1.3,
+  shadow: { D: 0.5, C: 0.5, B: 0.5, A: 0.5, S: 0.25 } as Record<string, number>,
 };
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
@@ -151,27 +151,23 @@ function worth(sp: UnitSpec, rank: Rank) {
   };
 }
 
-/** One of the hunters sent to a grade's Gates, the usual one. */
-const headOf = (rank: Rank) => { const u = GRADE_USUAL[rank]; return u ? Math.sqrt(u.sentHp * u.sentAtk) / u.sent : 1; };
-
 /** What a party's own bring, the hunter and the Shadows. */
 function own(specs: readonly UnitSpec[], rank: Rank) {
   let hp = 0, atk = 0;
   for (const sp of specs) {
     if (sp.tag !== 'hero' && sp.tag !== 'shadow') continue;
     const w = worth(sp, rank);
-    // A Shadow far weaker than the hunters sent falls before it draws much: it counts by how it stands beside them.
-    const k = sp.tag === 'shadow' ? (ANSWER.reads[rank]?.[2] ?? 1) * Math.min(1, Math.sqrt(w.hp * w.atk) / headOf(rank) / ANSWER.whole) : 1;
+    const k = sp.tag === 'shadow' ? ANSWER.shadow[rank] ?? 1 : 1;
     hp += w.hp * k;
     atk += w.atk * k;
   }
   return { hp, atk };
 }
 
-/** A grade's typical party, as `npm run calibrate` measures it for `GRADE_USUAL`: typical hunters of its middle, and the hunters sent beside them. */
+/** A grade's typical party, as `npm run calibrate` measures it for `GRADE_USUAL`: typical hunters of its middle with their Shadows, and the hunters sent beside them. */
 export function measureGrade(rank: Rank, hunters: Save[]) {
   const gates = ALL_DUNGEONS.filter((d) => d.rank === rank);
-  const own1 = hunters.map((s) => own([raid.heroSpec(s, 0)], rank));
+  const own1 = hunters.map((s, i) => own(raid.partySpecs(s, gates[i % gates.length], `usual-${rank}-${i}`), rank));
   const sent = hunters.map((_, i) => allies(gates[i % gates.length], `usual-${rank}-${i}`, rank).map((a) => worth(raid.allySpec(a, 0), rank)));
   return {
     hp: Math.round(mean(own1.map((x) => x.hp))), atk: Math.round(mean(own1.map((x) => x.atk))),
@@ -190,12 +186,11 @@ export function edgeOf(d: Dungeon, specs: readonly UnitSpec[]): number {
 }
 
 /**
- * What a Gate answers a party with: the share more its creatures' Attack is, as they walk in (0.18 for +18%), or less, below
- * 0. None in the Practice Gate, up a tower, in a Trial, or in a Rift, which is the same for every hunter.
+ * What a Gate answers a party with: the share less its creatures' Attack is, as they walk in (-0.18 for -18%), and never more.
+ * None in the Practice Gate, up a tower, in a Trial, or in a Rift, which is the same for every hunter.
  */
 export function answerOf(s: Save, d: Dungeon, now = Date.now(), level = 0, specs: readonly UnitSpec[] = raid.partySpecs(s, d, dayKey(now), undefined, now, level)): number {
   if (!weighed(d) || isRift(d) || !ANSWER.reads[d.rank]) return 0;
-  const e = edgeOf(d, specs);
-  const x = e > 0 ? Math.min(e, ANSWER.most) ** ANSWER.bend * ANSWER.most ** (1 - ANSWER.bend) * ANSWER.over[d.rank] : Math.max(e, -ANSWER.least) * ANSWER.under;
-  return Math.round((Math.exp(x) - 1) * 100) / 100;
+  const lack = Math.min(0, edgeOf(d, specs));
+  return lack ? Math.max(-ANSWER.most, Math.round((Math.exp(lack * ANSWER.under[d.rank]) - 1) * 100) / 100) || 0 : 0;
 }

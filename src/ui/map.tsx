@@ -12,7 +12,9 @@ import { HORDE_ROOM, HIDDEN, HIDDEN_IN_ROOMS, NODE, type NodeKind } from '@/data
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sfx } from '@/audio/audio';
+import { buzz } from './feedback';
 import { Glyph, Icon } from './icons';
+import { Tip, tipAt, type TipAnchor, type TipAt, type TipText } from './tip';
 
 interface MapProps {
   m: GateMap;
@@ -110,6 +112,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
   // A room behind a hidden passage is not on the plan at all until it is found: not even fog.
   const fogs = rooms.some((x) => fogged(x) && !x.secret);
   const threat = threatOf(m);
+  const tell = useTell();
   return (
     <div class={`dmapwrap ${compact ? 'is-compact' : ''} ${red ? 'is-red' : stir > 0 ? 'is-stir' : ''}`} style={stir > 0 && !red ? { '--stir': stir } as Record<string, number> : undefined}>
       {(floors > 1 || corner || compact || (found && found.of > 0)) && (
@@ -157,7 +160,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
           if (fogged(x) && x.secret) return null;
           if (fogged(x)) {
             return (
-              <span key={x.id} class="gnode droom is-fog" style={style} title="Unseen" aria-label="Unseen room">
+              <span key={x.id} class="gnode droom is-fog" style={style} aria-label="Unseen room" {...tell.on({ title: 'Unseen', lines: ['You see a room once you have cleared one beside it.'], mark: <Icon name="unknown" /> })}>
                 <Icon name="unknown" />
               </span>
             );
@@ -199,33 +202,35 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
               {x.secret && <span class="droom__secret" aria-hidden="true" />}
             </>
           );
+          const mark = <Icon name={glyph} />;
+          const said: TipText = { title: name, kind: path ? 'Shrine' : named ? 'Landmark' : undefined, lines: [...(who ? [`${who.slice(2)}.`] : []), plain ? 'Nothing is left here.' : kind.desc], mark };
           const cls = `gnode droom gnode--${looks} ${x.horde && looks === 'fight' && !isDone ? 'is-horde' : ''} ${state}`;
           // A rest found and not yet used is tapped to rest there, even where the hunter stands: it asks first.
           if (onRestRoom && restable.includes(x.id)) {
-            return <button type="button" key={x.id} class={`${cls} is-restable`} style={style} data-node={x.id} aria-label={`Rest: ${kind.desc}`} title="Rest here"
+            return <button type="button" key={x.id} class={`${cls} is-restable`} style={style} data-node={x.id} aria-label={`Rest: ${kind.desc}`} {...tell.by({ title: 'Rest', lines: [kind.desc], mark })}
               onClick={() => { sfx.tap(); onRestRoom(x.id); }}>{body}</button>;
           }
           // The room a toll door seals is tapped to break the seal: it asks first.
           const sealedBy = onToll && !next && !isDone ? tollable.find((k) => k.far === x.id) : undefined;
           if (sealedBy) {
-            return <button type="button" key={x.id} class={`${cls} is-tolled`} style={style} data-node={x.id} aria-label={`${name}, behind a toll door: break the seal`} title="Behind a toll door"
+            return <button type="button" key={x.id} class={`${cls} is-tolled`} style={style} data-node={x.id} aria-label={`${name}, behind a toll door: break the seal`} {...tell.by({ title: name, kind: 'Toll door', lines: ['Break its seal to open the way.'], mark })}
               onClick={() => { sfx.tap(); onToll!(sealedBy.key); }}>{body}</button>;
           }
           if (next && onPick) {
-            return <button type="button" key={x.id} class={cls} style={style} data-node={x.id} aria-label={`Enter ${name}${who}: ${kind.desc}`} title={kind.desc}
+            return <button type="button" key={x.id} class={cls} style={style} data-node={x.id} aria-label={`Enter ${name}${who}: ${kind.desc}`} {...tell.by(said)}
               onClick={() => { sfx.tap(); onPick(x.id); }}>{body}</button>;
           }
           // Stairs taken once are taken again in one tap, to the floor they lead to.
           const to = stairs && isDone ? across(m, x) : null;
           if (to && onWalk) {
-            return <button type="button" key={x.id} class={cls} style={style} data-node={x.id} aria-label={`${name}: to floor ${(to.floor ?? 0) + 1}`} title={`${name}: to floor ${(to.floor ?? 0) + 1}`}
+            return <button type="button" key={x.id} class={cls} style={style} data-node={x.id} aria-label={`${name}: to floor ${(to.floor ?? 0) + 1}`} {...tell.by({ title: name, lines: [`To floor ${(to.floor ?? 0) + 1}.`], mark })}
               onClick={() => { sfx.tap(); onWalk(to.id); }}>{body}</button>;
           }
           if (isDone && onWalk && here?.id !== x.id) {
-            return <button type="button" key={x.id} class={cls} style={style} data-node={x.id} aria-label={`Walk back to ${plain ? `the cleared ${kind.name}` : name}`} title={`Walk back to ${plain ? `the cleared ${kind.name}` : name}`}
+            return <button type="button" key={x.id} class={cls} style={style} data-node={x.id} aria-label={`Walk back to ${plain ? `the cleared ${kind.name}` : name}`} {...tell.by({ title: plain ? kind.name : name, kind: plain ? 'Cleared' : undefined, lines: ['Walk back here.'], mark })}
               onClick={() => { sfx.tap(); onWalk(x.id); }}>{body}</button>;
           }
-          return <span key={x.id} class={cls} style={style} title={`${name}: ${kind.desc}`} aria-label={`${name}${who}`}>{body}</span>;
+          return <span key={x.id} class={cls} style={style} aria-label={`${name}${who}`} {...tell.on(said)}>{body}</span>;
         })}
         {here && on(here) && (
           <span class="dmap__you" aria-label={`You are here: ${NODE[looksOf(here)].name}`} style={{ left: `${((X(here) + 0.5) / cols) * 100}%`, top: `${((Y(here) + 0.5) / rows) * 100}%` }}>
@@ -233,6 +238,7 @@ function RoomsView({ m, path = [], at = 0, options = [], road = [], onPick, pos,
           </span>
         )}
       </div>
+      {tell.tip}
     </div>
   );
 }
@@ -268,13 +274,55 @@ function MapKey({ shown, fogs, horde }: { shown: NodeKind[]; fogs: boolean; hord
   );
 }
 
-/** A tower, floor by floor from the foot. */
+/** How long a mouse rests on a room, and a finger holds one, before its tooltip shows. */
+const REST = 220, HOLD = 380;
+/**
+ * A room's tooltip, the game's own (`Tip`): a mouse resting on the room shows it and takes it away again, a finger holds
+ * for it, and the tap that follows a hold is not taken as a step. `by` is for a room a tap acts on; `on` for one a tap only reads.
+ */
+function useTell(anchor: (el: Element) => TipAnchor = (el) => el) {
+  const [tip, setTip] = useState<{ tip: TipText; at: TipAt } | null>(null);
+  const t = useRef(0), read = useRef(false);
+  const stop = () => window.clearTimeout(t.current);
+  useEffect(() => stop, []);
+  const show = (el: Element, x: TipText, hover: boolean) => { setTip({ tip: { ...x, hover }, at: tipAt(anchor(el)) }); if (!hover) { sfx.blip(); buzz(8); } };
+  const by = (x: TipText) => ({
+    onPointerEnter: (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; const el = e.currentTarget as Element; stop(); t.current = window.setTimeout(() => show(el, x, true), REST); },
+    onPointerLeave: () => { stop(); setTip((v) => (v?.tip.hover ? null : v)); },
+    onPointerDown: (e: PointerEvent) => {
+      read.current = false; stop();
+      if (e.pointerType === 'mouse') { setTip(null); return; }
+      const el = e.currentTarget as Element;
+      t.current = window.setTimeout(() => { read.current = true; show(el, x, false); }, HOLD);
+    },
+    onPointerUp: stop, onPointerCancel: stop,
+    onContextMenu: (e: Event) => { if (read.current) e.preventDefault(); },
+    onClickCapture: (e: Event) => { if (read.current) { read.current = false; e.preventDefault(); e.stopImmediatePropagation(); } },
+  });
+  const on = (x: TipText) => ({ ...by(x), onPointerDown: undefined, onClick: (e: MouseEvent) => show(e.currentTarget as Element, x, false) });
+  return { by, on, tip: tip && <Tip tip={tip.tip} at={tip.at} close={() => setTip(null)} /> };
+}
+
+/** Past the floor after it, so a room's tooltip never covers the rooms it leads to. */
+const pastNext = (el: Element): TipAnchor => {
+  const r = el.getBoundingClientRect(), next = el.closest('.gmap__row')?.nextElementSibling?.querySelector('.gnode')?.getBoundingClientRect();
+  return next ? { getBoundingClientRect: () => new DOMRect(r.x, r.y, r.width, Math.max(r.bottom, next.bottom) - r.y) } : el;
+};
+
+/**
+ * A tower, floor by floor from the foot. It answers the pointer: the room under it comes forward and lights the ways on
+ * from it, and the rooms they lead to, so a climb can be read two floors ahead before a step is taken.
+ */
 function TowerView({ m, path = [], at = 0, options = [], road = [], onPick, compact }: MapProps) {
   const rows = m.layers.length;
+  const [over, setOver] = useState<string | null>(null);
+  const tell = useTell(pastNext);
+  const threat = threatOf(m);
   const x = (i: number, w: number) => ((i + 0.5) / w) * 100;
   const y = (k: number) => (k + 0.5) * 10;
   const done = new Set(path.slice(0, at));
   const walked = new Set(path);
+  const ahead = new Set(over ? m.byId[over]?.next : []);
   const onRoad = (a: string, b: string) => {
     const ia = road.indexOf(a);
     return ia >= 0 && road[ia + 1] === b;
@@ -284,35 +332,42 @@ function TowerView({ m, path = [], at = 0, options = [], road = [], onPick, comp
     return ia >= 0 && path[ia + 1] === b;
   };
   return (
-    <div class={`gmap ${compact ? 'gmap--compact' : ''}`} style={{ '--rows': rows } as Record<string, number>} role="group" aria-label="Map of the Gate">
+    <div class={`gmap ${compact ? 'gmap--compact' : ''} ${over ? 'is-read' : ''}`} style={{ '--rows': rows } as Record<string, number>} role="group" aria-label="Map of the Gate">
       <svg class="gmap__lines" viewBox={`0 0 100 ${rows * 10}`} preserveAspectRatio="none" aria-hidden="true">
         {m.layers.slice(0, -1).flatMap((row, k) => row.flatMap((a, i) => a.next.map((id) => {
           const b = m.byId[id];
           const j = m.layers[k + 1].indexOf(b);
-          const cls = onPath(a.id, id) ? 'is-walked' : onRoad(a.id, id) ? 'is-road' : '';
-          return <line key={`${a.id}>${id}`} class={cls} x1={x(i, row.length)} y1={y(k)} x2={x(j, m.layers[k + 1].length)} y2={y(k + 1)} vector-effect="non-scaling-stroke" />;
+          const cls = onPath(a.id, id) ? 'is-walked' : onRoad(a.id, id) ? 'is-road' : done.has(a.id) && options.includes(id) ? 'is-open' : '';
+          return <line key={`${a.id}>${id}`} class={`${cls} ${over === a.id ? 'is-lit' : ''}`} style={{ '--k': k } as Record<string, number>} x1={x(i, row.length)} y1={y(k)} x2={x(j, m.layers[k + 1].length)} y2={y(k + 1)} vector-effect="non-scaling-stroke" />;
         })))}
       </svg>
-      {m.layers.map((row) => (
-        <div class="gmap__row" style={{ gridTemplateColumns: `repeat(${row.length}, 1fr)` }} key={row[0].id}>
+      {m.layers.map((row, k) => (
+        <div class="gmap__row" style={{ gridTemplateColumns: `repeat(${row.length}, 1fr)`, '--k': k } as Record<string, string | number>} key={row[0].id}>
           {row.map((n) => {
             // A trap or a cache passes for an Event step until the hunter is standing on it.
             const looks = HIDDEN.has(n.kind) && !walked.has(n.id) ? 'event' : n.kind;
             const kind = looks === 'fight' && n.horde ? HORDE_ROOM : NODE[looks];
             const next = options.includes(n.id);
             const state = done.has(n.id) ? 'is-done' : walked.has(n.id) ? 'is-here' : next ? 'is-next' : road.includes(n.id) ? 'is-road' : '';
-            const body = <><Icon name={kind.glyph} /><small>{kind.name}</small></>;
+            const last = done.has(n.id) && path[at - 1] === n.id;
+            const t = looks === 'fight' && !done.has(n.id) ? threat(n) : null;
+            const who = t && t.n ? `${t.n} ${t.n === 1 ? 'creature' : 'creatures'}${t.strong ? `, ${t.strong} strong` : ''}${t.fodder ? `, ${t.fodder} weak` : ''}.` : t?.fodder ? `${t.fodder} weak creatures.` : null;
+            const said: TipText = { title: kind.name, kind: done.has(n.id) ? 'Cleared' : undefined, lines: [...(who ? [who] : []), kind.desc], mark: <Icon name={kind.glyph} /> };
+            const body = <><Icon name={kind.glyph} /><small>{kind.name}</small>{done.has(n.id) && <i class="gnode__done" aria-hidden="true"><Glyph name="check" /></i>}</>;
+            const cls = `gnode gnode--${looks} ${state} ${last ? 'is-last' : ''} ${ahead.has(n.id) ? 'is-ahead' : ''}`;
+            const look = { onMouseEnter: () => setOver(n.id), onMouseLeave: () => setOver((v) => (v === n.id ? null : v)), onFocus: () => setOver(n.id), onBlur: () => setOver(null) };
             return (
               <div class="gmap__cell" key={n.id}>
                 {next && onPick
-                  ? <button type="button" class={`gnode gnode--${looks} ${state}`} data-node={n.id} aria-label={`${kind.name}: ${kind.desc}`} title={kind.desc}
+                  ? <button type="button" class={cls} data-node={n.id} aria-label={`${kind.name}: ${kind.desc}`} {...look} {...tell.by(said)}
                     onClick={() => { sfx.tap(); onPick(n.id); }}>{body}</button>
-                  : <span class={`gnode gnode--${looks} ${state}`} title={`${kind.name}: ${kind.desc}`}>{body}</span>}
+                  : <button type="button" class={cls} aria-label={`${kind.name}: ${kind.desc}`} {...look} {...tell.on(said)}>{body}</button>}
               </div>
             );
           })}
         </div>
       ))}
+      {tell.tip}
     </div>
   );
 }

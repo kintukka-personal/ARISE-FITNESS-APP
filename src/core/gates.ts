@@ -176,11 +176,11 @@ export const PARTY_MIN = 3;
 export const PARTY_MAX = 3;
 
 /**
- * The hunters sent in with you: fixed per gate per day, drawn at your grade
- * (or the gate's, if that is lower). Reaching above your grade means going
- * in with people who are not ready for it either. A party is led by one hunter a grade up who stands in
- * front, a Brute or a Guardian, and the rest are of the grade: a hunter two grades up counts for four of the grade's, so
- * which strangers a day drew decided a Gate more than the Gate did (`steady`).
+ * The hunters sent in with you: fixed per gate per day, drawn at your grade (or the gate's, if that is lower). A party is
+ * led by one hunter a grade up who stands in front, a Brute or a Guardian, and the rest are of the grade: a hunter two
+ * grades up counts for four of the grade's, so which strangers a day drew decided a Gate more than the Gate did
+ * (`steady`). Above your grade, all of them are of the Gate's: with your own grade's beside you, a Gate a strong squad had
+ * no chance at one level was nearly sure the next.
  */
 export function allies(d: Dungeon, day = dayKey(), yours: Rank = d.rank as Rank): Ally[] {
   if (isPractice(d)) {
@@ -193,11 +193,11 @@ export function allies(d: Dungeon, day = dayKey(), yours: Rank = d.rank as Rank)
   const n = PARTY_MIN + Math.floor(r() * (PARTY_MAX - PARTY_MIN + 1));
   const at = Math.min(rankIdx(d.rank), rankIdx(yours));
   const out: Ally[] = [];
-  // Reaching above your grade, the Association sends one escort of the gate's own grade.
-  if (rankIdx(d.rank) > at) out.push({ ...hunter(`HTR-${d.rank}-ESC-${d.id}-${day}`, d.rank as Rank), note: 'Escort' });
+  // Above your grade, everyone sent is of the Gate's own: the first still leads from the front, and nobody is above it.
+  const above = rankIdx(d.rank) > at;
   for (let i = out.length; i < n; i++) {
     const lead = i === 0;
-    const grade = RANKS[Math.min(5, at + (lead ? 1 : 0))];
+    const grade = above ? d.rank as Rank : RANKS[Math.min(5, at + (lead ? 1 : 0))];
     const draw = () => `HTR-${grade}-${String(1 + Math.floor(r() * 900)).padStart(3, '0')}`;
     let id = draw();
     while (!steady(hunter(id, grade), lead)) id = draw();

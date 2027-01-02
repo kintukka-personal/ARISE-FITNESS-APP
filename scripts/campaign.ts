@@ -5,7 +5,10 @@
  * and the point spend all run as they do in the app. Where `npm run balance` models the
  * climb with a formula, this plays it. Asserts nothing.
  *
- *   npm run campaign [days] [1 or 2, to play only that hunter]
+ *   npm run campaign [days] [1 or 2, to play only that hunter] [a seed, for another hunter of the kind]
+ *
+ * With `CAMPAIGN_KEEP=<folder>` it writes each hunter's save there as they first stand at the floor, the middle and the
+ * top of each grade: who the balance tools' hunters are measured against (`npm run hunters`).
  *
  * Two hunters: one who plays one evening a day, and one who plays three
  * sessions. A session raids until the hunter is tired, drinking a Health Potion
@@ -13,6 +16,7 @@
  * Each reads the brief before a run, and climbs Ascension as far as the
  * assessment says it will hold.
  */
+import { writeFileSync } from 'node:fs';
 import * as engr from '@/core/engravings';
 import { AUTO_ENGRAVE } from '@/data/engravings';
 import * as asc from '@/core/ascension';
@@ -43,10 +47,14 @@ import { RIFT_EMBER } from '@/data/rift';
 import type { Dungeon, GearDef, Rank, Save, SlotKey } from '@/core/types';
 import { RANKS } from '@/core/types';
 import { dayKey, rng } from '@/core/util';
+import { LEVELS } from '@/core/typical';
 import * as vitals from '@/core/vitals';
 import { walk } from '../tests/walk';
 
 const DAYS = Number(process.argv[2] ?? 120);
+const SEED = process.argv[4] ?? '';
+const KEEP = process.env.CAMPAIGN_KEEP;
+const STOPS = Object.values(LEVELS).flat();
 // The Monday the newest Gates may lend the Rift and the Spire their shape (`Dungeon.since`).
 const START = Date.UTC(2027, 0, 4, 0);
 // An item takes its id from the clock (`uid`), and some rolls are drawn from an item's id: the campaign keeps a clock of
@@ -217,8 +225,8 @@ function tidy(s: Save, now: number, t: Tally) {
 }
 
 /**
- * The gate a sensible hunter picks: one at their own grade they have not cleared, then one that counts
- * toward proving the next Ascension level, then any at their grade.
+ * The gate a sensible hunter picks: one a grade above them that the brief gives three in four, then one at
+ * their own grade they have not cleared, then one that counts toward proving the next Ascension level, then any at their grade.
  */
 function pickGate(s: Save, day: string, now: number): Dungeon | null {
   const mine = licensedRank(s);
@@ -226,7 +234,16 @@ function pickGate(s: Save, day: string, now: number): Dungeon | null {
   // Ryn's job's Gate, pinned to the board, when the job asks for it or its creatures.
   const job = association.current(s);
   const pinned = job && !association.done(job) ? open.find((d) => d.id === job.gate) : undefined;
-  return open.find((d) => !s.gates.cleared.includes(d.id))
+  // A Gate a grade up, for its better Shadows, pieces and pay, while its brief reads three in four or better: as players do.
+  const next = RANKS[RANKS.indexOf(mine) + 1];
+  const above = board(s, day).filter((d) => !isPractice(d) && d.rank === next && !entryBlock(s, d, now))
+    .sort((a, b) => Number(s.gates.cleared.includes(a.id)) - Number(s.gates.cleared.includes(b.id)))
+    .find((d) => (asc.choose(s, 0), raid.project(s, d, 24, now).rate >= SAFE));
+  if (above) return above;
+  // And when nothing open at their grade reads even, the grade below, to grow: nobody walks into the same wall for a month.
+  const even = open.some((d) => raid.project(s, d, 12, now).rate >= EVEN);
+  const below = even ? null : board(s, day).find((d) => !isPractice(d) && d.rank === RANKS[RANKS.indexOf(mine) - 1] && !entryBlock(s, d, now));
+  return below ?? open.find((d) => !s.gates.cleared.includes(d.id))
     ?? pinned
     ?? open.find((d) => asc.proving(s) && !s.ascension.proof.gates.includes(d.id))
     ?? open[0] ?? null;
@@ -238,6 +255,8 @@ function pickGate(s: Save, day: string, now: number): Dungeon | null {
  */
 const SAFE = 0.75;
 const PUSH = 0.5;
+/** What the best open Gate of their own grade reads at least, or the hunter goes down a grade. */
+const EVEN = 0.45;
 /** What a hunter who reads the brief takes a Gate red at. */
 const RED = 0.7;
 function pickLevel(s: Save, d: Dungeon, now: number, floor = 0) {
@@ -329,7 +348,15 @@ function play(s: Save, d: Dungeon, now: number, r: () => number, t: Tally, floor
 
 function campaign(p: Profile) {
   const s = newHunter();
-  const r = rng('campaign|' + p.name);
+  const r = rng('campaign|' + p.name + SEED);
+  if (SEED) s.hunter.regNo += SEED;
+  const kept = new Set<number>();
+  const keep = () => {
+    const at = STOPS.filter((L) => L <= s.hunter.level).pop();
+    if (!KEEP || !at || kept.has(at) || s.hunter.level > at + 2) return;
+    kept.add(at);
+    writeFileSync(`${KEEP}/${String(at).padStart(3, '0')}-${p.perSession * p.sessions.length}-${SEED || 0}.json`, JSON.stringify(s));
+  };
   const t: Tally = { ...TALLY };
   const ranks: string[] = [];
   const weekly: string[] = [];
@@ -375,6 +402,7 @@ function campaign(p: Profile) {
         play(s, d, now, r, t, hunt?.level ?? 0);
         if (day >= DAYS - 28) { late.runs++; late.cleared += t.cleared - cleared; }
         tidy(s, now, t);
+        keep();
         now += HOUR / 3;
       }
       const key = rankOf(s).key;

@@ -45,6 +45,12 @@ export async function run(ctx) {
   await seal.click();
   if ((await seal.getAttribute('aria-checked')) !== 'true') throw new Error('A SEAL TAPPED WAS NOT TAKEN');
   if (!(await page.locator('.sheet.is-top .bseals__rule b').count())) throw new Error('A SEAL PRESSED DOES NOT SAY WHAT IT DOES');
+  // Every Seal taken is told under them, not the last one touched alone.
+  const seals = page.locator('.sheet.is-top .bseal'), of = await seals.count();
+  for (let i = 1; i < of; i++) await seals.nth(i).click();
+  if ((await page.locator('.sheet.is-top .bseals__rule.is-on').count()) !== of) throw new Error('A SEAL TAKEN IS NOT TOLD UNDER THE SEALS');
+  await settle(); await snap('brief-seals-all');
+  for (let i = 1; i < of; i++) await seals.nth(i).click();
   if (!/\+[1-9]/.test(await page.locator('.sheet.is-top .bseals__ember b').innerText())) throw new Error('A SEAL TAKEN ADDS NO EMBER');
   // The System plays its 24 runs again a moment after the Seals change.
   await page.waitForSelector('.sheet.is-top .sealodds:not(.is-pending)', { timeout: 5000 }); await snap('brief-seals');
@@ -92,7 +98,7 @@ export async function run(ctx) {
   await page.locator('.sheet.is-top .dmap__keybtn').click(); await settle();
   if (!(await page.locator('.sheet.is-top .dmap__key li').count())) throw new Error('THE MAP KEY DID NOT DROP');
   await snap('brief-map-key');
-  await page.locator('.sheet.is-top .bmapsheet .dmap').click({ position: { x: 20, y: 200 } }); await settle();
+  await page.locator('.sheet.is-top .bmapsheet .dmap__bar').click({ position: { x: 4, y: 4 } }); await settle();
   if (await page.locator('.sheet.is-top .dmap__key').count()) throw new Error('A TAP AWAY DID NOT FOLD THE MAP KEY');
   await close();
   if (!(await page.locator('.sheet.is-top .bchips').count())) throw new Error('CLOSING THE MAP DID NOT RETURN TO THE BRIEF');

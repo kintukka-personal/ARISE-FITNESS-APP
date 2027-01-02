@@ -508,7 +508,12 @@ function SealStrip({ d, offer, taken, fixed }: { d: Dungeon; offer: SealId[]; ta
     setPressed({ id, on });
     if (on) { sfx.stamp(); buzz([10, 24, 34]); } else { sfx.blip(); buzz(8); }
   };
-  const x = shown ? SEALS[shown] : null;
+  const rule = (id: SealId, off = false) => (
+    <li key={id} class={`bseals__rule ${off ? 'is-off' : 'is-on'} ${shown === id ? 'is-shown' : ''}`}>
+      <SealArt id={id} size={26} class={off ? '' : 'is-on'} />
+      <span><b>{SEALS[id].name}</b> {SEALS[id].rule}{SEALS[id].note ? <small> {SEALS[id].note}</small> : null}</span>
+    </li>
+  );
   return (
     <section class={`bseals ${taken.length ? 'is-on' : ''}`} aria-label="Seals" data-tour="seals">
       <span class="bseals__head">
@@ -532,10 +537,12 @@ function SealStrip({ d, offer, taken, fixed }: { d: Dungeon; offer: SealId[]; ta
           );
         })}
       </ul>
-      <p class="bseals__rule">
-        {x ? <><b>{x.name}:</b> {x.rule}{x.note ? <span class="muted"> {x.note}</span> : null}</>
-          : fixed ? 'Fixed for this run.' : SEAL_LINE}
-      </p>
+      {/* Every Seal taken is told, in the order they stand, with what it pays; one only looked at is told after them, dimmed. */}
+      <ul class="bseals__rules" aria-live="polite">
+        {offer.filter((id) => taken.includes(id)).map((id) => rule(id))}
+        {shown && !taken.includes(shown) && rule(shown, true)}
+        {!taken.length && !shown && <li class="bseals__rule">{fixed ? 'Fixed for this run.' : SEAL_LINE}</li>}
+      </ul>
     </section>
   );
 }

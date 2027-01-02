@@ -98,6 +98,7 @@ export async function run(ctx) {
   await win.waitFor({ timeout: 15000 });
   for (let i = 0; i < 20 && !(await win.locator('.syswin__foot:not(.is-unsaid)').count()); i++) { await win.click({ position: { x: 20, y: 90 } }); await settle(); }
   if (!(await win.locator('.syslink').count())) throw new Error('THE RANK-UP DOES NOT LINK THE BLUEPRINTS IT PAID');
+  if ((await win.locator('.syslink .gearpic').count()) !== (await win.locator('.syslink').count())) throw new Error('THE RANK-UP PAYS A BLUEPRINT WITH NO PICTURE');
   await snap('rank-up-window');
   const said = (await win.locator('.syslink').first().innerText()).replace(/^\[Item: |\]$/g, '');
   await win.locator('.syslink').first().click(); await settle();

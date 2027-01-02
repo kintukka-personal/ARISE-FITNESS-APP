@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_DUNGEONS, allies, dungeonById, PRACTICE_GATE } from '@/core/gates';
 import * as raid from '@/core/raid';
 import * as rift from '@/core/rift';
+import * as shadows from '@/core/shadows';
 import { defaults } from '@/core/save';
 import { autoEngrave } from '@/core/engravings';
 import { upgradeStep, worn } from '@/core/gear';
@@ -12,7 +13,7 @@ import * as trial from '@/core/trial';
 import type { Rank, Save } from '@/core/types';
 import { dayKey } from '@/core/util';
 import { ANSWER, answerOf, EVEN, evenOf, warm } from '@/core/weigh';
-import { GATE_TUNE, GATE_USUAL, GRADE_USUAL } from '@/data/gatetune';
+import { GATE_USUAL, GRADE_USUAL } from '@/data/gatetune';
 import { keptUpHunter, LEVELS, typicalHunter } from '../scripts/hunters';
 import { toBoss } from './walk';
 
@@ -95,27 +96,30 @@ describe('what a Gate answers a party with', () => {
     for (const g of GRADES) expect(GRADE_USUAL[g].hp).toBeGreaterThan(0);
   });
 
-  it('is about nothing for a typical party, a share of more Attack for a strong one, less for a weak one, and nobody’s at E', () => {
-    for (const g of GRADES) {
-      const d = gates(g)[0];
-      const typical = mean([0, 1, 2, 3, 4, 5].map((i) => answerOf(typicalHunter(LEVELS[g][1], g, `ans|${i * 7}`), d, now)));
-      expect(Math.abs(typical), g).toBeLessThan(0.15);
-      expect(answerOf(keptUpHunter(LEVELS[g][1], g, 'ans'), d, now), g).toBeGreaterThan(typical);
-      expect(mean([0, 1, 2, 3, 4, 5].map((i) => answerOf(typicalHunter(LEVELS[g][0], g, `ans|${i * 7}`), d, now))), g).toBeLessThan(typical);
+  it('never rises to meet a strong party, whatever they have built', () => {
+    for (const g of GRADES) for (const d of gates(g).slice(0, 4)) {
+      for (const level of LEVELS[g]) expect(answerOf(keptUpHunter(level, g, `strong|${d.id}`), d, now), `${g} ${d.id}`).toBeLessThanOrEqual(0);
+      expect(answerOf(keptUpHunter(100, 'S', 'far'), d, now), `${g} ${d.id}, far ahead`).toBe(0);
     }
-    expect(answerOf(keptUpHunter(9, 'E', 'ans'), gates('E')[0], now)).toBe(0);
-    expect(answerOf(defaults(), PRACTICE_GATE, now)).toBe(0);
-  });
-
-  it('stops at its most: a Gate far below the hunter stays far below them', () => {
-    const cap = Math.exp(ANSWER.most * ANSWER.over.D) - 1;
-    expect(answerOf(keptUpHunter(100, 'S', 'far'), gates('D')[0], now)).toBeLessThanOrEqual(Math.round(cap * 100) / 100);
     expect(raid.project(keptUpHunter(85, 'S', 'far'), gates('D')[0], 20, now).rate).toBe(1);
   });
 
+  it('is softest on the weakest, and nobody’s at E', () => {
+    for (const g of GRADES) {
+      const d = gates(g)[0];
+      const of = (i: number) => mean([0, 1, 2, 3, 4, 5].map((k) => answerOf(typicalHunter(LEVELS[g][i], g, `ans|${k * 7}`), d, now)));
+      expect(of(0), g).toBeLessThan(of(1));
+      expect(of(1), g).toBeGreaterThan(-0.15);
+      expect(of(0), g).toBeGreaterThanOrEqual(-ANSWER.most);
+    }
+    expect(answerOf(typicalHunter(1, 'E', 'ans'), gates('E')[0], now)).toBe(0);
+    expect(answerOf(defaults(), PRACTICE_GATE, now)).toBe(0);
+  });
+
   it('is fixed as the run walks in, and a run opened before it keeps neither', () => {
-    const s = keptUpHunter(42, 'B', 'frozen');
     const d = gates('B')[1];
+    // One weak enough to be softened for.
+    const s = Array.from({ length: 12 }, (_, i) => typicalHunter(LEVELS.B[0], 'B', `frozen|${i}`)).find((x) => answerOf(x, d, now) < 0)!;
     const shown = raid.project(s, d, 1, now);
     const run = raid.begin(s, d, now);
     expect(run.answer).toBe(shown.answer);
@@ -132,67 +136,63 @@ describe('what a Gate answers a party with', () => {
 
 describe('growth is always worth having', () => {
   const copy = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
-  /** What a hunter gains, each on a typical hunter: levels, gear upgraded, engraved and tempered, a Shadow deployed, a squad, and it raised. */
+  /** What a typical hunter can gain next, each on top of all they have: gear upgraded, engraved and tempered, a Shadow raised, a better one in its place, a squad a step ahead, and their own raised. */
   const steps: Record<string, (s: Save, kept: Save) => void> = {
     'gear upgraded': (s) => upgraded(s),
     'gear engraved and tempered': (s) => { upgraded(s); autoEngrave(s); autoTemper(s); },
-    'one new Shadow': (s, k) => deploy(s, k, 1, 0),
-    'a full squad, new': (s, k) => deploy(s, k, 9, 0),
-    'a full squad, raised': (s, k) => deploy(s, k, 9, 2),
+    'one Shadow raised': (s) => raised(s, 1),
+    'a better Shadow for the weakest': (s, k) => better(s, k),
+    'a better squad': (s, k) => { s.shadows = copy(k.shadows); s.hunter.missions = copy(k.hunter.missions); },
+    'the squad raised two ranks': (s) => { raised(s, 9); raised(s, 9); },
   };
   function upgraded(s: Save) { for (const it of worn(s)) { const i = s.items.indexOf(it); for (let k = 0; k < 20; k++) s.items[i] = upgradeStep(s.items[i]) ?? s.items[i]; } }
-  function deploy(s: Save, k: Save, n: number, rank: number) {
-    s.shadows = copy(k.shadows);
-    s.shadows.squad = s.shadows.squad.slice(0, n);
-    if (!rank) for (const sh of s.shadows.army) { sh.rank = 0; sh.xp = 0; }
+  function raised(s: Save, n: number) { for (const sh of shadows.squad(s).slice(0, n)) shadows.raise(sh, shadows.rankIndex(sh) + 1); }
+  function better(s: Save, k: Save) {
+    const has = new Set(s.shadows.army.map((x) => x.enemyId));
+    const best = copy(shadows.squad(k)).filter((x) => !has.has(x.enemyId)).sort((a, b) => shadows.power(b) - shadows.power(a))[0];
+    const worst = shadows.squad(s).slice().sort((a, b) => shadows.power(a) - shadows.power(b))[0];
+    if (!best || !worst || shadows.power(best) <= shadows.power(worst)) return;
+    s.shadows.army = s.shadows.army.map((x) => (x.id === worst.id ? best : x));
+    s.shadows.squad = s.shadows.squad.map((id) => (id === worst.id ? best.id : id));
   }
-  // At the floor of a grade the Gate is soft on the hunter, and at its middle it begins to answer: across nothing, both ways.
+  // At the floor of a grade the Gate is soft on the hunter, and less so as they grow: even there, growing pays.
   for (const g of GRADES) for (const at of [0, 1]) it(`${g} at Level ${LEVELS[g][at]}: no upgrade and no Shadow lowers the odds`, () => {
-    const n = g === 'S' ? 10 : 14;
-    const of = (step: (s: Save, kept: Save) => void, more = 0) => mean(Array.from({ length: n }, (_, i) => {
-      const level = LEVELS[g][at] + more;
+    // D's gains are its smallest and its fights the shortest to play: enough hunters that the noise is smaller than they are.
+    const n = g === 'S' || g === 'A' ? 16 : g === 'D' ? 112 : 28;
+    const of = (step: (s: Save, kept: Save) => void) => mean(Array.from({ length: n }, (_, i) => {
+      const level = LEVELS[g][at];
       const s = typicalHunter(level, g, `grow|${i * 7}`);
       step(s, keptUpHunter(level, g, `grow|${i * 7}`));
-      return raid.project(s, gates(g)[i % gates(g).length], 5, now + i * 864e5).rate;
+      return raid.project(s, gates(g)[i % gates(g).length], 6, now + i * 864e5).rate;
     }));
     const was = of(() => {});
     const after = Object.entries(steps).map(([name, step]) => ({ name, rate: of(step) }));
-    // So few runs swing one step by a few points either way; all of them together, and the squad raised, must show.
-    for (const x of after) expect(x.rate, `${x.name}, from ${was.toFixed(2)}`).toBeGreaterThanOrEqual(was - 0.12);
-    expect(mean(after.map((x) => x.rate)), `from ${was.toFixed(2)}`).toBeGreaterThan(was);
-    expect(after[after.length - 1].rate, `raised, from ${was.toFixed(2)}`).toBeGreaterThan(was + 0.04);
+    const seen = `from ${was.toFixed(2)}: ${after.map((x) => `${x.name} ${x.rate.toFixed(2)}`).join(', ')}`;
+    // So few runs swing one step by a few points either way; all of them together, and the better of the two things a squad can gain, must show.
+    for (const x of after) expect(x.rate, `${x.name}, ${seen}`).toBeGreaterThanOrEqual(was - 0.12);
+    expect(mean(after.map((x) => x.rate)), seen).toBeGreaterThan(was);
+    expect(Math.max(...after.slice(-2).map((x) => x.rate)), seen).toBeGreaterThan(Math.min(0.97, was + 0.04));
+  });
+
+  it('a first Shadow is worth having too, and a squad more', () => {
+    for (const g of ['D', 'C', 'B'] as Rank[]) {
+      const of = (keep: number) => mean(Array.from({ length: 14 }, (_, i) => {
+        const s = typicalHunter(LEVELS[g][1], g, `first|${i}`);
+        s.shadows.squad = s.shadows.squad.slice(0, keep);
+        return raid.project(s, gates(g)[i % gates(g).length], 6, now + i * 864e5).rate;
+      }));
+      const [none, all] = [of(0), of(9)];
+      expect(all, `${g}: none ${none.toFixed(2)}, the squad ${all.toFixed(2)}`).toBeGreaterThan(none);
+    }
   });
 
   it('is answered on Attack alone, never HP', () => {
     for (const g of GRADES) {
       const d = gates(g)[2];
-      const [met, plain] = [{ answer: 0.2 }, {}].map((w) => raid.foeReadout(d, d.boss, 'boss', 0, [], w));
+      const [met, plain] = [{ answer: -0.2 }, {}].map((w) => raid.foeReadout(d, d.boss, 'boss', 0, [], w));
       expect(met.hp).toBe(plain.hp);
-      expect(met.attack).toBeGreaterThan(plain.attack);
+      expect(met.attack).toBeLessThan(plain.attack);
     }
-  });
-
-  /** The strength, in log, at which hunters of a kind clear a grade's Gates as often as not. */
-  const strength = (make: typeof typicalHunter, g: Rank) => {
-    let x = 0.2;
-    const n = 70;
-    const hunters = Array.from({ length: 6 }, (_, i) => make(LEVELS[g][1], g, `half|${i * 7}`));
-    for (let i = 0; i < n; i++) {
-      const d = gates(g)[i % gates(g).length];
-      x += (raid.project(hunters[i % 6], { ...d, scale: GATE_TUNE[d.id] * Math.exp(x) }, 1, now + (i % 24) * 864e5).cleared ? 1 : -1) * 0.5 / (i + 4);
-    }
-    return x;
-  };
-  for (const g of ['B', 'S'] as Rank[]) it(`${g}: takes back at most about half of what a strong party has over a typical one`, () => {
-    const was = { ...ANSWER.over };
-    const typical = strength(typicalHunter, g);
-    const net = strength(keptUpHunter, g) - typical;
-    ANSWER.over[g] = 0;
-    const raw = strength(keptUpHunter, g) - typical;
-    Object.assign(ANSWER.over, was);
-    const taken = 1 - net / raw;
-    expect(taken, `raw ${raw.toFixed(2)}, net ${net.toFixed(2)}`).toBeGreaterThan(0.2);
-    expect(taken, `raw ${raw.toFixed(2)}, net ${net.toFixed(2)}`).toBeLessThan(0.7);
   });
 });
 

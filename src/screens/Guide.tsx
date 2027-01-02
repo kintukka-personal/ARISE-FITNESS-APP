@@ -1,12 +1,12 @@
 /** How the System works, in one place. Every number here is read from the engine, so it cannot drift. */
-import { ENGRAVE_EMBER, ENGRAVED, ENGRAVINGS, GROUPS } from '@/data/engravings';
+import { ENGRAVE_EMBER, ENGRAVE_RANK, ENGRAVED, ENGRAVINGS, GROUPS } from '@/data/engravings';
 import { TEMPER_CAP, TEMPER_EMBER, TEMPER_FROM, TEMPER_STEP } from '@/data/temper';
 import { MEDAL_PAY, MEDALS, PAR, PAR_EMBER } from '@/data/par';
 import { LEAD_ROW, PACK, PACK_E, RANGED_LEADS, RANGED_ROLES, REACHING_LEADS, REACHING_ROLES, REAR_MELEE, ROLE_ROW } from '@/data/ranks';
 import { RIFT_EMBER, RIFT_KEPT, RIFT_MODIFIERS, RIFT_OPENS, RIFT_PAR, RIFT_RATINGS, SCORE } from '@/data/rift';
 import { BLUEPRINT_SHELF, GATE_SHARDS, gateShards, MATERIALS, POTIONS, REACH_PREMIUM, REVIVE, SATCHEL, THROW_MAX } from '@/core/shop';
 import * as forge from '@/core/forge';
-import { ALLOYS, BLUEPRINTS, CACHE, DROPS, FAMILIARITY, FAMILIARITY_MAX, FAMILY_PART, FORGED, PARTS, RECIPE, SALVAGE, UPGRADE_COST } from '@/data/forge';
+import { ALLOYS, BLUEPRINTS, DROPS, FAMILIARITY, FAMILIARITY_MAX, FAMILY_PART, FORGED, PARTS, RECIPE, SALVAGE, UPGRADE_COST } from '@/data/forge';
 import { FLOORS, GRADIENT, LABYRINTH, REST_CHANCE, WING, WINGS } from '@/core/map';
 import { CLOCK } from '@/core/clock';
 import { FODDER, HORDE } from '@/data/horde';
@@ -29,6 +29,7 @@ import { PATHS, RESET, SKILL_POINTS, SKILL_SLOTS, TIER_GATE, TIER_RANKS, TREE_PA
 
 /** Sight's Foresight, quoted from the tree. */
 const FORESIGHT_P = TREE_PASSIVES.find((p) => p.style === 'foresight')!;
+import { FIND_SIZE, FINDS, SECOND, VAULT_KINDS, type FindKind } from '@/data/finds';
 import { FIGHT_PURSE, HONE_LEVELS, HONE_PAST, NODE, NOTICE, REST_HEAL, REST_LINE, STEADY_POTIONS, TOLL, TRAP_LEAN, TRAP_ODDS } from '@/data/nodes';
 import { LANDMARKS } from '@/data/landmarks';
 import { BOON_LIST, FONT_OFFER, FONT_SHARE, OFFER, STEER, TIER_ODDS, TIERS, type BoonDef } from '@/data/blessings';
@@ -54,6 +55,7 @@ import { openSheet } from '@/ui/overlays';
 
 /** A list as a sentence says it: `STR, AGI and VIT`. */
 /** A fight's creatures on the later plans: the gradient's count, grown into a pack (`packed` in `core/map.ts`). */
+const FIND_WORD: Record<FindKind, string> = { alloy: 'alloy', parts: 'creature parts', shards: 'Mana Shards', supply: 'a potion or a throwable', survey: 'a Gate Survey', ember: forge.EMBER.name, trophy: 'the boss’s trophy', whole: 'a piece found whole' };
 const pk = (n: number) => Math.max(PACK.min, Math.min(PACK.max, n + PACK.add));
 const andList = (xs: readonly string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs.join(''));
 
@@ -148,12 +150,14 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'The System’s road always fits inside the budget, so the brief’s verdict and Auto never stir.',
       'The Practice Gate, the Pale Spire and the Trials have no clock.',
       ...(['fight', 'elite', 'vault', 'rest', 'treasure', 'shrine', 'font', 'trap', 'event', 'landmark', 'entrance'] as const).map((k) => `${NODE[k].name}: ${NODE[k].desc}`),
-      `A cache holds ${CACHE.alloy}-${CACHE.alloy + 2} alloy and a part, or a piece found whole ${FORGED.cache * 100}% of the time.`,
+      `A cache holds one kind of find, and ${Math.round(SECOND * 100)}% of the time a second: ${(['alloy', 'shards', 'parts', 'supply', 'whole', 'ember', 'survey'] as const).map((k) => `${FIND_WORD[k]} ${FINDS.cache[k]}%`).join(', ')}.`,
+      `Alloy from a cache is ${FIND_SIZE.alloy.cache[0]}-${FIND_SIZE.alloy.cache[1]} of the grade below, or of the Gate’s own when the cache is well off the road. ${forge.EMBER.name} is found from ${ENGRAVE_RANK}-Rank.`,
       `A trap offers two ways past it, each read from one stat. Its kind leans on some stats, offered ${TRAP_LEAN} times as often.`,
       `A way read from a leaning stat passes ${Math.round(TRAP_ODDS.lean.base * 100)}% of the time, ${TRAP_ODDS.lean.per * 100}% more a point, up to ${Math.round(TRAP_ODDS.lean.max * 100)}%. Any other: ${Math.round(TRAP_ODDS.plain.base * 100)}%, ${TRAP_ODDS.plain.per * 100}% more a point, up to ${Math.round(TRAP_ODDS.plain.max * 100)}%.`,
       'A trap that catches you costs HP, never a status, and the flood costs Fatigue too.',
       'The System takes the way past a trap it is likelier to pass.',
-      `A vault holds ${CACHE.vault}-${CACHE.vault + 2} alloy of the Gate’s own grade and two parts, or a piece found whole ${FORGED.vault * 100}% of the time.`,
+      `A vault holds ${FIND_SIZE.alloy.vault[0]}-${FIND_SIZE.alloy.vault[1]} alloy of the Gate’s own grade, and ${VAULT_KINDS} kinds more: ${(['parts', 'shards', 'supply', 'ember', 'trophy', 'whole', 'survey'] as const).map((k) => `${FIND_WORD[k]} ${FINDS.vault[k]}%`).join(', ')}.`,
+      'A potion or a throwable you have no room for is paid in Mana Shards as you walk out.',
       `An opened vault leaves a blueprint of the Gate’s grade ${BLUEPRINTS.vault * 100}% of the time, unless you are carried out.`,
       `A floor holds one rest beside the road at most, ${Object.entries(REST_CHANCE).map(([r, x]) => `${r}-Rank ${Math.round(x * 100)}%`).join(', ')} of the time, one corridor off the road past halfway. It passes for an Event until you find it.`,
       'A Gatekeeper’s wing can hold a rest of its own besides.',
@@ -264,11 +268,12 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       'A brief’s objectives open on its boss, then list what a clear there also counts toward: Ryn’s job, the Daily Quests, the Ascension proof.',
       `Grades: ${GRADES.map((g) => (g.min ? `${g.text} at ${Math.round(g.min * 100)}% or more` : `${g.text} below that`)).join(', ')}.`,
       `A clear pays shards by grade, E-S: ${GATE_SHARDS.E}-${GATE_SHARDS.S}. The first clear of each Gate pays twice as many shards again on top, once, and double the XP.`,
-      'From D-Rank, creatures hit harder against a party stronger than the grade, and softer against a weaker one. The brief shows by how much on Enemies.',
-      'Their HP never changes, and growing stronger always leaves you ahead.',
+      'From D-Rank, creatures hit softer against a party weaker than the grade. The brief shows by how much on Enemies, and their HP never changes.',
+      `Nothing rises to meet a strong party. For a harder Gate, take Seals from ${opensAt('seals')}, enter it red from ${opensAt('red')}, or climb Ascension from ${opensAt('ascension')}.`,
       'From D-Rank, one of the hunters sent with you leads from the front, a Brute or a Guardian a grade above the Gate’s. The rest are of its grade, and at S-Rank all of them are.',
+      'In a Gate a grade above yours, every hunter sent is of the Gate’s grade.',
       `From ${opensAt('red')}, a Gate of ${RED_FROM}-Rank or higher can be entered as a Red Gate, set on its brief. Its creatures have more HP and Attack: ${RANKS.filter((r) => RED_TUNE[r]).map((r) => `${r} +${Math.round((RED_TUNE[r]! - 1) * 100)}%`).join(', ')}.`,
-      `A Red Gate pays ×${RED_PAY.shards} shards, alloy and parts, ×${RED_PAY.xp} XP, ×${RED_PAY.blueprint} the odds of a blueprint and ×${RED_PAY.whole} the odds of a piece found whole. It never answers a party’s strength.`,
+      `A Red Gate pays ×${RED_PAY.shards} shards, alloy and parts, ×${RED_PAY.xp} XP, ×${RED_PAY.blueprint} the odds of a blueprint and ×${RED_PAY.whole} the odds of a piece found whole. It is softened for nobody.`,
       'The Pale Spire, the Daily Rift, the Trials and The Hollow Throne are never red.',
       'A clear leaves materials for the Forge, and now and then a blueprint.',
       `Being carried out leaves you on at least ${CARRIED.hp.E * 100}% HP at E and D, ${CARRIED.hp.S * 100}% above, with Fatigue +${CARRIED.fatigue}.`,
@@ -552,7 +557,7 @@ export const TOPICS: { title: string; lines: string[] }[] = [
       `When you know every design of a rarity, a blueprint of it comes as ${BLUEPRINTS.known} of its alloy instead.`,
       `A blueprint from a clear or a Gatekeeper is one rarity up ${Math.round(BLUEPRINTS.up * 100)}% of the time, below Legendary.`,
       'Blueprints also come from the Exchange, from the Pale Spire’s week, and sometimes from Ryn Valcorde.',
-      `A piece found whole is rare: ${Math.round(FORGED.clear * 100)}% of clears, ${Math.round(FORGED.cache * 100)}% of caches.`,
+      `A piece found whole is rare: ${Math.round(FORGED.clear * 100)}% of clears, ${FINDS.cache.whole}% of a cache’s finds.`,
       `Recycling gives back ${Math.round(SALVAGE.alloy * 100)}% of the recipe’s alloy and ${Math.round(SALVAGE.part * 100)}% of its part, and half the alloy its upgrades took. A masterwork recycles for ${SALVAGE.masterwork} times as much.`,
       `Issued kit recycles into ${SALVAGE.issued} ${ALLOYS.E.name}.`,
       `Weapon Familiarity: every creature defeated while you carry a weapon is a point toward knowing its design. ${FAMILIARITY_MAX} ranks, at ${FAMILIARITY.at.join(', ')} points.`,

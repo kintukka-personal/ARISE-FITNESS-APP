@@ -18,6 +18,7 @@
     "balance": "node scripts/run.mjs scripts/balance.ts",
     "calibrate": "node scripts/run.mjs scripts/calibrate.ts",
     "campaign": "node scripts/run.mjs scripts/campaign.ts",
+    "hunters": "node scripts/run.mjs scripts/hunterstats.ts",
     "fixture": "node scripts/run.mjs scripts/fixture.ts",
     "screens": "node e2e/screens.mjs",
     "tunediff": "node scripts/run.mjs scripts/tunediff.ts",

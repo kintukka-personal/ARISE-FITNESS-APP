@@ -227,6 +227,8 @@ export interface OpenRaid {
   /** Gear, materials and shards found on the way, paid out when the run ends unless the party is carried out. */
   haul: string[];
   stash?: Record<string, number>;
+  /** Potions, throwables and Gate Surveys found on the way, paid as the rest is. */
+  kit?: Partial<Record<StockId, number>>;
   purse: number;
   /** The design of the weapon carried in: the creatures the run fells are points toward knowing it. */
   weapon?: string | null;

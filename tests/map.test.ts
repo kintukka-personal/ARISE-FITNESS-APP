@@ -5,7 +5,7 @@ import { build, COLS, FLOORS, floorsOf, LABYRINTH, PLAN_MAX, isFight, mapSeed, n
 import { budgetOf, systemMoves } from '@/core/clock';
 import * as shop from '@/core/shop';
 import * as forge from '@/core/forge';
-import { CACHE } from '@/data/forge';
+import { FIND_SIZE } from '@/data/finds';
 import type { Dungeon, OpenRaid, Rank, Save } from '@/core/types';
 import * as raid from '@/core/raid';
 import { autoAllocate, grantXP, syncClass, totalXpFor, reclassifyAll } from '@/core/progression';
@@ -572,17 +572,17 @@ describe('walking it', () => {
     expect(b.loot).toEqual([]);
   });
 
-  it('a cache banks what it holds, materials or a piece found whole, paid out with the clear', () => {
+  it('a cache banks everything it holds on the run', () => {
     const s = hunter(30);
     const { d, m, x, at } = gateWith('treasure');
     const run = raid.begin(s, d, at);
     before(run, m, x.id);
     const res = raid.choose(s, d, run, x.id, at)!;
-    if (res.item) expect(run.haul).toContain(res.item);
-    else {
-      expect(Object.keys(res.mats ?? {}).length).toBeGreaterThan(0);
-      expect(run.stash).toEqual(res.mats);
-    }
+    expect(res.item || res.mats || res.shards || res.kit).toBeTruthy();
+    expect(run.haul).toEqual(res.item ? [res.item] : []);
+    expect(run.stash).toEqual(res.mats ?? {});
+    expect(run.purse).toBe(res.shards ?? 0);
+    expect(run.kit ?? {}).toEqual(res.kit ?? {});
   });
 
   it('the stairs down lead to the next floor, and taken again from either side, walk between them', () => {
@@ -621,7 +621,7 @@ describe('walking it', () => {
     expect(raid.options(d, run).map((y) => y.id)).toContain(x.id);
     const res = raid.choose(s, d, run, x.id, at)!;
     if (res.item) expect(run.haul).toContain(res.item);
-    else expect(res.mats![forge.alloyId(d.rank as Rank)]).toBeGreaterThanOrEqual(CACHE.vault);
+    expect(res.mats![forge.alloyId(d.rank as Rank)]).toBeGreaterThanOrEqual(FIND_SIZE.alloy.vault[0]);
   });
 
   it('on a run opened before the secrets, a hidden passage opens once a room at either end is cleared', () => {

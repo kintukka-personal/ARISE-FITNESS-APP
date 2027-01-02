@@ -19,6 +19,7 @@ import './styles/moments.css';
 import './styles/gear.css';
 import './styles/icons.css';
 import './styles/alive.css';
+import './styles/rooms.css';
 
 store.init({ onWriteFail: () => toast('Save failed: storage unavailable.', 'bad') });
 void store.durable();
