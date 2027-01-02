@@ -4385,7 +4385,8 @@ The owner's party, near enough: C Gates 100%, B Gates 32% (Tempest Reliquary 53%
 - **Tunings moved:** 52 of 57 Gates: E -0.7%, D +21.1%, C +45.0%, B +65.0%, A +123.7%, S +182.0% on average. 55 of 56 Spire blocks: E
   +38.2%, D +20.9%, C +43.4%, B +73.4%, A +152.6%, S +205.8%; 14 of 20 Spire floors. All 10 Ascension levels, -2.7% to +3.4%. All 10
   Trials, 143% to 171% harder. Red Gates B +2.2%, A -10.6%, S -40.6%, now over Gates that are harder themselves: a typical hunter at the
-  top of the grade clears two in three. The tunings look large because what they are set against is two to five times as strong.
+  top of the grade clears two in three. The tunings look large because the hunter they
+  are set against, Shadows counted, is about twice as strong as the last at the middle of D and ten times at the middle of S.
 - **Pars:** E, B, A and S moved down to the System's average rounds (E 2.2 / 3.6 / 4.9, B 3.3 / 5.2 / 7.0, A 2.8 / 4.3 / 5.8, S 2.9 / 4.1 / 5.2).
 - **Campaign, one evening a day, four hunters:** S on day 62 to 75 (52 before), 71% to 85% of runs cleared (99%), 40 to 73 carried out in
   120 days (2), and 68% to 89% cleared in the last 28 days.
