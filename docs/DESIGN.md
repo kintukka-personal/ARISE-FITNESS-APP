@@ -4364,7 +4364,7 @@ and no Shadow power; the owner brings 32k and 117k.
   from Level 1 have at the floor, the middle and the top of each grade, and at the top of C the owner's party between. `npm run
   hunters` sets the two side by side, so it cannot drift unseen. The campaign now walks a Gate a grade up while its brief gives three
   in four, and goes down a grade when nothing at its own reads even, as players do.
-- **What a Gate is tuned to** (`GATE_AIM`), a typical hunter at the middle of its grade: D 85%, C and B 88%, A 90%, S 93%. A and S sit
+- **What a Gate was tuned to** (`GATE_AIM`, tightened in the section after this one), a typical hunter at the middle of its grade: D 85%, C and B 88%, A 90%, S 93%. A and S sit
   higher because a hunter arrives there in the gear of the grade below and has to win there to replace it: tuned as tight as the rest,
   one evening a day left the campaign's hunter stuck at S, clearing 28% of a month's runs.
 - **Above your grade, every hunter sent is of the Gate's** (`gates.allies`), where two of three were of yours. One level took a B Gate
@@ -4392,3 +4392,32 @@ The owner's party, near enough: C Gates 100%, B Gates 32% (Tempest Reliquary 53%
   120 days (2), and 68% to 89% cleared in the last 28 days.
 - **Still steep:** a grade's strength doubles from its first level to its top, so its own Gates are near sure by then, and one a grade up
   is not. Seals, a Red Gate and the grade above are what is left to ask of a hunter there.
+
+## Gates a little tighter, and finds that differ — built
+
+The owner, at Level 38 and B-Rank, still read 96% and 100% on B Gates never cleared. Their party rebuilt at that level, its three
+Shadows raised once, read 90%: the tuning was for a typical hunter, and they are ahead of one.
+
+- **`GATE_AIM`**, a typical hunter at the middle of the grade: D 80%, C 77%, B 73%, A 80%, S 87% (85, 88, 88, 90 and 93 before). S stays
+  the kindest, for the reason it always has: a hunter arrives there in the gear of the grade below.
+- **The owner's party at Level 38:** B Gates 76% with its Shadows raised once (90% before), 66% with them only bound (75%).
+
+| Clear rate, typical hunter | First level | Middle | Top | From the grade below, at its top |
+|---|---:|---:|---:|---:|
+| C | 47% | 77% | 100% | 6% |
+| B | 59% | 70% | 100% | 18% |
+| A | 60% | 76% | 95% | 25% |
+| S | 64% | 85% | 95% | 64% |
+
+- **Tunings moved:** 45 of 57 Gates, harder: E 0.0%, D +2.6%, C +5.8%, B +6.1%, A +3.6%, S +1.9% on average. Ascension 2 to 8, -2.3% to
+  -2.6%; Red Gates B -5.8% and S -1.8%, over Gates that are harder themselves; six Trials, +2.2% to +3.2%. The Spire did not move.
+- **Pars:** D 3.8 / 7.3 / 10.8, B 3.5 / 5.7 / 7.9, A 2.9 / 4.6 / 6.3.
+- **Campaign, 120 days:** one evening a day, two hunters, S on day 63 and 69, 77% and 82% cleared; three sessions a day, S on day 30, 85%.
+- **Finds** (`data/finds.ts`): every cache held the same alloy and one part, or a piece found whole. A cache now draws one of seven
+  kinds (alloy, parts, Mana Shards, a potion or a throwable, a Gate Survey, Ember, a piece found whole), and 35% of the time a second. A
+  vault holds the Gate's alloy and two kinds more, the boss's trophy among them. An event's find draws as a cache does.
+- **What a room gave is drawn** (`ui/finds.tsx`): events, landmarks, traps, shrines, Fonts and rests show it under their emblem as a cache
+  does, where a line of text at the foot told it.
+- **The Pale Spire's plan** answers the pointer: a room pointed at comes forward and lights the ways on from it and the rooms they lead to.
+  Both plans tell a room in the game's own tooltip, where they had the browser's.
+- **Seals:** every one taken is told under the three, not the last touched alone. **Reclassification:** each blueprint beside its picture.

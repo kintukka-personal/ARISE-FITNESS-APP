@@ -30,10 +30,8 @@ import { HONE_LEVELS, NODE, trapById } from '@/data/nodes';
 import * as blessings from '@/core/blessings';
 import { pathOf } from '@/data/tree';
 import { BoonCard, BoonChip } from '@/ui/boons';
-import { boonById, TIERS } from '@/data/blessings';
 import * as ascension from '@/core/ascension';
 import { isTrial } from '@/core/trial';
-import * as gear from '@/core/gear';
 import * as raid from '@/core/raid';
 import { CLOCK, type ClockState } from '@/core/clock';
 import * as shop from '@/core/shop';
@@ -49,8 +47,7 @@ import { ItemsMark } from '@/ui/items';
 import { buzz, flash } from '@/ui/feedback';
 import { Glyph, Icon, Shard, SKILL_GLYPH, STAT_ICON } from '@/ui/icons';
 import * as forge from '@/core/forge';
-import { bundleText, MatArt, ordered } from '@/ui/forge';
-import { LootCell, useReveal } from '@/ui/loot';
+import { Finds, foundAny, Outcome, RestGave } from '@/ui/finds';
 import { CacheEmblem, openCache, type CacheStage } from '@/ui/cache';
 import { lines, toBeats, type Beat } from '@/ui/log';
 import { openSheet, pushBack, sys } from '@/ui/overlays';
@@ -170,7 +167,7 @@ interface Room { label: string; boss: boolean; index: number }
 type Phase = 'map' | 'fight' | 'turn' | 'decide' | 'node' | 'results';
 
 /** A step being shown: a rest or a cache as it happened, or a choice waiting, then how it went. */
-interface Panel { node: MapNode; item?: string; mats?: Record<string, number>; shade?: ShadowItem; done?: raid.Resolution; rested?: { pick: raid.RestPick; potions: number } }
+interface Panel extends raid.Find { node: MapNode; shade?: ShadowItem; done?: raid.Resolution; rested?: { pick: raid.RestPick; potions: number } }
 
 export function Arena() {
   const s = useSave();
@@ -422,7 +419,7 @@ export function Arena() {
         sfx.gate();
         return toMap();
       }
-      open({ node: res.node, item: res.item, mats: res.mats, shade: res.shadowItem });
+      open({ ...res, shade: res.shadowItem });
     });
   }
 
@@ -444,7 +441,7 @@ export function Arena() {
       const out = store.update((x) => raid.resolve(x, d!, x.gates.raid!, i));
       if (!out) return;
       if (out.effect.hurt) { sfx.hit(-40); flash('danger'); } else if (out.won) sfx.success();
-      open({ node: out.node, item: out.item, mats: out.mats, done: out });
+      open({ node: out.node, done: out });
     });
   }
 
@@ -734,7 +731,7 @@ function RunHud({ s, d, tell }: { s: ReturnType<typeof useSave>; d: NonNullable<
   const party = raid.partyFor(s, d, run);
   const hero = party[0];
   const up = party.slice(1).filter((u) => u.alive()).length;
-  const found = (run.haul ?? []).length + Object.values(run.stash ?? {}).reduce((n, x) => n + x, 0);
+  const found = (run.haul ?? []).length + [...Object.values(run.stash ?? {}), ...Object.values(run.kit ?? {})].reduce((n, x) => n + x, 0);
   const hp = Math.round(Math.max(0, hero.hp));
   // Rounds against the par of the fights won so far, and the medal they are on pace for: a Gate's runs only.
   const graded = run.tally?.par !== undefined && !isPractice(d) && !spire.isSpire(d) && !isTrial(d);
@@ -749,7 +746,7 @@ function RunHud({ s, d, tell }: { s: ReturnType<typeof useSave>; d: NonNullable<
         </span>
         <Stat label={`Allies standing: ${up} of ${party.length - 1}`} title="Party" text="Allies still standing. One who falls stays down for the run." tell={tell}><Glyph name="roster" /><b class="num">{up}/{party.length - 1}</b></Stat>
         <Stat cls="is-shard" label={`Banked: ${run.purse ?? 0} Mana Shards`} title="Banked" text="Mana Shards found so far, paid when you walk out. Carried out, you lose them." tell={tell}><Shard size={14} /><b class="num">{run.purse ?? 0}</b></Stat>
-        {found > 0 && <Stat label={`Found: ${found}`} title="Found" text="Materials and pieces found so far, paid when you walk out." tell={tell}><Glyph name="roomCache" /><b class="num">{found}</b></Stat>}
+        {found > 0 && <Stat label={`Found: ${found}`} title="Found" text="Materials, pieces and supplies found so far, paid when you walk out." tell={tell}><Glyph name="roomCache" /><b class="num">{found}</b></Stat>}
         {graded && rounds > 0 && (
           <Stat cls={`runhud__par ${pace ? `is-${pace}` : ''}`} label={`Rounds: ${rounds}, par so far ${parNow}${pace ? `, on ${pace} pace` : ''}`} title="Par" text="Your rounds against the rounds these fights should take. Fewer earns a better medal." tell={tell}>
             {pace ? <Medal id={pace} size={16} /> : <Glyph name="timer" />}<b class="num">{parNow ? `${rounds}/${parNow}` : rounds}</b>
@@ -830,23 +827,6 @@ function GateClock({ c, more }: { c: ClockState; more: number }) {
   );
 }
 
-/** A cache's find, turned over by its grade as the results turn over what a run found, as soon as the cache is opened. */
-function CacheFind({ defId }: { defId: string }) {
-  const [loot] = useState(() => [{ defId }]);
-  const turn = useReveal(loot);
-  useEffect(() => { const t = setTimeout(() => turn.reveal(0), 260); return () => clearTimeout(t); }, []);
-  const name = gear.gearDef(defId)?.name;
-  return (
-    <>
-      {turn.flash}
-      <div class={`loot loot--cache ${turn.quake ? 'is-quake' : ''}`}>
-        <div class="haul"><LootCell loot={loot[0]} i={0} state={turn.stateOf(0)} onTap={() => turn.reveal(0)} /></div>
-      </div>
-      {turn.stateOf(0) === 'open' && <p class="muted" dangerouslySetInnerHTML={{ __html: system.outcome({ text: '' }, { item: name }).join('<br />') }} />}
-    </>
-  );
-}
-
 /** A Shadows' cache's find: its piece of Shadow equipment in the Shadows' violet, its name, grade and what it adds. */
 export function ShadeFind({ it }: { it: ShadowItem }) {
   return (
@@ -869,21 +849,6 @@ function nodeName(x: MapNode, run: ReturnType<typeof useSave>['gates']['raid']):
 const SHRINE_LINE = 'Three marks are cut into the altar stone. Each one is warm to the touch.';
 const FONT_LINE = 'Water wells up through a crack in the floor, lit from beneath.';
 
-/** What a cache or a vault held in materials: a tile to each, its art, the figure and its name, as the results' Spoils set them. */
-function MatTiles({ b }: { b: forge.Bundle }) {
-  return (
-    <span class="rmats">
-      {ordered(b).map(([id, n], i) => (
-        <span key={id} class="rmat" data-tier={forge.materialById(id)?.rank} style={`animation-delay: ${180 + i * 90}ms`}>
-          <span class="rmat__art"><MatArt id={id} size={34} /></span>
-          <b class="num grant">+{group(n)}</b>
-          <small>{forge.materialById(id)?.name ?? id}</small>
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** A step that is not a fight: what happened, or the choice it puts to you. */
 function NodePanel({ d, p, auto, onChoose, onGo, onWithdraw, onRest }: {
   d: NonNullable<ReturnType<typeof dungeonById>>; p: Panel; auto: boolean; onChoose: (i: number) => void; onGo: () => void; onWithdraw: () => void; onRest: (pick: raid.RestPick) => void;
@@ -895,7 +860,6 @@ function NodePanel({ d, p, auto, onChoose, onGo, onWithdraw, onRest }: {
   const ev = raid.eventAt(x);
   const hero = run?.party[0];
   const waiting = !p.done && run && raid.pending(d, run)?.id === x.id;
-  const item = p.item ? gear.gearDef(p.item) : null;
   // A rest in a Gate's rooms is found, not taken: it keeps until the hunter uses it. Up a tower, it waits on them.
   const rooms = !!run && !raid.mapOf(d, run).tower;
   const asks = x.kind === 'rest' && !p.rested && !!run && raid.canRest(d, run);
@@ -918,40 +882,30 @@ function NodePanel({ d, p, auto, onChoose, onGo, onWithdraw, onRest }: {
           : <span class="nodepanel__emblem" aria-hidden="true"><Icon name={glyph} /></span>}
         <b class="nodepanel__title">{ev?.title ?? nodeName(x, run)}</b>
         {/* What a cache or a vault held, centred under its emblem as it opens (the owner's call: not at the foot). */}
-        {cache && !shut && (item || p.mats || p.shade) && (
+        {cache && !shut && (foundAny(p) || p.shade) && (
           <div class="nodepanel__spoils">
-            {p.shade ? <ShadeFind it={p.shade} /> : item ? <CacheFind key={x.id} defId={p.item!} /> : <MatTiles b={p.mats!} />}
+            {p.shade ? <ShadeFind it={p.shade} /> : <Finds key={x.id} f={p} />}
           </div>
         )}
+        {/* And what a choice or a rest gave, in the same place and drawn the same way. */}
+        {p.done && <Outcome key={x.id} r={p.done} />}
+        {x.kind === 'rest' && p.rested && <RestGave pick={p.rested.pick} potions={p.rested.potions} heal={run ? Math.round(raid.healShare(ascension.levelOf(run), sealing.of(run)) * 100) : 0} />}
       </header>
       {x.kind === 'rest' && !p.rested && <p>The air is still here. Nothing has come this way in a long time.</p>}
       {asks && run && <RestChoice s={s} run={run} onRest={onRest} />}
-      {x.kind === 'rest' && p.rested && <RestDone pick={p.rested.pick} potions={p.rested.potions} run={run} />}
+      {x.kind === 'rest' && p.rested && <p>{REST_SAID[p.rested.pick.kind]}</p>}
       {shut && <p>{cache === 'vault' ? 'The seal is broken.' : 'Something lies under the dust.'}</p>}
       {shut && <small class="nodepanel__hint">Tap the {cache === 'vault' ? 'vault' : 'cache'} to open it.</small>}
       {cache && !shut && (
         <div class="nodepanel__finds">
           {p.shade ? <p>Shadows gather over something in the dark. You take it.</p>
-            : item ? <p>Something lies under the dust. You take it.</p>
-            : p.mats ? <p>{x.kind === 'vault' ? 'The seal is broken. What the Gatekeeper kept is stacked inside.' : 'Something lies under the dust. You take what is worth carrying.'}</p>
+            : foundAny(p) ? <p>{x.kind === 'vault' ? 'The seal is broken. What the Gatekeeper kept is stacked inside.' : 'You take what is worth carrying.'}</p>
             : <p>The cache is empty.</p>}
         </div>
       )}
       {blessed && waiting && <p>{offer?.font ? FONT_LINE : SHRINE_LINE}</p>}
       {ev && !p.done && <p>{ev.text}</p>}
       {p.done && <p>{x.kind === 'font' && offer?.font ? 'The water rises around you, and sinks back into the floor.' : blessed ? 'One of the marks burns, and fades into your skin.' : p.done.effect.text}</p>}
-      {p.done && (() => {
-        const said = p.done.blessing ? blessings.describe(p.done.blessing, p.done.tier) : undefined;
-        // A Path's blessing is named with its tier, as its card and its chip name it.
-        const b = said && p.done.blessing && p.done.tier && boonById(p.done.blessing) ? { ...said, name: `${said.name} ${TIERS[p.done.tier - 1]}` } : said;
-        const lines = system.outcome(p.done.effect, {
-          shards: p.done.effect.shards && !isPractice(d) ? shop.gateShards(d.rank, p.done.effect.shards) : undefined,
-          item: p.done.item ? gear.gearDef(p.done.item)?.name : undefined,
-          mats: p.done.mats ? bundleText(p.done.mats) : undefined,
-          blessing: b,
-        });
-        return lines.length ? <p class="muted" dangerouslySetInnerHTML={{ __html: lines.join('<br />') }} /> : null;
-      })()}
       {waiting && offer && run && (
         <div class="boonlist">
           {offer.picks.map((pk, i) => <BoonCard key={pk.id} id={pk.id} tier={pk.tier} from={offer.font ? blessings.tierOf(run, pk.id) : undefined} onPick={() => onChoose(i)} />)}
@@ -1040,13 +994,10 @@ function RestChoice({ s, run, onRest }: { s: ReturnType<typeof useSave>; run: No
   );
 }
 
-/** What a rest just gave: one line of narration, and the System's line under it. */
-function RestDone({ pick, potions, run }: { pick: raid.RestPick; potions: number; run: ReturnType<typeof useSave>['gates']['raid'] }) {
-  const heal = run ? Math.round(raid.healShare(ascension.levelOf(run), sealing.of(run)) * 100) : 0;
-  if (pick.kind === 'heal') return <><p>The party catches its breath.</p><p class="muted"><span class="grant">Party HP +{heal}%</span></p></>;
-  if (pick.kind === 'steady') return <><p>You check your straps and bind what is still bleeding.</p><p class="muted"><Facts items={[<span class="grant">Debuffs cleared</span>, potions > 0 ? <span class="grant">Health Potion +{potions}</span> : null]} /></p></>;
-  return <><p>You run through the motions until they come without thinking.</p><p class="muted"><span class="grant">{pick.skill} +{HONE_LEVELS} level</span> until you leave the Gate.</p></>;
-}
+/** The narration of a rest used, by what it was used for. */
+const REST_SAID: Record<raid.RestPick['kind'], string> = {
+  heal: 'The party catches its breath.', steady: 'You check your straps and bind what is still bleeding.', hone: 'You run through the motions until they come without thinking.',
+};
 
 /** A skill's top level, from the tree. */
 const skillMax = (name: string) => NODES.find((n) => n.kind === 'skill' && n.name === name)?.max ?? 1;

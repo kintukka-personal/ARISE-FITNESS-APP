@@ -222,6 +222,10 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   creatures, both ranks where the Gate's creatures stand in both, and one behind a Gatekeeper or boss
   (`Chamber.retinue`, whose health is the creature's own, never `BOSS_HP`). A run opened on `labyrinth2` keeps its
   fights. Change `PACK` or how a pack is drawn and you must run mapstats, recalibrate, rerun parstats and the campaign.
+- What a cache, a vault and an event's find hold is drawn from `data/finds.ts` (`raid.haulFind`): a cache one kind, now and then two; a
+  vault the Gate's alloy and two kinds more. All of it is banked on the run (`haul`, `stash`, `purse`, `kit`) and paid in `raid.finish`;
+  a potion or a throwable with no room is paid in shards (`shop.hand`). It touches no fight, so it moves no tuning; change what one
+  holds and rerun the campaign. What any room gave is drawn by `ui/finds.tsx`, never written as a line of text.
 - Traps (`data/nodes.ts`, `TRAPS`): from `labyrinth4`, the plans of `labyrinth3` with each trap one of its
   kinds and two of the five stats to meet it with (`trapped` in `core/map.ts`, its own seed apart from every other draw,
   its kind's leaning stats `TRAP_LEAN` times as likely and at `TRAP_ODDS.lean`). `raid.eventAt` builds its choice
@@ -288,7 +292,7 @@ reintroduce anything that needs the player to exercise; that belongs to a separa
   `InfoTag`, a System `Field`'s help or a panel's `TipBody`. Its mark and name, its kind at the right, a sentence
   or two told as a fight's tip tells a habit (the trigger, then what happens), coloured by `Keyed`, its
   breakpoints where it has any, and what it asks where it asks for something (`needs`, a Shadow's rank; VOICE.md,
-  "The tooltip"). Never build a tooltip of another shape;
+  "The tooltip"). A map's rooms tell theirs through `useTell` (`ui/map.tsx`): a mouse rests, a finger holds. Never build a tooltip of another shape, or use the browser's (`title`) for one;
   `tests/voice.test.ts` fails on a `role="tooltip"` outside `ui/tip.tsx`. A stat a tooltip names is spelt as
   `STAT_WORDS` (`core/gear.ts`) spells it, so `Keyed` colours it.
 - Save shape: adding a field with a default needs nothing beyond `defaults()` in `core/save.ts`.

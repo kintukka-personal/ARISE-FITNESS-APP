@@ -15,7 +15,7 @@ import type { Rank, Save, StockId } from './types';
 import { RANKS } from './types';
 import { dayIndex, dayKey, rng } from './util';
 import * as vitals from './vitals';
-import { POTION_HEAL, type ThrowId } from './combat';
+import { POTION_HEAL, THROWABLES, type ThrowId } from './combat';
 import { licensedRank } from './licence';
 import { opens } from './opens';
 
@@ -237,6 +237,21 @@ export function buySurvey(s: Save): boolean {
   stockUp(s, 'survey');
   return true;
 }
+
+/**
+ * Hand the hunter what a Gate held of a kind: as many as the satchel or the bag has room for, the rest paid in shards at
+ * their price (`paid`), or left. Returns how many were kept and the shards paid. Mutates.
+ */
+export function hand(s: Save, id: StockId, n: number, paid = true): { kept: number; shards: number } {
+  const thrown = THROW_KIT.find((t) => t.id === id);
+  const kept = Math.min(n, id === 'hp' ? satchelRoom(s) : thrown ? throwRoom(s, thrown.id) : n);
+  if (kept) stockUp(s, id, kept);
+  const price = thrown?.price ?? POTIONS.find((p) => p.id === id)?.price ?? 0;
+  return { kept, shards: paid && n > kept ? earn(s, (n - kept) * price) : 0 };
+}
+
+/** What a thing held in stock is called. */
+export const stockName = (id: StockId): string => (id === 'survey' ? SURVEY.name : id === 'revive' ? REVIVE.name : POTIONS.find((p) => p.id === id)?.name ?? THROWABLES.find((t) => t.id === id)?.name ?? id);
 
 /** How many of a kind the hunter holds in stock. */
 export const held = (s: Save, id: StockId) => s.stock?.[id] ?? 0;

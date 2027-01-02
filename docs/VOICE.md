@@ -1482,9 +1482,10 @@ Map events, traps, caches, shrines and rests (`data/nodes.ts`) are narrated as t
    for free" is out.
 3. **No punchlines.** An outcome is one or two plain sentences: "The seam closes on your arm. You
    pull it free." It never ends on a joke ("You get your arm back, most of it.").
-4. **The cost or the gain is a System line under it**, built by `system.outcome()`: `HP -25%` in
-   red, `Mana Shards +18 banked` in green, `[Item: …] banked`, `[Blessing: …]`, `[Debuff: …]`.
-   The narration says what happened; the System says what it was worth.
+4. **The cost or the gain is drawn under the room's emblem** (`ui/finds.tsx`), never written in a line: a tile for
+   shards, materials, a potion, HP or a debuff, the piece itself turned over, a blessing's own card; a gain in green, a cost
+   in red. `system.outcome()` is the same told to a screen reader: `HP -25%`, `Mana Shards +18 banked`, `[Debuff: …]`.
+   The narration says what happened; the tiles say what it was worth.
 
 | Was | Is |
 |---|---|

@@ -25,10 +25,11 @@ export function picOf(d: Pick<GearDef, 'name' | 'slot'>): PicKind {
 
 /** A piece's picture, filling whatever holds it. */
 export function GearPic({ kind, rank, class: cls = '' }: { kind: PicKind; rank: string; class?: string }) {
-  const x = (KINDS.indexOf(kind) / (KINDS.length - 1)) * 100;
-  const y = (Math.max(0, RANKS.indexOf(rank)) / 5) * 100;
-  return <span class={`gearpic ${cls}`} aria-hidden="true" style={`background-image: url(${sheet}); background-position: ${x.toFixed(3)}% ${y}%`} />;
+  return <span class={`gearpic ${cls}`} aria-hidden="true" style={picAt(kind, rank)} />;
 }
+const picAt = (kind: PicKind, rank: string) => `background-image: url(${sheet}); background-position: ${((KINDS.indexOf(kind) / (KINDS.length - 1)) * 100).toFixed(3)}% ${(Math.max(0, RANKS.indexOf(rank)) / 5) * 100}%`;
+/** A piece's picture in its rarity's frame, for a System window's line, which is written and not built. */
+export const gearPicHtml = (d: Pick<GearDef, 'name' | 'slot' | 'rank'>) => `<span class="art sysgot__art" data-rarity="${d.rank}" aria-hidden="true"><span class="gearpic" style="${picAt(picOf(d), d.rank)}"></span></span>`;
 
 /** The part of the figure each slot answers for, on its 600 by 880 plan: what a finger lands on. */
 const PART: Partial<Record<SlotKey, string>> = {

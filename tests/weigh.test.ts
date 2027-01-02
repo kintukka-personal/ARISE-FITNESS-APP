@@ -157,7 +157,8 @@ describe('growth is always worth having', () => {
   }
   // At the floor of a grade the Gate is soft on the hunter, and less so as they grow: even there, growing pays.
   for (const g of GRADES) for (const at of [0, 1]) it(`${g} at Level ${LEVELS[g][at]}: no upgrade and no Shadow lowers the odds`, () => {
-    const n = g === 'S' || g === 'A' ? 16 : 28;
+    // D's gains are its smallest and its fights the shortest to play: enough hunters that the noise is smaller than they are.
+    const n = g === 'S' || g === 'A' ? 16 : g === 'D' ? 112 : 28;
     const of = (step: (s: Save, kept: Save) => void) => mean(Array.from({ length: n }, (_, i) => {
       const level = LEVELS[g][at];
       const s = typicalHunter(level, g, `grow|${i * 7}`);
@@ -167,7 +168,6 @@ describe('growth is always worth having', () => {
     const was = of(() => {});
     const after = Object.entries(steps).map(([name, step]) => ({ name, rate: of(step) }));
     const seen = `from ${was.toFixed(2)}: ${after.map((x) => `${x.name} ${x.rate.toFixed(2)}`).join(', ')}`;
-    if (process.env.SAY) console.log(g, LEVELS[g][at], seen);
     // So few runs swing one step by a few points either way; all of them together, and the better of the two things a squad can gain, must show.
     for (const x of after) expect(x.rate, `${x.name}, ${seen}`).toBeGreaterThanOrEqual(was - 0.12);
     expect(mean(after.map((x) => x.rate)), seen).toBeGreaterThan(was);

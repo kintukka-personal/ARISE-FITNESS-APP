@@ -20,6 +20,16 @@ export async function run(ctx) {
     if (!(await page.locator('.mapdock .bagmark').count())) throw new Error('A TOWER HAS NO BAG');
     if (!/floor \d+ of \d+/i.test(await page.locator('.arena__head').innerText())) throw new Error('THE SPIRE DID NOT COUNT FLOORS');
     await snap('spire-map');
+    // A room is read in the game's own tooltip, never the browser's, and pointed at, it lights the ways on from it.
+    if (await page.locator('.gmap [title], .gmap[title]').count()) throw new Error('A FLOOR STILL HAS THE BROWSER TOOLTIP');
+    await page.locator('button.gnode.is-next').first().dispatchEvent('mouseenter');
+    await page.locator('button.gnode.is-next').first().dispatchEvent('pointerenter', { pointerType: 'mouse' });
+    await page.waitForSelector('.tip', { timeout: 3000 });
+    if (!(await page.locator('.gmap line.is-lit').count())) throw new Error('A FLOOR POINTED AT DOES NOT LIGHT ITS WAYS ON');
+    await settle(); await snap('spire-map-read');
+    await page.locator('button.gnode.is-next').first().dispatchEvent('pointerleave', { pointerType: 'mouse' });
+    await page.locator('button.gnode.is-next').first().dispatchEvent('mouseleave');
+    if (await page.locator('.tip').count()) throw new Error('A FLOOR\'S TOOLTIP STAYED AFTER THE POINTER LEFT');
     await page.locator('button.gnode.is-next').first().click();
     // A floor the party clears before the hunter's turn comes back to the map with no turn to give.
     await page.waitForSelector('.bf'); await nextTurn();

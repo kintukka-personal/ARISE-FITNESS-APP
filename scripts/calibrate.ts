@@ -46,7 +46,7 @@ const THRONE = { level: 92, target: 0.5 };
  * arrives there in the gear of the grade below, and has to win the grade's Gates to replace it. Tuned as tight as the rest, one
  * evening a day left the campaign's hunter stuck at S for a month. Ascension is what asks more of S.
  */
-const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.85, C: 0.88, B: 0.88, A: 0.9, S: 0.93 };
+const GATE_AIM: Record<Rank, number> = { E: 0.85, D: 0.8, C: 0.77, B: 0.73, A: 0.8, S: 0.87 };
 /** The Gate of Ryn's first job, a little kinder than the rest. */
 const FIRST_AIM = 0.92;
 /**

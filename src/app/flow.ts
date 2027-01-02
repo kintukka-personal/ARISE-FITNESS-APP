@@ -27,6 +27,7 @@ import { THROWABLES, throwReachText, type ThrowId } from '@/core/combat';
 import { THROW_GLYPH } from '@/ui/icons';
 import { SURVEY } from '@/data/association';
 import * as system from '@/ui/system';
+import { acquired } from '@/ui/acquired';
 import { learnedBody } from '@/ui/learned';
 import { bundleText } from '@/ui/forge';
 import { openStatus } from '@/screens/Inventory';
@@ -222,7 +223,7 @@ export async function claimRank(plate: Element | null) {
     store.update((x) => opened.forEach((b) => story.markSeen(x, b.id)));
     const more = [
       ...opened.map((b) => b.notice!),
-      ...(paid.length ? system.event('acquired', paid.map((id) => system.blueprintLink(id, system.tag(`Blueprint: ${gearDef(id)?.name ?? id}`, 'Item'))).join('<br />')) : []),
+      ...acquired(paid.map((id) => gearDef(id)).filter((def) => !!def).map((def) => ({ def, blueprint: true }))),
     ];
     if (told && q.to.key === 'N') {
       // The last rank has its window to itself; what it leaves is told in passing.
@@ -350,15 +351,14 @@ export async function weekClosed(): Promise<boolean> {
   if (!last || !store.update((x) => story.markOnce(x, `spire-week-${last.season}`))) return false;
   sfx.rankUp();
   flash('gold');
-  const item = last.item ? gearDef(last.item)?.name : null;
-  const blueprint = last.blueprint ? gearDef(last.blueprint)?.name : null;
+  const item = last.item ? gearDef(last.item) : null;
+  const blueprint = last.blueprint ? gearDef(last.blueprint) : null;
   await sys(system.notify([
     '[The Pale Spire has reset.]',
     system.counter('Highest floor last week', last.best),
     `Reward tier: ${last.tier}`,
     `Mana Shards ${system.gain(system.signed(last.shards))}`,
-    ...(item ? system.event('acquired', system.tag(item, 'Item')) : []),
-    ...(blueprint ? system.event('acquired', system.blueprintLink(last.blueprint!, system.tag(`Blueprint: ${blueprint}`, 'Item'))) : []),
+    ...acquired([...(item ? [{ def: item }] : []), ...(blueprint ? [{ def: blueprint, blueprint: true }] : [])]),
     ...(last.mats && Object.keys(last.mats).length ? [system.gain(bundleText(last.mats))] : []),
   ], 'gates'));
   return true;

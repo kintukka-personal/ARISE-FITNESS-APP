@@ -1,0 +1,53 @@
+/* ------------------------------------------------------------------ a tower's floors: the Pale Spire and the Trials
+   Rooms wide enough to read, the floors coming up from the foot as the plan opens. The room under the pointer comes
+   forward and lights the ways on from it; the ways open now carry a light; where the hunter stands is ringed in white. */
+.gmap:not(.gmap--compact) { --row: clamp(74px, calc((100dvh - 250px) / var(--rows)), 104px); }
+.gmap .gnode { position: relative; transition: transform 180ms ease-out, scale 240ms cubic-bezier(0.3, 1.7, 0.5, 1), opacity 200ms, border-color 200ms, box-shadow 200ms; cursor: pointer; }
+.gmap:not(.gmap--compact) .gnode { width: min(104px, 90%); height: calc(var(--row) * 0.74); border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, currentColor 13%, #141a2b), #0c111e); box-shadow: 0 4px 0 #070a13; }
+.gmap:not(.gmap--compact) .gnode .ico.painted { width: 36px; height: 36px; margin: -3px; transition: scale 240ms cubic-bezier(0.3, 1.7, 0.5, 1); }
+.gmap:not(.gmap--compact) .gnode small { font-size: 0.8rem; font-weight: 600; }
+.gmap:not(.gmap--compact) .gnode--boss { width: min(128px, 96%); background: linear-gradient(180deg, #4d1a28, #220b13); border-color: color-mix(in srgb, var(--blood) 55%, transparent); }
+.gmap:not(.gmap--compact) .gnode--boss .ico.painted { width: 44px; height: 44px; }
+.gmap .gmap__row { animation: floorUp 420ms var(--ease) calc(var(--k) * 55ms) backwards; }
+@keyframes floorUp { from { opacity: 0; translate: 0 16px; } }
+.gmap .gnode.is-done { opacity: 0.55; background: #10151f; }
+.gmap .gnode.is-last { opacity: 1; border-color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 4px 0 1px #070a13; }
+.gmap .gnode__done { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--verdant); color: #04150d; } .gnode__done .ico { width: 12px; height: 12px; }
+.gmap--compact .gnode__done { display: none; }
+.gmap button.gnode.is-next { background: linear-gradient(180deg, #5b3a22, #33200f); }
+.gmap__lines line { transition: stroke 200ms, stroke-width 200ms; }
+.gmap__lines line.is-open { stroke: var(--ember); stroke-width: 2.5; stroke-dasharray: 7 7; animation: wayOn 1.1s linear infinite var(--alive); }
+@keyframes wayOn { to { stroke-dashoffset: -14; } }
+.gmap__lines line.is-lit { stroke: #ffd3a3; stroke-width: 3.5; }
+.gmap .gnode.is-ahead { opacity: 1; border-color: #ffd3a3; box-shadow: 0 0 0 1px #ffd3a3, 0 0 18px rgba(255, 180, 110, 0.35); }
+.gmap .gnode[data-lean] { --dc: currentColor; }
+.gmap .gnode:active { scale: 0.93; transition-duration: 180ms, 70ms; }
+.gmap .gnode:focus-visible { z-index: 2; scale: 1.06; }
+@media (hover: hover) {
+  .gmap .gnode:hover { z-index: 2; scale: 1.08; opacity: 1; } .gmap .gnode:hover:active { scale: 0.95; }
+  .gmap:not(.gmap--compact) .gnode:hover .ico.painted { scale: 1.14; }
+  .gmap.is-read .gnode:not(:hover, .is-ahead, .is-next, .is-last) { opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) { .gmap .gmap__row, .gmap__lines line.is-open { animation: none; } .gmap .gnode, .gmap .gnode:is(:hover, :active, :focus-visible) { scale: 1; transform: none; transition: none; } }
+
+/* ------------------------------------------------------------------ what a room gave, drawn under its emblem */
+.rmats.finds { flex-wrap: wrap; justify-content: center; max-width: 340px; margin: 0; padding: 0; overflow: visible; }
+.finds .rmat { flex: 0 0 82px; animation: findUp 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; } .finds .rmat > b { font-size: 1.06rem; line-height: 1.2; } .finds .rmat small { font-size: 0.8rem; color: var(--ink-2); }
+.finds .rmat__art { display: grid; place-items: center; height: 40px; }
+@keyframes findUp { from { opacity: 0; transform: translateY(14px) scale(0.8); } }
+.finds .rmat.is-shards { background: radial-gradient(ellipse 90% 60% at 50% 26%, color-mix(in srgb, var(--mana) 30%, transparent), transparent), var(--lift); }
+.finds .rmat.is-cost { background: radial-gradient(ellipse 90% 60% at 50% 26%, color-mix(in srgb, var(--blood) 28%, transparent), transparent), var(--lift); } .finds .rmat.is-cost .ico:not(.painted) { color: #ff8398; } .finds .rmat.is-cost > b { color: #ff8398; }
+.nodepanel__spoils { width: 100%; } .nodepanel__spoils > .boonc { width: min(100%, 440px); text-align: left; animation: findUp 460ms cubic-bezier(0.3, 1.4, 0.5, 1) 160ms backwards; }
+@media (prefers-reduced-motion: reduce) { .finds .rmat, .nodepanel__spoils > .boonc { animation: none; } }
+
+/* ------------------------------------------------------------------ what a System window says was acquired: its picture, then its name */
+.sysgot { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 14px; width: min(100%, 340px); margin: 0 auto; padding: 6px 10px 6px 6px; border: 0; border-radius: 14px; background: var(--lift); text-align: left; line-height: 1.3; }
+.syslink.sysgot { margin: 0 auto; text-decoration: none; cursor: pointer; } .syslink.sysgot strong { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 4px; }
+.sysgot__art { width: 52px; height: 52px; }
+
+/* ------------------------------------------------------------------ the Seals taken, each told under the three */
+.bseals__rules { display: grid; gap: 6px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.bseals .bseals__rule { min-height: 0; } .bseals__rule:is(.is-on, .is-off) { display: grid; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--lift); text-align: left; font-size: 0.86rem; animation: rowIn 260ms var(--ease) backwards; }
+.bseals__rule.is-on { background: linear-gradient(90deg, rgba(255, 47, 62, 0.16), rgba(255, 47, 62, 0.05)); } .bseals__rule.is-off { opacity: 0.62; }
+.bseals__rule b { margin-right: 4px; } .bseals__rule.is-on b { color: #ff8a94; } .bseals__rule small { color: color-mix(in srgb, var(--sys-ink) 60%, transparent); font-size: inherit; }
+@media (prefers-reduced-motion: reduce) { .bseals__rule { animation: none !important; } }

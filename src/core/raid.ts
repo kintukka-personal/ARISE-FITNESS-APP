@@ -8,8 +8,9 @@
  * run finds is banked on it and paid out once, in `finish`.
  */
 import * as engravings from './engravings';
-import { engravingById } from '@/data/engravings';
-import { BLUEPRINTS, CACHE, DROPS, FAMILY_PART, FORGED } from '@/data/forge';
+import { ENGRAVE_RANK, engravingById } from '@/data/engravings';
+import { BLUEPRINTS, DROPS, FAMILY_PART, FORGED } from '@/data/forge';
+import { FIND_SIZE, FINDS, SECOND, SUPPLIES, VAULT_KINDS, type FindKind } from '@/data/finds';
 import { GATE_TUNE } from '@/data/gatetune';
 import { classFor } from '@/data/classes';
 import { blessingById, eventById, FIGHT_PURSE, HONE_LEVELS, HONE_PAST, NOTICE, REST_HEAL, REST_LINE, STEADY_POTIONS, TOLL, TRAP, trapEvent, type SealKind, type Choice, type Effect, type GateEvent } from '@/data/nodes';
@@ -55,7 +56,7 @@ import * as ranks from './ranks';
 import * as weigh from './weigh';
 import * as hunters from './hunters';
 import type { Row } from '@/data/ranks';
-import type { MedalId } from '@/data/par';
+import { PAR_EMBER, type MedalId } from '@/data/par';
 import { LOG_MAX } from './save';
 import type { AssocMove } from './association';
 import * as shop from './shop';
@@ -1028,21 +1029,61 @@ const partOfGate = (d: Dungeon, roll: () => number) => {
   return forge.partId(FAMILY_PART[e?.family ?? ''] ?? 'hide');
 };
 
+/** What a cache, a vault or an event's find held, all of it banked on the run and paid as the run ends. */
+export interface Find {
+  /** A piece found whole. */
+  item?: string;
+  mats?: forge.Bundle;
+  /** Mana Shards, on the run's purse. */
+  shards?: number;
+  /** Potions, throwables and Gate Surveys. */
+  kit?: Partial<Record<StockId, number>>;
+}
+
 /**
- * What a cache or a find leaves for the haul, drawn for one step: now and then a piece found whole, of
- * the gate's grade or `shift` grades from it; otherwise alloy of that grade and a part. Banked on the
- * run, paid when it ends. Mutates the run.
+ * What a cache or a find leaves for the haul, drawn for one step from `FINDS`: one kind, now and then two; a vault's
+ * alloy, and two kinds besides. Alloy and a piece found whole are of the gate's grade or `shift` grades from it. Banked
+ * on the run, paid when it ends. Mutates the run.
  */
-function haulFind(d: Dungeon, run: OpenRaid, roll: () => number, shift: number, vault = false): { item?: string; mats?: forge.Bundle } {
+function haulFind(d: Dungeon, run: OpenRaid, roll: () => number, shift: number, at: 'cache' | 'vault' = 'cache'): Find {
   const rank = RANKS[clamp(rankIdx(d.rank) + shift, 0, 5)];
-  if (roll() < (vault ? FORGED.vault : FORGED.cache)) {
-    const pool = ofRank(rank);
-    const item = pool[Math.floor(roll() * pool.length)]?.id;
-    if (item) { (run.haul ??= []).push(item); return { item }; }
-  }
-  const mats = forge.addUp({ [forge.alloyId(rank)]: (vault ? CACHE.vault : CACHE.alloy) + Math.floor(roll() * 3) }, { [partOfGate(d, roll)]: 1 }, vault ? { [partOfGate(d, roll)]: 1 } : {});
-  run.stash = forge.addUp(run.stash ?? {}, mats);
-  return { mats };
+  const between = ([lo, hi]: readonly [number, number]) => lo + Math.floor(roll() * (hi - lo + 1));
+  const trophy = forge.trophyAt(d);
+  // Ember is worth something from the grade that engraves. The Practice Gate banks no shards.
+  const bars = (k: FindKind) => (k === 'trophy' && !trophy) || (k === 'ember' && rankIdx(d.rank) < RANKS.indexOf(ENGRAVE_RANK)) || (k === 'shards' && isPractice(d));
+  const out: Find = {};
+  const had = new Set<FindKind>();
+  const add = (k: FindKind) => {
+    had.add(k);
+    const mats = (b: forge.Bundle) => { out.mats = forge.addUp(out.mats ?? {}, b); };
+    if (k === 'whole') {
+      const pool = ofRank(rank);
+      out.item = pool[Math.floor(roll() * pool.length)]?.id;
+      if (out.item) (run.haul ??= []).push(out.item);
+    } else if (k === 'shards') {
+      const [lo, hi] = FIND_SIZE.shards[at];
+      out.shards = Math.max(1, shop.gateShards(d.rank, lo + roll() * (hi - lo)));
+      run.purse = (run.purse ?? 0) + out.shards;
+    } else if (k === 'supply' || k === 'survey') {
+      const id: StockId = k === 'survey' ? 'survey' : SUPPLIES[Math.floor(roll() * SUPPLIES.length)];
+      const n = k === 'survey' ? 1 : between(FIND_SIZE.supply[at]);
+      out.kit = { ...out.kit, [id]: n };
+      run.kit = { ...run.kit, [id]: (run.kit?.[id] ?? 0) + n };
+    } else if (k === 'alloy') mats({ [forge.alloyId(rank)]: between(FIND_SIZE.alloy[at]) });
+    else if (k === 'ember') mats({ [forge.EMBER.id]: PAR_EMBER[d.rank as Rank] });
+    else if (k === 'trophy') mats({ [trophy!]: 1 });
+    else mats({ [partOfGate(d, roll)]: between(FIND_SIZE.parts[at]) });
+  };
+  const draw = () => {
+    const open = (Object.entries(FINDS[at]) as [FindKind, number][]).filter(([k]) => !had.has(k));
+    let x = roll() * open.reduce((n, [, w]) => n + w, 0);
+    const k = open.find(([, w]) => (x -= w) < 0)?.[0] ?? 'parts';
+    add(bars(k) ? 'parts' : k);
+  };
+  if (at === 'vault') { add('alloy'); for (let i = 0; i < VAULT_KINDS; i++) draw(); }
+  else { draw(); if (roll() < SECOND) draw(); }
+  if (out.mats) run.stash = forge.addUp(run.stash ?? {}, out.mats);
+  return out;
 }
 
 /** Write the run's party back after a step changed it, and the hunter's health to their vitals. Mutates. */
@@ -1052,12 +1093,8 @@ function settleParty(s: Save, d: Dungeon, run: OpenRaid, party: Unit[], now: num
   if (!isPractice(d)) vitals.setHpFraction(s, Math.max(0, hero.hp) / hero.maxHp, now);
 }
 
-export interface StepResult {
+export interface StepResult extends Find {
   node: MapNode;
-  /** A cache's piece found whole, banked for the end of the run. */
-  item?: string;
-  /** Or the materials it held, banked the same way. */
-  mats?: forge.Bundle;
   /** A Shadows' cache's piece of Shadow equipment, banked the same way. */
   shadowItem?: ShadowItem;
 }
@@ -1100,13 +1137,13 @@ export function choose(s: Save, d: Dungeon, run: OpenRaid, id: string, _now = Da
     run.at += 1;
   } else if (x.kind === 'treasure' || x.kind === 'vault') {
     // A cache found deep (two corridors off the road, in a wing, behind a secret or a toll) finds at the Gate's own grade.
-    Object.assign(out, haulFind(d, run, rng(`arise|cache|${run.seed}|${id}`), x.kind === 'vault' || x.deep ? 0 : -1, x.kind === 'vault'));
+    Object.assign(out, haulFind(d, run, rng(`arise|cache|${run.seed}|${id}`), x.kind === 'vault' || x.deep ? 0 : -1, x.kind === 'vault' ? 'vault' : 'cache'));
     run.at += 1;
   }
   return out;
 }
 
-export interface Resolution { node: MapNode; choice: number; odds: number; won: boolean; effect: Effect; item?: string; mats?: forge.Bundle; blessing?: string; tier?: number }
+export interface Resolution extends Find { node: MapNode; choice: number; odds: number; won: boolean; effect: Effect; blessing?: string; tier?: number }
 
 /** Make the waiting choice at a shrine, a trap or an event. The roll is the run's own. Null if nothing waits. Mutates. */
 export function resolve(s: Save, d: Dungeon, run: OpenRaid, choice: number, now = Date.now()): Resolution | null {
@@ -1143,7 +1180,11 @@ export function resolve(s: Save, d: Dungeon, run: OpenRaid, choice: number, now 
       else vitals.ease(s, -effect.fatigue, now);
     }
     if (effect.item) Object.assign(out, haulFind(d, run, roll, 0));
-    if (effect.shards && !isPractice(d)) run.purse = (run.purse ?? 0) + shop.gateShards(d.rank, effect.shards);
+    if (effect.shards && !isPractice(d)) {
+      const n = shop.gateShards(d.rank, effect.shards);
+      run.purse = (run.purse ?? 0) + n;
+      out.shards = (out.shards ?? 0) + n;
+    }
     if (effect.bless) {
       const b = blessings.gift(run, roll);
       if (b) { blessings.take(run, b); out.blessing = b.id; out.tier = b.tier; }
@@ -1647,16 +1688,24 @@ export function finish(s: Save, d: Dungeon, run: OpenRaid, outcome: Outcome, now
   if (xp?.levels) vitals.refill(s, now);
   // The Practice Gate leaves the hunter knowing the skill they fought it with, and something to throw.
   const learned = practiceSkill ? tree.learn(s, practiceSkill)?.node.name ?? null : null;
-  const kit = practice && outcome === 'cleared' ? { ...PRACTICE_KIT } : null;
-  if (kit) for (const [id, n] of Object.entries(kit)) shop.stockUp(s, id as StockId, Math.min(n, shop.throwRoom(s, id as ThrowId)));
+  // What the run found of potions, throwables and surveys comes with it: what there is no room for is paid in shards.
+  const found: Partial<Record<StockId, number>> = { ...(practice && outcome === 'cleared' ? PRACTICE_KIT : {}) };
+  if (kept) for (const [id, n] of Object.entries(run.kit ?? {})) found[id as StockId] = (found[id as StockId] ?? 0) + (n ?? 0);
+  const kit: Partial<Record<StockId, number>> = {};
+  let over = 0;
+  for (const [id, n] of Object.entries(found) as [StockId, number][]) {
+    const got = shop.hand(s, id, n, !practice);
+    if (got.kept) kit[id] = got.kept;
+    over += got.shards;
+  }
   const out = vitals.read(s, now);
   s.gates.raid = null;
   s.log.unshift({ day: dayKey(now), kind: 'gate', name: `${d.name}, ${outcome}`, xp: xp?.gained ?? 0 });
   s.log.length = Math.min(s.log.length, LOG_MAX);
   return {
-    outcome, dungeonId: d.id, ...(run.red ? { red: true as const } : {}), shards, banked, bounty, xp, loot, shadowLoot, mats, blueprints: left.blueprints, familiarity, lingering,
+    outcome, dungeonId: d.id, ...(run.red ? { red: true as const } : {}), shards: shards + over, banked: banked + over, bounty, xp, loot, shadowLoot, mats, blueprints: left.blueprints, familiarity, lingering,
     steps: run.at, depth, rooms: m.tower ? null : m.nodes.length - 1, contracts: deal, spire: climb, grew, ready, assoc: job, ascended, chosen,
-    heroHp: out.hp, heroMax: out.hpMax, carried, learned, kit, allies: allies.map((a) => a.name),
+    heroHp: out.hp, heroMax: out.hpMax, carried, learned, kit: Object.keys(kit).length ? kit : null, allies: allies.map((a) => a.name),
     seals: extra.seals.slice(), feats: { asked, met, fresh, pay: featPay(fresh, bpFeat, left.feat) }, drops: kept ? extra.drops.length : 0,
     par: runPar > 0 ? { rounds: run.tally?.rounds ?? 0, par: par.whole(runPar), medal, best: par.bestOn(s, home), fresh: medals, ember: par.emberFor(d.rank, medals) } : null,
     ...(scored ? { rift: scored } : {}),
